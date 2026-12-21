@@ -63,7 +63,7 @@ object Notify {
         } else {
             wm.cancelUniqueWork("samachar-breaking")
         }
-        if (prefs.digestPush || prefs.rashifalPush) {
+        if (prefs.digestPush || prefs.rashifalPush || prefs.ipoAlert) {
             val delay = minutesUntilNext7amNepal()
             val req = OneTimeWorkRequest.Builder(DigestWorker::class.java)
                 .setInitialDelay(delay, TimeUnit.MINUTES)
@@ -119,7 +119,7 @@ class BreakingWorker(context: Context, params: WorkerParameters) : Worker(contex
     override fun doWork(): Result {
         val prefs = Prefs(applicationContext)
         if (!prefs.breakingPush || Notify.inQuietHours(prefs)) return Result.success()
-        val result = runBlocking { Repository.fetchNews(prefs.enabledSources) }
+        val result = runBlocking { Repository.fetchNews(prefs.enabledSources, prefs.allSources()) }
         if (result.items.isEmpty()) return Result.retry()
         prefs.saveCachedNews(result.items)
         val seen = prefs.seenBreakingIds.toMutableSet()
@@ -145,7 +145,7 @@ class DigestWorker(context: Context, params: WorkerParameters) : Worker(context,
         val prefs = Prefs(applicationContext)
         try {
             if (prefs.digestPush) {
-                val result = runBlocking { Repository.fetchNews(prefs.enabledSources) }
+                val result = runBlocking { Repository.fetchNews(prefs.enabledSources, prefs.allSources()) }
                 val top = result.items.sortedByDescending { it.dupCount * 10 - (System.currentTimeMillis() - it.publishedAt) / 3600000 }
                     .take(5)
                 if (top.isNotEmpty()) {
@@ -163,6 +163,22 @@ class DigestWorker(context: Context, params: WorkerParameters) : Worker(context,
                     Notify.post(applicationContext, Notify.CHANNEL_DIGEST, 7002,
                         "🔮 आजको राशिफल: $name", text, "राशिफल")
                 }
+            }
+            if (prefs.ipoAlert) {
+                // daily IPO check piggybacks on the 7am worker
+                val detail = runBlocking { ShareData.fetchDetail() }
+                val seen = prefs.seenIpoCompanies.toMutableSet()
+                val fresh = detail.ipos.filter { it.company !in seen }
+                for (ipo in fresh.take(3)) {
+                    Notify.post(applicationContext, Notify.CHANNEL_DIGEST,
+                        7100 + (ipo.company.hashCode() and 0xFF),
+                        "📈 नयाँ IPO: ${ipo.company}",
+                        listOf(ipo.dateRange, ipo.units).filter { it.isNotBlank() }
+                            .joinToString(" • ").ifBlank { "शेयर बजार section मा हेर्नुहोस्" },
+                        "IPO")
+                }
+                detail.ipos.forEach { seen.add(it.company) }
+                prefs.seenIpoCompanies = seen
             }
         } finally {
             Notify.scheduleAll(applicationContext, prefs) // reschedule for tomorrow 7am
