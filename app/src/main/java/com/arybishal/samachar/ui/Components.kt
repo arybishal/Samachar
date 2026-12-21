@@ -164,14 +164,17 @@ fun CategoryChip(label: String, active: Boolean, onClick: () -> Unit) {
 @Composable
 fun NewsRow(item: NewsItem, onClick: () -> Unit) {
     val p = LocalPalette.current
+    val fontScale = LocalFontScale.current
     Row(Modifier.fillMaxWidth().clickable { onClick() }.padding(vertical = 11.dp)) {
         NewsImage(item.imageUrl, Modifier.size(width = 96.dp, height = 72.dp).clip(RoundedCornerShape(13.dp)), item.sourceName)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(item.category, fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
                 fontSize = 11.5.sp, color = SamacharColors.Red)
-            Text(item.title, fontFamily = Mukta, fontWeight = FontWeight.Bold, fontSize = 16.5.sp,
-                lineHeight = 23.5.sp, color = p.ink, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            Text(item.title, fontFamily = Mukta, fontWeight = FontWeight.Bold,
+                fontSize = (16.5f * fontScale / 17.5f).sp,
+                lineHeight = (23.5f * fontScale / 17.5f).sp, color = p.ink,
+                maxLines = 3, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(3.dp))
             Row {
                 Text(item.sourceName, fontFamily = Mukta, fontWeight = FontWeight.SemiBold,
@@ -211,4 +214,25 @@ fun RedChip(text: String) {
         .padding(horizontal = 9.dp, vertical = 4.dp)) {
         Text(text, fontFamily = Mukta, fontWeight = FontWeight.ExtraBold, fontSize = 11.5.sp, color = Color.White)
     }
+}
+
+/** Sub-screen top bar with back button (उपयोगी hub tools, पात्रो, radio...). */
+@Composable
+fun SubBar(titleNp: String, subEn: String, onBack: () -> Unit) {
+    val p = LocalPalette.current
+    Row(
+        Modifier.fillMaxWidth().background(p.card).statusBarsPadding()
+            .padding(horizontal = 14.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconButtonBox(IconKind.BACK, onClick = onBack)
+        Spacer(Modifier.width(12.dp))
+        Column {
+            Text(titleNp, fontFamily = SerifDevanagari, fontWeight = FontWeight.ExtraBold,
+                fontSize = 21.sp, lineHeight = 23.sp, color = p.blue)
+            Text(subEn, fontFamily = Mukta, fontWeight = FontWeight.SemiBold, fontSize = 10.5.sp,
+                letterSpacing = 1.6.sp, color = p.muted)
+        }
+    }
+    Box(Modifier.fillMaxWidth().height(1.dp).background(p.line))
 }

@@ -18,7 +18,7 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-enum class IconKind { HOME, SUN, GLOBE, BOOKMARK, SETTINGS, SEARCH, BELL, BACK, MOON, SHARE, LISTEN, REFRESH, SHIELD, CLOCK, CHEVRON, CHECK, STAR, X, EXTERNAL }
+enum class IconKind { HOME, SUN, GLOBE, BOOKMARK, SETTINGS, SEARCH, BELL, BACK, MOON, SHARE, LISTEN, REFRESH, SHIELD, CLOCK, CHEVRON, CHECK, STAR, X, EXTERNAL, RADIO, TV, CALENDAR, GRID, PLAY, PAUSE, HEART, PHONE, CHART, CONVERT, LAYERS, PLUS, TRASH }
 
 /** Prototype-style stroke line icons (24 viewBox, ~2.1 stroke, round caps). */
 @Composable
@@ -123,6 +123,75 @@ fun SIcon(kind: IconKind, color: Color, size: Dp = 23.dp, filled: Boolean = fals
                 moveTo(14f * s, 5f * s); lineTo(19f * s, 5f * s); lineTo(19f * s, 10f * s)
                 moveTo(19f * s, 5f * s); lineTo(11f * s, 13f * s)
             }
+            IconKind.RADIO -> {
+                circle(12f, 13f, 2.2f, fill = true)
+                drawArc(color, 180f, 90f, false, p(6.5f, 7.5f), Size(11f * s, 11f * s), style = stroke)
+                drawArc(color, 270f, 90f, false, p(6.5f, 7.5f), Size(11f * s, 11f * s), style = stroke)
+                drawArc(color, 180f, 90f, false, p(3.5f, 4.5f), Size(17f * s, 17f * s), style = stroke)
+                drawArc(color, 270f, 90f, false, p(3.5f, 4.5f), Size(17f * s, 17f * s), style = stroke)
+                line(12f, 15.5f, 12f, 20.5f); line(8f, 20.5f, 16f, 20.5f)
+            }
+            IconKind.TV -> {
+                path { moveTo(4f * s, 7f * s); lineTo(20f * s, 7f * s); lineTo(20f * s, 18f * s); lineTo(4f * s, 18f * s); close() }
+                line(8f, 3.5f, 12f, 7f); line(16f, 3.5f, 12f, 7f); line(9f, 21f, 15f, 21f)
+                path(fill = true) { moveTo(10.5f * s, 10f * s); lineTo(15f * s, 12.5f * s); lineTo(10.5f * s, 15f * s); close() }
+            }
+            IconKind.CALENDAR -> {
+                path { moveTo(4.5f * s, 6f * s); lineTo(19.5f * s, 6f * s); lineTo(19.5f * s, 20f * s); lineTo(4.5f * s, 20f * s); close() }
+                line(4.5f, 10f, 19.5f, 10f); line(8f, 3.5f, 8f, 7.5f); line(16f, 3.5f, 16f, 7.5f)
+                circle(8.5f, 14f, 1f, fill = true); circle(12f, 14f, 1f, fill = true); circle(15.5f, 14f, 1f, fill = true)
+                circle(8.5f, 17.2f, 1f, fill = true); circle(12f, 17.2f, 1f, fill = true)
+            }
+            IconKind.GRID -> {
+                path { moveTo(4.5f * s, 4.5f * s); lineTo(10.5f * s, 4.5f * s); lineTo(10.5f * s, 10.5f * s); lineTo(4.5f * s, 10.5f * s); close() }
+                path { moveTo(13.5f * s, 4.5f * s); lineTo(19.5f * s, 4.5f * s); lineTo(19.5f * s, 10.5f * s); lineTo(13.5f * s, 10.5f * s); close() }
+                path { moveTo(4.5f * s, 13.5f * s); lineTo(10.5f * s, 13.5f * s); lineTo(10.5f * s, 19.5f * s); lineTo(4.5f * s, 19.5f * s); close() }
+                path { moveTo(13.5f * s, 13.5f * s); lineTo(19.5f * s, 13.5f * s); lineTo(19.5f * s, 19.5f * s); lineTo(13.5f * s, 19.5f * s); close() }
+            }
+            IconKind.PLAY -> path(fill = true) {
+                moveTo(8f * s, 5f * s); lineTo(19f * s, 12f * s); lineTo(8f * s, 19f * s); close()
+            }
+            IconKind.PAUSE -> { line(8.5f, 5f, 8.5f, 19f); line(15.5f, 5f, 15.5f, 19f) }
+            IconKind.HEART -> path(fill = filled) {
+                moveTo(12f * s, 20f * s)
+                cubicTo(5f * s, 15f * s, 3.5f * s, 11f * s, 5.5f * s, 7.5f * s)
+                cubicTo(7f * s, 5f * s, 10.5f * s, 5f * s, 12f * s, 8f * s)
+                cubicTo(13.5f * s, 5f * s, 17f * s, 5f * s, 18.5f * s, 7.5f * s)
+                cubicTo(20.5f * s, 11f * s, 19f * s, 15f * s, 12f * s, 20f * s)
+                close()
+            }
+            IconKind.PHONE -> path {
+                moveTo(6f * s, 3.5f * s); lineTo(9.5f * s, 3.5f * s); lineTo(11f * s, 8f * s)
+                lineTo(8.8f * s, 10f * s)
+                cubicTo(10f * s, 13f * s, 12.5f * s, 15.5f * s, 15.5f * s, 16.7f * s)
+                lineTo(17.5f * s, 14.5f * s); lineTo(20.5f * s, 16f * s); lineTo(20.5f * s, 19.5f * s)
+                cubicTo(14f * s, 20.5f * s, 4.5f * s, 11f * s, 6f * s, 3.5f * s)
+                close()
+            }
+            IconKind.CHART -> {
+                line(4f, 4f, 4f, 20f); line(4f, 20f, 20.5f, 20f)
+                path { moveTo(6.5f * s, 16f * s); lineTo(10f * s, 11f * s); lineTo(13f * s, 13.5f * s); lineTo(18f * s, 7f * s) }
+                path { moveTo(14.5f * s, 7f * s); lineTo(18f * s, 7f * s); lineTo(18f * s, 10.5f * s) }
+            }
+            IconKind.CONVERT -> {
+                path { moveTo(5f * s, 8f * s); lineTo(17f * s, 8f * s) }
+                path { moveTo(14f * s, 5f * s); lineTo(17.5f * s, 8f * s); lineTo(14f * s, 11f * s) }
+                path { moveTo(19f * s, 16f * s); lineTo(7f * s, 16f * s) }
+                path { moveTo(10f * s, 13f * s); lineTo(6.5f * s, 16f * s); lineTo(10f * s, 19f * s) }
+            }
+            IconKind.LAYERS -> {
+                path { moveTo(12f * s, 4f * s); lineTo(20.5f * s, 8.5f * s); lineTo(12f * s, 13f * s); lineTo(3.5f * s, 8.5f * s); close() }
+                path { moveTo(4.5f * s, 13f * s); lineTo(12f * s, 17f * s); lineTo(19.5f * s, 13f * s) }
+                path { moveTo(4.5f * s, 17f * s); lineTo(12f * s, 21f * s); lineTo(19.5f * s, 17f * s) }
+            }
+            IconKind.PLUS -> { line(12f, 5f, 12f, 19f); line(5f, 12f, 19f, 12f) }
+            IconKind.TRASH -> {
+                line(4.5f, 6.5f, 19.5f, 6.5f); line(9.5f, 6.5f, 9.5f, 4f); line(14.5f, 6.5f, 14.5f, 4f)
+                line(9.5f, 4f, 14.5f, 4f)
+                path { moveTo(6.5f * s, 6.5f * s); lineTo(7.5f * s, 20f * s); lineTo(16.5f * s, 20f * s); lineTo(17.5f * s, 6.5f * s) }
+                line(10f, 10f, 10.4f, 16.5f); line(14f, 10f, 13.6f, 16.5f)
+            }
+
         }
     }
 }

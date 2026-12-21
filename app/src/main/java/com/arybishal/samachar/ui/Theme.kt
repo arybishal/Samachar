@@ -27,14 +27,15 @@ object SamacharColors {
     val Stars = Color(0xFFE8A100)
     val SwitchOff = Color(0xFFC9D5E6)
     val DashedBorder = Color(0xFFB9CBE4)
-    // dark
-    val DarkCard = Color(0xFF0D1526)
-    val DarkInk = Color(0xFFE8EEF8)
-    val DarkMuted = Color(0xFF93A5C2)
-    val DarkLine = Color(0xFF22314E)
-    val DarkSoft = Color(0xFF16233C)
+    // dark — true black per user 2026-12-22 (no bluish tint)
+    val DarkBg = Color(0xFF000000)
+    val DarkCard = Color(0xFF0A0A0A)
+    val DarkInk = Color(0xFFF2F2F2)
+    val DarkMuted = Color(0xFFA3A3A3)
+    val DarkLine = Color(0xFF262626)
+    val DarkSoft = Color(0xFF171717)
     val DarkAccent = Color(0xFF7FB0F5)
-    val DarkHeroCard = Color(0xFF12294F)
+    val DarkHeroCard = Color(0xFF111111)
 }
 
 data class Palette(
@@ -50,13 +51,16 @@ fun palette(dark: Boolean): Palette = if (!dark) Palette(
     blue = SamacharColors.Blue, blue2 = SamacharColors.Blue2, red = SamacharColors.Red,
     green = SamacharColors.Green, heroCard = SamacharColors.Blue,
 ) else Palette(
-    dark = true, bg = SamacharColors.DarkCard, card = SamacharColors.DarkCard, ink = SamacharColors.DarkInk,
+    dark = true, bg = SamacharColors.DarkBg, card = SamacharColors.DarkCard, ink = SamacharColors.DarkInk,
     muted = SamacharColors.DarkMuted, line = SamacharColors.DarkLine, soft = SamacharColors.DarkSoft,
     blue = SamacharColors.DarkAccent, blue2 = SamacharColors.DarkAccent, red = SamacharColors.Red,
     green = SamacharColors.Green, heroCard = SamacharColors.DarkHeroCard,
 )
 
 val LocalPalette = staticCompositionLocalOf { palette(false) }
+
+/** Reader font size (sp) chosen in Settings / reader A-/A+. Applied live. */
+val LocalFontScale = staticCompositionLocalOf { 17.5f }
 
 val Mukta = FontFamily(
     Font(R.font.mukta_regular, FontWeight.Normal),
@@ -73,7 +77,7 @@ val SerifDevanagari = FontFamily(
 )
 
 @Composable
-fun SamacharTheme(dark: Boolean, content: @Composable () -> Unit) {
+fun SamacharTheme(dark: Boolean, fontScale: Float = 17.5f, content: @Composable () -> Unit) {
     val p = palette(dark)
     val scheme = if (dark) darkColorScheme(
         primary = SamacharColors.DarkAccent, background = p.bg, surface = p.card,
@@ -82,7 +86,7 @@ fun SamacharTheme(dark: Boolean, content: @Composable () -> Unit) {
         primary = SamacharColors.Blue, background = p.bg, surface = p.card,
         onBackground = p.ink, onSurface = p.ink, outline = p.line,
     )
-    androidx.compose.runtime.CompositionLocalProvider(LocalPalette provides p) {
+    androidx.compose.runtime.CompositionLocalProvider(LocalPalette provides p, LocalFontScale provides fontScale) {
         MaterialTheme(colorScheme = scheme, content = content)
     }
 }

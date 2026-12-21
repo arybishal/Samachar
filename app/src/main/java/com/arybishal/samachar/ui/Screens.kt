@@ -30,6 +30,7 @@ import com.arybishal.samachar.BuildConfig
 import com.arybishal.samachar.data.*
 import com.arybishal.samachar.work.Notify
 import java.util.Locale
+import kotlinx.coroutines.launch
 
 data class RashiInfo(val name: String, val symbol: String, val letters: String)
 val RASHIS = listOf(
@@ -174,7 +175,7 @@ fun RashifalScreen(state: AppState) {
 
 // ================= Pardesh =================
 @Composable
-fun PardeshScreen(state: AppState) {
+fun PardeshScreen(state: AppState, onBack: (() -> Unit)? = null) {
     val p = LocalPalette.current
     var code by remember { mutableStateOf("AED") }
     var amount by remember { mutableStateOf("1000") }
@@ -184,7 +185,7 @@ fun PardeshScreen(state: AppState) {
     val pardeshNews = state.news.filter { it.category == "परदेश" }.take(10)
 
     Column(Modifier.fillMaxSize()) {
-        AppBar(state, "परदेश", "PARDESH")
+        if (onBack != null) SubBar("परदेश", "PARDESH", onBack) else AppBar(state, "परदेश", "PARDESH")
         LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 26.dp)) {
             item {
                 // blue fx calculator card
@@ -289,10 +290,10 @@ fun PardeshScreen(state: AppState) {
 
 // ================= Saved =================
 @Composable
-fun SavedScreen(state: AppState) {
+fun SavedScreen(state: AppState, onBack: (() -> Unit)? = null) {
     val p = LocalPalette.current
     Column(Modifier.fillMaxSize()) {
-        AppBar(state, "सुरक्षित", "SAVED")
+        if (onBack != null) SubBar("सुरक्षित", "SAVED", onBack) else AppBar(state, "सुरक्षित", "SAVED")
         if (state.bookmarks.isEmpty()) {
             Column(Modifier.fillMaxSize().padding(32.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -333,7 +334,7 @@ fun SavedScreen(state: AppState) {
 
 // ================= Settings =================
 @Composable
-fun SettingsScreen(state: AppState, onCheckUpdate: (Boolean) -> Unit) {
+fun SettingsScreen(state: AppState, onCheckUpdate: (Boolean) -> Unit, onRefresh: () -> Unit = {}) {
     val p = LocalPalette.current
     val context = LocalContext.current
     var breaking by remember { mutableStateOf(state.prefs.breakingPush) }
@@ -425,6 +426,17 @@ fun SettingsScreen(state: AppState, onCheckUpdate: (Boolean) -> Unit) {
                                 }
                             }
                         }
+                        Spacer(Modifier.height(12.dp))
+                        // live preview so the change is visible immediately
+                        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                            .background(p.soft).padding(13.dp)) {
+                            Text("नमुना: नेपालका शीर्ष पोर्टलका ताजा समाचार यही आकारमा देखिन्छन्।",
+                                fontFamily = Mukta, fontSize = state.fontScale.sp,
+                                lineHeight = (state.fontScale * 1.6f).sp, color = p.ink)
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        Text("यो आकार समाचार सूची र पठन पृष्ठ दुवैमा लागू हुन्छ।",
+                            fontFamily = Mukta, fontSize = 12.5.sp, color = p.muted)
                     }
                     DividerLine()
                     SettingRow(IconKind.SHIELD, "अफलाइन समाचार", "इन्टरनेट नहुँदा पनि पछिल्लो समाचार") {
@@ -441,17 +453,37 @@ fun SettingsScreen(state: AppState, onCheckUpdate: (Boolean) -> Unit) {
                     fontFamily = Mukta, fontSize = 13.sp, color = p.muted)
                 Spacer(Modifier.height(12.dp))
                 SettingsCard {
-                    SOURCES.forEachIndexed { i, src ->
-                        SettingRow(IconKind.GLOBE, src.nameNp, src.nameEn) {
-                            SamacharSwitch(src.id in sources) { on ->
-                                sources = if (on) sources + src.id else sources - src.id
-                                if (sources.isEmpty()) { sources = setOf(src.id); state.toast = "कम्तीमा एउटा स्रोत चाहिन्छ" }
-                                state.prefs.enabledSources = sources
+                    val all = state.prefs.allSources()
+                    all.forEachIndexed { i, src ->
+                        val isCustom = src.id.startsWith("custom_")
+                        SettingRow(IconKind.GLOBE, src.nameNp,
+                            if (isCustom) "आफैं थपेको • ${src.homeUrl}" else src.nameEn) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                SamacharSwitch(src.id in sources) { on ->
+                                    sources = if (on) sources + src.id else sources - src.id
+                                    if (sources.isEmpty()) { sources = setOf(src.id); state.toast = "कम्तीमा एउटा स्रोत चाहिन्छ" }
+                                    state.prefs.enabledSources = sources
+                                    onRefresh()
+                                }
+                                if (isCustom) {
+                                    Spacer(Modifier.width(8.dp))
+                                    Box(Modifier.size(36.dp).clip(CircleShape).background(p.soft)
+                                        .clickable {
+                                            state.prefs.removeCustomSource(src.id)
+                                            sources = state.prefs.enabledSources
+                                            state.toast = "${src.nameNp} हटाइयो"
+                                            onRefresh()
+                                        }, contentAlignment = Alignment.Center) {
+                                        SIcon(IconKind.TRASH, SamacharColors.Red, 18.dp)
+                                    }
+                                }
                             }
                         }
-                        if (i < SOURCES.size - 1) DividerLine()
+                        if (i < all.size - 1) DividerLine()
                     }
                 }
+                Spacer(Modifier.height(13.dp))
+                AddSourceCard(state) { sources = state.prefs.enabledSources; onRefresh() }
                 Spacer(Modifier.height(22.dp))
                 SectionHead("Samachar बारे")
                 Spacer(Modifier.height(12.dp))
@@ -508,5 +540,101 @@ fun SettingRow(icon: IconKind, title: String, sub: String, trailing: @Composable
         }
         Spacer(Modifier.width(10.dp))
         trailing()
+    }
+}
+
+/** Add your own news source: paste website link, app auto-discovers RSS. */
+@Composable
+fun AddSourceCard(state: AppState, onAdded: () -> Unit) {
+    val p = LocalPalette.current
+    val scope = rememberCoroutineScope()
+    var link by remember { mutableStateOf("") }
+    var name by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var found by remember { mutableStateOf<FeedDiscovery.Found?>(null) }
+
+    Column(Modifier.fillMaxWidth().border(1.5.dp, p.line, RoundedCornerShape(18.dp))
+        .clip(RoundedCornerShape(18.dp)).background(p.card).padding(15.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(38.dp).clip(RoundedCornerShape(11.dp)).background(p.soft),
+                contentAlignment = Alignment.Center) {
+                SIcon(IconKind.PLUS, p.blue2, 20.dp)
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text("आफ्नो समाचार स्रोत थप्नुहोस्", fontFamily = Mukta,
+                    fontWeight = FontWeight.ExtraBold, fontSize = 15.5.sp, color = p.ink)
+                Text("Website को link मात्र हाल्नुहोस् — RSS app ले आफैं खोज्छ",
+                    fontFamily = Mukta, fontSize = 12.5.sp, color = p.muted)
+            }
+        }
+        Spacer(Modifier.height(13.dp))
+        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp)).background(p.soft)
+            .padding(horizontal = 14.dp, vertical = 13.dp)) {
+            if (link.isEmpty()) Text("उदाहरण: example.com वा https://example.com",
+                fontFamily = Mukta, fontSize = 14.5.sp, color = p.muted)
+            BasicTextField(value = link, onValueChange = { link = it; error = null; found = null },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                textStyle = TextStyle(fontFamily = Mukta, fontSize = 15.sp, color = p.ink),
+                modifier = Modifier.fillMaxWidth())
+        }
+        Spacer(Modifier.height(9.dp))
+        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp)).background(p.soft)
+            .padding(horizontal = 14.dp, vertical = 13.dp)) {
+            if (name.isEmpty()) Text("स्रोतको नाम (नहाले website बाट लिइन्छ)",
+                fontFamily = Mukta, fontSize = 14.5.sp, color = p.muted)
+            BasicTextField(value = name, onValueChange = { name = it }, singleLine = true,
+                textStyle = TextStyle(fontFamily = Mukta, fontSize = 15.sp, color = p.ink),
+                modifier = Modifier.fillMaxWidth())
+        }
+        if (error != null) {
+            Spacer(Modifier.height(10.dp))
+            Text(error!!, fontFamily = Mukta, fontWeight = FontWeight.Bold,
+                fontSize = 13.5.sp, color = SamacharColors.Red)
+        }
+        if (found != null) {
+            Spacer(Modifier.height(10.dp))
+            Text("RSS भेटियो: ${found!!.feedUrl} (${npNum(found!!.itemCount)} समाचार)",
+                fontFamily = Mukta, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = p.green)
+        }
+        Spacer(Modifier.height(13.dp))
+        Box(Modifier.fillMaxWidth().heightIn(min = 50.dp).clip(RoundedCornerShape(13.dp))
+            .background(if (busy) p.muted else SamacharColors.Blue)
+            .clickable(enabled = !busy) {
+                if (link.isBlank()) { error = "पहिला website को link हाल्नुहोस्।"; return@clickable }
+                busy = true; error = null; found = null
+                scope.launch {
+                    val result = FeedDiscovery.discover(link)
+                    busy = false
+                    if (result == null) {
+                        error = "यो website मा RSS feed भेटिएन। Link सही छ कि जाँच गर्नुहोस्, " +
+                            "वा website ले RSS दिएको छैन भने थप्न मिल्दैन।"
+                    } else {
+                        found = result
+                        val displayName = name.trim().ifBlank { result.siteName }
+                        val id = "custom_" + result.feedUrl.hashCode().toString().replace("-", "n")
+                        state.prefs.addCustomSource(
+                            NewsSource(id, displayName, displayName, result.feedUrl, result.homeUrl))
+                        state.toast = "$displayName थपियो — समाचार आउन थाल्छ"
+                        link = ""; name = ""
+                        onAdded()
+                    }
+                }
+            }.padding(vertical = 13.dp), contentAlignment = Alignment.Center) {
+            if (busy) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(color = Color.White, modifier = Modifier.size(19.dp),
+                        strokeWidth = 2.5.dp)
+                    Spacer(Modifier.width(10.dp))
+                    Text("RSS खोजिँदैछ…", fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
+                        color = Color.White)
+                }
+            } else {
+                Text("स्रोत थप्नुहोस्", fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
+                    fontSize = 15.5.sp, color = Color.White)
+            }
+        }
     }
 }

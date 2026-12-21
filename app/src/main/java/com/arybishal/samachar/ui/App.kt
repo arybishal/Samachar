@@ -44,8 +44,8 @@ import kotlinx.coroutines.launch
 import java.util.Locale
 
 enum class Tab(val labelNp: String, val icon: IconKind) {
-    HOME("गृह", IconKind.HOME), RASHIFAL("राशिफल", IconKind.SUN), PARDESH("परदेश", IconKind.GLOBE),
-    SAVED("सुरक्षित", IconKind.BOOKMARK), SETTINGS("सेटिङ", IconKind.SETTINGS)
+    HOME("गृह", IconKind.HOME), CARDS("कार्ड", IconKind.LAYERS), RASHIFAL("राशिफल", IconKind.SUN),
+    PATRO("पात्रो", IconKind.CALENDAR), HUB("उपयोगी", IconKind.GRID), SETTINGS("सेटिङ", IconKind.SETTINGS)
 }
 
 class AppState(val prefs: Prefs) {
@@ -69,6 +69,9 @@ class AppState(val prefs: Prefs) {
     var toast by mutableStateOf<String?>(null)
     var updateInfo by mutableStateOf<UpdateInfo?>(null)
     var lockPreview by mutableStateOf(false)
+    var route by mutableStateOf<String?>(null)   // उपयोगी hub sub-screens
+    var nepse by mutableStateOf<ShareData.Market?>(null)
+    var nepseLoading by mutableStateOf(true)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -82,12 +85,33 @@ fun AppRoot(state: AppState, onRefresh: () -> Unit, onCheckUpdate: (Boolean) -> 
     Box(Modifier.fillMaxSize().background(p.bg)) {
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.weight(1f)) {
-                when (state.tab) {
+                val route = state.route
+                if (route != null) {
+                    val back: () -> Unit = { state.route = null }
+                    when (route) {
+                        "saved" -> SavedScreen(state, back)
+                        "radio" -> RadioScreen(state, back)
+                        "tv" -> TvScreen(state, back)
+                        "share" -> ShareScreen(state, back)
+                        "patro" -> PatroScreen(state, back)
+                        "converter" -> ConverterScreen(state, back)
+                        "age" -> AgeScreen(state, back)
+                        "land" -> LandScreen(state, back)
+                        "emi" -> EmiScreen(state, back)
+                        "preeti" -> PreetiScreen(state, back)
+                        "emergency" -> EmergencyScreen(state, back)
+                        "weather" -> WeatherScreen(state, back)
+                        "goldfx" -> GoldFxScreen(state, back)
+                        "pardesh" -> PardeshScreen(state, back)
+                        else -> HubScreen(state)
+                    }
+                } else when (state.tab) {
                     Tab.HOME -> HomeScreen(state, onRefresh)
+                    Tab.CARDS -> CardsScreen(state)
                     Tab.RASHIFAL -> RashifalScreen(state)
-                    Tab.PARDESH -> PardeshScreen(state)
-                    Tab.SAVED -> SavedScreen(state)
-                    Tab.SETTINGS -> SettingsScreen(state, onCheckUpdate)
+                    Tab.PATRO -> PatroScreen(state)
+                    Tab.HUB -> HubScreen(state)
+                    Tab.SETTINGS -> SettingsScreen(state, onCheckUpdate, onRefresh)
                 }
             }
             BottomNav(state)
@@ -160,7 +184,7 @@ fun BottomNav(state: AppState) {
             Tab.entries.forEach { tab ->
                 val active = state.tab == tab
                 Column(
-                    Modifier.weight(1f).clickable { state.tab = tab; state.article = null }
+                    Modifier.weight(1f).clickable { state.tab = tab; state.article = null; state.route = null }
                         .padding(top = 6.dp, bottom = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
@@ -169,7 +193,7 @@ fun BottomNav(state: AppState) {
                     Spacer(Modifier.height(4.dp))
                     Box {
                         SIcon(tab.icon, if (active) p.blue else p.muted, 23.dp)
-                        if (tab == Tab.SAVED && state.bookmarks.isNotEmpty()) {
+                        if (tab == Tab.HUB && state.bookmarks.isNotEmpty()) {
                             Box(Modifier.align(Alignment.TopEnd).offset(x = 10.dp, y = (-5).dp)
                                 .height(17.dp).widthIn(min = 17.dp).clip(RoundedCornerShape(999.dp))
                                 .background(SamacharColors.Red).padding(horizontal = 4.dp),
@@ -179,7 +203,7 @@ fun BottomNav(state: AppState) {
                             }
                         }
                     }
-                    Text(tab.labelNp, fontFamily = Mukta, fontWeight = FontWeight.Bold, fontSize = 12.sp,
+                    Text(tab.labelNp, fontFamily = Mukta, fontWeight = FontWeight.Bold, fontSize = 11.5.sp,
                         color = if (active) p.blue else p.muted)
                 }
             }
@@ -321,7 +345,7 @@ fun HomeScreen(state: AppState, onRefresh: () -> Unit) {
                 if (pardeshNews.isNotEmpty()) {
                     item {
                         Spacer(Modifier.height(20.dp))
-                        PardeshBanner(state, aed?.perUnitBuy) { state.tab = Tab.PARDESH }
+                        PardeshBanner(state, aed?.perUnitBuy) { state.route = "pardesh" }
                         Spacer(Modifier.height(6.dp))
                         pardeshNews.forEach { item ->
                             NewsRow(item) { state.article = item }
@@ -336,27 +360,46 @@ fun HomeScreen(state: AppState, onRefresh: () -> Unit) {
 
 @Composable
 fun UtilityStrip(state: AppState) {
-    val p = LocalPalette.current
     val bs = remember { todayBs() }
     val aed = state.fx.firstOrNull { it.code == "AED" }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-        UtilityTile(Modifier.weight(1f), "AED दर",
-            if (aed != null) "रु ${npGrouped(aed.perUnitBuy, 2)}" else "—",
-            if (aed != null) "नेपाल राष्ट्र बैंक" else "लोड हुँदैछ") { state.tab = Tab.PARDESH }
-        UtilityTile(Modifier.weight(1f), "सुन / तोला",
-            state.gold?.let { "रु ${npGrouped(it.perTola)}" } ?: "—",
-            state.gold?.let {
-                val sign = if (it.changePct >= 0) "+" else "−"
-                "$sign${npDigits(String.format(Locale.US, "%.1f", kotlin.math.abs(it.changePct)))}% आज"
-            } ?: "लोड हुँदैछ") { state.toast = "स्रोत: Hamro Patro (दैनिक दर)" }
-        UtilityTile(Modifier.weight(1f), "काठमाडौं",
-            state.weather?.let { "${npDigits(String.format(Locale.US, "%.0f", it.tempC))}°C" } ?: "—",
-            state.weather?.let { Repository.weatherLabelNp(it.code) } ?: "लोड हुँदैछ") {
-            state.toast = "स्रोत: Open-Meteo"
+    val nepse = state.nepse
+    androidx.compose.foundation.lazy.LazyRow(
+        horizontalArrangement = Arrangement.spacedBy(9.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        item {
+            UtilityTile(Modifier.width(104.dp), "AED दर",
+                if (aed != null) "रु ${npGrouped(aed.perUnitBuy, 2)}" else "—",
+                if (aed != null) "नेपाल राष्ट्र बैंक" else "लोड हुँदैछ") { state.route = "pardesh" }
         }
-        UtilityTile(Modifier.weight(1f), bs.monthName,
-            "${npNum(bs.day)} गते",
-            state.rashifal?.tithi?.ifBlank { weekdayNp() } ?: weekdayNp()) { state.tab = Tab.RASHIFAL }
+        item {
+            UtilityTile(Modifier.width(104.dp), "सुन / तोला",
+                state.gold?.let { "रु ${npGrouped(it.perTola)}" } ?: "—",
+                state.gold?.let {
+                    val sign = if (it.changePct >= 0) "+" else "−"
+                    "$sign${npDigits(String.format(Locale.US, "%.1f", kotlin.math.abs(it.changePct)))}% आज"
+                } ?: "लोड हुँदैछ") { state.route = "goldfx" }
+        }
+        item {
+            UtilityTile(Modifier.width(104.dp), "NEPSE",
+                nepse?.let { npGrouped(it.index, 2) } ?: "—",
+                nepse?.let {
+                    val sign = if (it.change >= 0) "▲" else "▼"
+                    "$sign ${npGrouped(kotlin.math.abs(it.change), 2)} (${npDigits(String.format(Locale.US, "%.2f", kotlin.math.abs(it.changePct)))}%)"
+                } ?: if (state.nepseLoading) "लोड हुँदैछ" else "उपलब्ध छैन") { state.route = "share" }
+        }
+        item {
+            UtilityTile(Modifier.width(104.dp), "काठमाडौं",
+                state.weather?.let { "${npDigits(String.format(Locale.US, "%.0f", it.tempC))}°C" } ?: "—",
+                state.weather?.let { Repository.weatherLabelNp(it.code) } ?: "लोड हुँदैछ") {
+                state.route = "weather"
+            }
+        }
+        item {
+            UtilityTile(Modifier.width(104.dp), bs.monthName,
+                "${npNum(bs.day)} गते",
+                state.rashifal?.tithi?.ifBlank { weekdayNp() } ?: weekdayNp()) { state.tab = Tab.PATRO }
+        }
     }
 }
 
@@ -427,7 +470,7 @@ fun PardeshBanner(state: AppState, aedRate: Double?, onClick: () -> Unit) {
 fun ArticleScreen(state: AppState, item: NewsItem, onClose: () -> Unit) {
     val p = LocalPalette.current
     val context = LocalContext.current
-    var fontSize by remember { mutableStateOf(state.fontScale) }
+    val fontSize = state.fontScale
     var saved by remember(item.id) { mutableStateOf(state.bookmarks.any { it.id == item.id }) }
     var speaking by remember { mutableStateOf(false) }
     val tts = remember {
@@ -462,9 +505,9 @@ fun ArticleScreen(state: AppState, item: NewsItem, onClose: () -> Unit) {
             Text(item.sourceName, fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
                 fontSize = 16.sp, color = p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f))
-            ToolTextButton("A−") { fontSize = (fontSize - 1f).coerceAtLeast(15f); state.fontScale = fontSize; state.prefs.fontScale = fontSize }
+            ToolTextButton("A−") { val v = (state.fontScale - 1f).coerceAtLeast(15f); state.fontScale = v; state.prefs.fontScale = v }
             Spacer(Modifier.width(8.dp))
-            ToolTextButton("A+") { fontSize = (fontSize + 1f).coerceAtMost(21f); state.fontScale = fontSize; state.prefs.fontScale = fontSize }
+            ToolTextButton("A+") { val v = (state.fontScale + 1f).coerceAtMost(21f); state.fontScale = v; state.prefs.fontScale = v }
             Spacer(Modifier.width(8.dp))
             IconButtonBox(if (p.dark) IconKind.SUN else IconKind.MOON, onClick = {
                 state.dark = !state.dark; state.prefs.darkMode = state.dark
