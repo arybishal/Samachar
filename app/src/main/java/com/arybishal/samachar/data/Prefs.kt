@@ -1,0 +1,91 @@
+package com.arybishal.samachar.data
+
+import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** All user state persisted on-device (SharedPreferences). No account, no tracking. */
+class Prefs(context: Context) {
+    private val sp = context.getSharedPreferences("samachar", Context.MODE_PRIVATE)
+
+    var darkMode: Boolean
+        get() = sp.getBoolean("dark", false); set(v) = sp.edit().putBoolean("dark", v).apply()
+    var fontScale: Float
+        get() = sp.getFloat("font", 17.5f); set(v) = sp.edit().putFloat("font", v).apply()
+    var myRashi: Int
+        get() = sp.getInt("myRashi", -1); set(v) = sp.edit().putInt("myRashi", v).apply()
+    var rashifalPush: Boolean
+        get() = sp.getBoolean("rashiPush", true); set(v) = sp.edit().putBoolean("rashiPush", v).apply()
+    var breakingPush: Boolean
+        get() = sp.getBoolean("breakingPush", true); set(v) = sp.edit().putBoolean("breakingPush", v).apply()
+    var digestPush: Boolean
+        get() = sp.getBoolean("digestPush", true); set(v) = sp.edit().putBoolean("digestPush", v).apply()
+    var quietHours: Boolean
+        get() = sp.getBoolean("quiet", false); set(v) = sp.edit().putBoolean("quiet", v).apply()
+    var offlineCache: Boolean
+        get() = sp.getBoolean("offline", true); set(v) = sp.edit().putBoolean("offline", v).apply()
+    var pushCategories: Set<String>
+        get() = sp.getStringSet("pushCats", setOf("मुख्य", "खेलकुद", "परदेश")) ?: emptySet()
+        set(v) = sp.edit().putStringSet("pushCats", v).apply()
+    var enabledSources: Set<String>
+        get() = sp.getStringSet("sources", SOURCES.map { it.id }.toSet()) ?: SOURCES.map { it.id }.toSet()
+        set(v) = sp.edit().putStringSet("sources", v).apply()
+    var lastFetchAt: Long
+        get() = sp.getLong("lastFetch", 0); set(v) = sp.edit().putLong("lastFetch", v).apply()
+    var seenBreakingIds: Set<String>
+        get() = sp.getStringSet("seenBreaking", emptySet()) ?: emptySet()
+        set(v) = sp.edit().putStringSet("seenBreaking", v.take(200).toSet()).apply()
+
+    // ---- bookmarks (full item JSON so Saved works offline) ----
+    fun bookmarks(): List<NewsItem> {
+        val raw = sp.getString("bookmarks", "[]") ?: "[]"
+        return try {
+            val arr = JSONArray(raw)
+            (0 until arr.length()).map { newsFromJson(arr.getJSONObject(it)) }
+        } catch (_: Exception) { emptyList() }
+    }
+    fun isBookmarked(id: String): Boolean = bookmarks().any { it.id == id }
+    fun toggleBookmark(item: NewsItem): Boolean {
+        val list = bookmarks().toMutableList()
+        val exists = list.any { it.id == item.id }
+        if (exists) list.removeAll { it.id == item.id } else list.add(0, item)
+        val arr = JSONArray()
+        list.forEach { arr.put(newsToJson(it)) }
+        sp.edit().putString("bookmarks", arr.toString()).apply()
+        return !exists
+    }
+
+    // ---- cached news feed ----
+    fun saveCachedNews(items: List<NewsItem>) {
+        if (!offlineCache) return
+        val arr = JSONArray()
+        items.take(200).forEach { arr.put(newsToJson(it)) }
+        sp.edit().putString("cachedNews", arr.toString()).apply()
+    }
+    fun cachedNews(): List<NewsItem> {
+        val raw = sp.getString("cachedNews", null) ?: return emptyList()
+        return try {
+            val arr = JSONArray(raw)
+            (0 until arr.length()).map { newsFromJson(arr.getJSONObject(it)) }
+        } catch (_: Exception) { emptyList() }
+    }
+
+    fun saveString(key: String, value: String) = sp.edit().putString(key, value).apply()
+    fun getString(key: String): String? = sp.getString(key, null)
+}
+
+fun newsToJson(n: NewsItem): JSONObject = JSONObject().apply {
+    put("id", n.id); put("title", n.title); put("summary", n.summary); put("body", n.body)
+    put("image", n.imageUrl ?: JSONObject.NULL); put("link", n.link)
+    put("sourceId", n.sourceId); put("sourceName", n.sourceName); put("category", n.category)
+    put("publishedAt", n.publishedAt); put("dupCount", n.dupCount)
+}
+
+fun newsFromJson(o: JSONObject): NewsItem = NewsItem(
+    id = o.optString("id"), title = o.optString("title"), summary = o.optString("summary"),
+    body = o.optString("body"),
+    imageUrl = if (o.isNull("image")) null else o.optString("image").ifBlank { null },
+    link = o.optString("link"), sourceId = o.optString("sourceId"), sourceName = o.optString("sourceName"),
+    category = o.optString("category", "समाज"), publishedAt = o.optLong("publishedAt"),
+    dupCount = o.optInt("dupCount", 1),
+)
