@@ -7,6 +7,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.runtime.*
 import com.arybishal.samachar.data.Prefs
 import com.arybishal.samachar.data.Repository
+import com.arybishal.samachar.data.ShareData
 import com.arybishal.samachar.ui.AppRoot
 import com.arybishal.samachar.ui.AppState
 import com.arybishal.samachar.ui.SamacharTheme
@@ -34,7 +35,7 @@ class MainActivity : ComponentActivity() {
                 if (state.refreshing) return
                 scope.launch {
                     state.refreshing = true
-                    val result = Repository.fetchNews(prefs.enabledSources)
+                    val result = Repository.fetchNews(prefs.enabledSources, prefs.allSources())
                     if (result.items.isNotEmpty()) {
                         state.news = result.items
                         prefs.saveCachedNews(result.items)
@@ -52,6 +53,10 @@ class MainActivity : ComponentActivity() {
                 scope.launch { val fx = Repository.fetchFx(); if (fx.isNotEmpty()) state.fx = fx }
                 scope.launch { Repository.fetchWeather()?.let { state.weather = it } }
                 scope.launch { Repository.fetchGold()?.let { state.gold = it } }
+                scope.launch {
+                    ShareData.fetchMarket()?.let { state.nepse = it }
+                    state.nepseLoading = false
+                }
                 scope.launch {
                     val r = Repository.fetchRashifal()
                     if (r != null) state.rashifal = r
@@ -80,7 +85,7 @@ class MainActivity : ComponentActivity() {
                 checkUpdate(manual = false)
             }
 
-            SamacharTheme(dark = state.dark) {
+            SamacharTheme(dark = state.dark, fontScale = state.fontScale) {
                 AppRoot(state, onRefresh = { refresh(manual = true) }, onCheckUpdate = { checkUpdate(it) })
             }
         }
