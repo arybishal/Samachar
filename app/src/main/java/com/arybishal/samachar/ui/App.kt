@@ -1,0 +1,768 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
+package com.arybishal.samachar.ui
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.speech.tts.TextToSpeech
+import androidx.browser.customtabs.CustomTabsIntent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.*
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.arybishal.samachar.BuildConfig
+import com.arybishal.samachar.data.*
+import com.arybishal.samachar.update.UpdateInfo
+import com.arybishal.samachar.update.Updater
+import com.arybishal.samachar.work.Notify
+import kotlinx.coroutines.launch
+import java.util.Locale
+
+enum class Tab(val labelNp: String, val icon: IconKind) {
+    HOME("गृह", IconKind.HOME), RASHIFAL("राशिफल", IconKind.SUN), PARDESH("परदेश", IconKind.GLOBE),
+    SAVED("सुरक्षित", IconKind.BOOKMARK), SETTINGS("सेटिङ", IconKind.SETTINGS)
+}
+
+class AppState(val prefs: Prefs) {
+    var tab by mutableStateOf(Tab.HOME)
+    var dark by mutableStateOf(prefs.darkMode)
+    var fontScale by mutableStateOf(prefs.fontScale)
+    var news by mutableStateOf<List<NewsItem>>(emptyList())
+    var loading by mutableStateOf(true)
+    var refreshing by mutableStateOf(false)
+    var offlineNote by mutableStateOf<String?>(null)
+    var category by mutableStateOf("मुख्य")
+    var article by mutableStateOf<NewsItem?>(null)
+    var searchOpen by mutableStateOf(false)
+    var searchQuery by mutableStateOf("")
+    var fx by mutableStateOf<List<Repository.FxRate>>(emptyList())
+    var weather by mutableStateOf<Repository.Weather?>(null)
+    var gold by mutableStateOf<Repository.Gold?>(null)
+    var rashifal by mutableStateOf<Repository.Rashifal?>(null)
+    var rashifalLoading by mutableStateOf(true)
+    var bookmarks by mutableStateOf<List<NewsItem>>(prefs.bookmarks())
+    var toast by mutableStateOf<String?>(null)
+    var updateInfo by mutableStateOf<UpdateInfo?>(null)
+    var lockPreview by mutableStateOf(false)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AppRoot(state: AppState, onRefresh: () -> Unit, onCheckUpdate: (Boolean) -> Unit) {
+    val p = LocalPalette.current
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(state.toast) {
+        if (state.toast != null) { kotlinx.coroutines.delay(2400); state.toast = null }
+    }
+    Box(Modifier.fillMaxSize().background(p.bg)) {
+        Column(Modifier.fillMaxSize()) {
+            Box(Modifier.weight(1f)) {
+                when (state.tab) {
+                    Tab.HOME -> HomeScreen(state, onRefresh)
+                    Tab.RASHIFAL -> RashifalScreen(state)
+                    Tab.PARDESH -> PardeshScreen(state)
+                    Tab.SAVED -> SavedScreen(state)
+                    Tab.SETTINGS -> SettingsScreen(state, onCheckUpdate)
+                }
+            }
+            BottomNav(state)
+        }
+        // article reader overlay
+        state.article?.let { item ->
+            ArticleScreen(state, item, onClose = { state.article = null })
+        }
+        if (state.searchOpen) SearchScreen(state)
+        if (state.lockPreview) LockPreview(state) { state.lockPreview = false }
+        // toast pill (prototype: Nepali dark pill)
+        AnimatedVisibility(state.toast != null, enter = fadeIn(), exit = fadeOut(),
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 86.dp)) {
+            Box(Modifier.clip(RoundedCornerShape(999.dp)).background(SamacharColors.Ink)
+                .padding(horizontal = 18.dp, vertical = 10.dp)) {
+                Text(state.toast ?: "", fontFamily = Mukta, fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.sp, color = Color.White)
+            }
+        }
+        // update dialog
+        state.updateInfo?.let { info ->
+            val context = LocalContext.current
+            var downloading by remember { mutableStateOf(false) }
+            AlertDialog(
+                onDismissRequest = { if (!downloading) state.updateInfo = null },
+                containerColor = p.card,
+                title = { Text("नयाँ अपडेट उपलब्ध छ", fontFamily = Mukta, fontWeight = FontWeight.ExtraBold, color = p.ink) },
+                text = {
+                    Column {
+                        Text("Samachar v${info.versionName} (हाल v${BuildConfig.VERSION_NAME})",
+                            fontFamily = Mukta, fontWeight = FontWeight.Bold, color = p.blue2)
+                        Spacer(Modifier.height(8.dp))
+                        info.features.forEachIndexed { i, f ->
+                            Text("${npNum(i + 1)}. $f", fontFamily = Mukta, fontSize = 14.5.sp, color = p.ink)
+                        }
+                        if (downloading) {
+                            Spacer(Modifier.height(12.dp))
+                            LinearProgressIndicator(color = SamacharColors.Red, modifier = Modifier.fillMaxWidth())
+                            Text("डाउनलोड हुँदैछ…", fontFamily = Mukta, fontSize = 13.sp, color = p.muted)
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(enabled = !downloading, onClick = {
+                        downloading = true
+                        scope.launch {
+                            val ok = Updater.downloadAndInstall(context, info)
+                            downloading = false
+                            if (ok) state.updateInfo = null
+                            else state.toast = "डाउनलोड भएन, फेरि प्रयास गर्नुहोस्"
+                        }
+                    }) { Text("अपडेट गर्नुहोस्", fontFamily = Mukta, fontWeight = FontWeight.ExtraBold, color = SamacharColors.Red) }
+                },
+                dismissButton = {
+                    TextButton(enabled = !downloading, onClick = { state.updateInfo = null }) {
+                        Text("पछि", fontFamily = Mukta, color = p.muted)
+                    }
+                },
+            )
+        }
+    }
+}
+
+@Composable
+fun BottomNav(state: AppState) {
+    val p = LocalPalette.current
+    Column(Modifier.background(p.card)) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(p.line))
+        Row(Modifier.fillMaxWidth().navigationBarsPadding().heightIn(min = 52.dp)) {
+            Tab.entries.forEach { tab ->
+                val active = state.tab == tab
+                Column(
+                    Modifier.weight(1f).clickable { state.tab = tab; state.article = null }
+                        .padding(top = 6.dp, bottom = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(Modifier.size(width = 26.dp, height = 3.5.dp).clip(RoundedCornerShape(2.dp))
+                        .background(if (active) SamacharColors.Red else Color.Transparent))
+                    Spacer(Modifier.height(4.dp))
+                    Box {
+                        SIcon(tab.icon, if (active) p.blue else p.muted, 23.dp)
+                        if (tab == Tab.SAVED && state.bookmarks.isNotEmpty()) {
+                            Box(Modifier.align(Alignment.TopEnd).offset(x = 10.dp, y = (-5).dp)
+                                .height(17.dp).widthIn(min = 17.dp).clip(RoundedCornerShape(999.dp))
+                                .background(SamacharColors.Red).padding(horizontal = 4.dp),
+                                contentAlignment = Alignment.Center) {
+                                Text(npNum(state.bookmarks.size), fontFamily = Mukta,
+                                    fontWeight = FontWeight.ExtraBold, fontSize = 10.5.sp, color = Color.White)
+                            }
+                        }
+                    }
+                    Text(tab.labelNp, fontFamily = Mukta, fontWeight = FontWeight.Bold, fontSize = 12.sp,
+                        color = if (active) p.blue else p.muted)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun AppBar(state: AppState, titleNp: String, subEn: String, showActions: Boolean = true) {
+    val p = LocalPalette.current
+    Row(
+        Modifier.fillMaxWidth().background(p.card).statusBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Wordmark(titleNp, subEn)
+        Spacer(Modifier.weight(1f))
+        if (showActions) {
+            IconButtonBox(IconKind.SEARCH, onClick = { state.searchOpen = true })
+            Spacer(Modifier.width(9.dp))
+            IconButtonBox(IconKind.BELL, onClick = { state.lockPreview = true }, badgeDot = true)
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun HomeScreen(state: AppState, onRefresh: () -> Unit) {
+    val p = LocalPalette.current
+    val bs = remember { todayBs() }
+    val filtered = if (state.category == "मुख्य") state.news
+        else state.news.filter { it.category == state.category }
+    val hero = if (state.category == "मुख्य") topStory(state.news) else filtered.firstOrNull()
+    val latest = filtered.filter { it.id != hero?.id }
+    val breaking = state.news.firstOrNull { isBreaking(it) } ?: hero
+    val pardeshNews = state.news.filter { it.category == "परदेश" }.take(3)
+    val aed = state.fx.firstOrNull { it.code == "AED" }
+
+    Column(Modifier.fillMaxSize()) {
+        AppBar(state, "समाचार", "SAMACHAR")
+        // dateline
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp)) {
+            Text("${weekdayNp()}, ${bs.formatNp()} वि.सं.", fontFamily = Mukta,
+                fontWeight = FontWeight.Bold, fontSize = 13.5.sp, color = p.blue2)
+            Spacer(Modifier.weight(1f))
+            Text(adDateLine(), fontFamily = Mukta, fontSize = 13.5.sp, color = p.muted)
+        }
+        // breaking strip
+        if (breaking != null) {
+            val pulse = rememberInfiniteTransition(label = "pulse")
+            val alpha by pulse.animateFloat(1f, 0.35f,
+                infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "pulseAlpha")
+            Row(
+                Modifier.fillMaxWidth().padding(top = 8.dp).background(SamacharColors.Red)
+                    .clickable { state.article = breaking }
+                    .heightIn(min = 40.dp).padding(horizontal = 14.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.size(9.dp).alpha(alpha).clip(CircleShape).background(Color.White))
+                Spacer(Modifier.width(8.dp))
+                Box(Modifier.clip(RoundedCornerShape(999.dp)).background(Color.White)
+                    .padding(horizontal = 9.dp, vertical = 2.dp)) {
+                    Text("BREAKING", fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
+                        fontSize = 11.sp, color = SamacharColors.Red)
+                }
+                Spacer(Modifier.width(9.dp))
+                Text(breaking.title, fontFamily = Mukta, fontWeight = FontWeight.Bold, fontSize = 14.sp,
+                    color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        androidx.compose.material3.pulltorefresh.PullToRefreshBox(
+            isRefreshing = state.refreshing, onRefresh = onRefresh, modifier = Modifier.weight(1f),
+        ) {
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 26.dp)) {
+                item { UtilityStrip(state) }
+                item {
+                    Spacer(Modifier.height(18.dp))
+                    SectionHead("आजको मुख्य समाचार")
+                    Spacer(Modifier.height(12.dp))
+                }
+                if (state.loading && state.news.isEmpty()) {
+                    item {
+                        Column(Modifier.fillMaxWidth().padding(vertical = 40.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally) {
+                            CircularProgressIndicator(color = SamacharColors.Red)
+                            Spacer(Modifier.height(12.dp))
+                            Text("ताजा समाचार लोड हुँदैछ…", fontFamily = Mukta, color = p.muted)
+                        }
+                    }
+                } else if (state.news.isEmpty()) {
+                    item {
+                        Column(Modifier.fillMaxWidth().padding(vertical = 36.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("समाचार लोड हुन सकेन", fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
+                                fontSize = 17.sp, color = p.ink)
+                            Text("इन्टरनेट जाँच गरेर फेरि प्रयास गर्नुहोस्।", fontFamily = Mukta, color = p.muted)
+                            Spacer(Modifier.height(14.dp))
+                            Box(Modifier.clip(RoundedCornerShape(13.dp)).background(SamacharColors.Red)
+                                .clickable { onRefresh() }.padding(horizontal = 22.dp, vertical = 11.dp)) {
+                                Text("फेरि प्रयास", fontFamily = Mukta, fontWeight = FontWeight.ExtraBold, color = Color.White)
+                            }
+                        }
+                    }
+                }
+                if (hero != null) {
+                    item { HeroCard(hero) { state.article = hero } }
+                }
+                item {
+                    Spacer(Modifier.height(16.dp))
+                    // wrapping category chips (prototype: wrap, not scroll)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        CATEGORIES.forEach { cat ->
+                            val has = cat == "मुख्य" || state.news.any { it.category == cat }
+                            if (has) CategoryChip(cat, state.category == cat) { state.category = cat }
+                        }
+                    }
+                    Spacer(Modifier.height(18.dp))
+                    SectionHead("ताजा समाचार") {
+                        Row(Modifier.clip(RoundedCornerShape(999.dp)).background(p.soft)
+                            .clickable { onRefresh() }.padding(horizontal = 12.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            SIcon(IconKind.REFRESH, p.blue2, 15.dp)
+                            Spacer(Modifier.width(5.dp))
+                            Text("रिफ्रेस", fontFamily = Mukta, fontWeight = FontWeight.Bold,
+                                fontSize = 13.sp, color = p.blue2)
+                        }
+                    }
+                    if (state.offlineNote != null) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(state.offlineNote!!, fontFamily = Mukta, fontSize = 13.sp, color = SamacharColors.Red)
+                    }
+                    Spacer(Modifier.height(4.dp))
+                }
+                items(latest.take(60), key = { it.id }) { item ->
+                    NewsRow(item) { state.article = item }
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(p.line))
+                }
+                if (pardeshNews.isNotEmpty()) {
+                    item {
+                        Spacer(Modifier.height(20.dp))
+                        PardeshBanner(state, aed?.perUnitBuy) { state.tab = Tab.PARDESH }
+                        Spacer(Modifier.height(6.dp))
+                        pardeshNews.forEach { item ->
+                            NewsRow(item) { state.article = item }
+                            Box(Modifier.fillMaxWidth().height(1.dp).background(p.line))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun UtilityStrip(state: AppState) {
+    val p = LocalPalette.current
+    val bs = remember { todayBs() }
+    val aed = state.fx.firstOrNull { it.code == "AED" }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+        UtilityTile(Modifier.weight(1f), "AED दर",
+            if (aed != null) "रु ${npGrouped(aed.perUnitBuy, 2)}" else "—",
+            if (aed != null) "नेपाल राष्ट्र बैंक" else "लोड हुँदैछ") { state.tab = Tab.PARDESH }
+        UtilityTile(Modifier.weight(1f), "सुन / तोला",
+            state.gold?.let { "रु ${npGrouped(it.perTola)}" } ?: "—",
+            state.gold?.let {
+                val sign = if (it.changePct >= 0) "+" else "−"
+                "$sign${npDigits(String.format(Locale.US, "%.1f", kotlin.math.abs(it.changePct)))}% आज"
+            } ?: "लोड हुँदैछ") { state.toast = "स्रोत: Hamro Patro (दैनिक दर)" }
+        UtilityTile(Modifier.weight(1f), "काठमाडौं",
+            state.weather?.let { "${npDigits(String.format(Locale.US, "%.0f", it.tempC))}°C" } ?: "—",
+            state.weather?.let { Repository.weatherLabelNp(it.code) } ?: "लोड हुँदैछ") {
+            state.toast = "स्रोत: Open-Meteo"
+        }
+        UtilityTile(Modifier.weight(1f), bs.monthName,
+            "${npNum(bs.day)} गते",
+            state.rashifal?.tithi?.ifBlank { weekdayNp() } ?: weekdayNp()) { state.tab = Tab.RASHIFAL }
+    }
+}
+
+@Composable
+fun UtilityTile(modifier: Modifier, label: String, value: String, sub: String, onClick: () -> Unit) {
+    val p = LocalPalette.current
+    Column(modifier.clip(RoundedCornerShape(14.dp)).background(p.soft)
+        .clickable { onClick() }.padding(horizontal = 10.dp, vertical = 11.dp)) {
+        Text(label, fontFamily = Mukta, fontWeight = FontWeight.Bold, fontSize = 11.5.sp, color = p.muted,
+            maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(value, fontFamily = Mukta, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, color = p.blue,
+            maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(sub, fontFamily = Mukta, fontSize = 11.sp, color = p.muted,
+            maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+fun HeroCard(item: NewsItem, onClick: () -> Unit) {
+    Box(Modifier.fillMaxWidth().height(212.dp).clip(RoundedCornerShape(20.dp)).clickable { onClick() }) {
+        NewsImage(item.imageUrl, Modifier.fillMaxSize(), item.sourceName)
+        HeroGradient()
+        Column(Modifier.align(Alignment.BottomStart).padding(16.dp)) {
+            RedChip(item.category)
+            Spacer(Modifier.height(8.dp))
+            Text(item.title, fontFamily = Mukta, fontWeight = FontWeight.ExtraBold, fontSize = 21.sp,
+                lineHeight = 28.5.sp, color = Color.White, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.height(5.dp))
+            Text("${item.sourceName}  •  ${timeAgoNp(item.publishedAt)}", fontFamily = Mukta,
+                fontSize = 12.5.sp, color = Color.White.copy(alpha = 0.85f))
+        }
+    }
+}
+
+@Composable
+fun PardeshBanner(state: AppState, aedRate: Double?, onClick: () -> Unit) {
+    val p = LocalPalette.current
+    val img = state.news.firstOrNull { it.category == "परदेश" && it.imageUrl != null }?.imageUrl
+    Box(Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(20.dp)).clickable { onClick() }) {
+        NewsImage(img, Modifier.fillMaxSize(), "परदेश")
+        Box(Modifier.fillMaxSize().background(
+            androidx.compose.ui.graphics.Brush.horizontalGradient(
+                listOf(SamacharColors.Blue.copy(alpha = 0.92f), SamacharColors.Blue.copy(alpha = 0.35f)))))
+        Column(Modifier.align(Alignment.CenterStart).padding(16.dp)) {
+            Box(Modifier.clip(RoundedCornerShape(7.dp)).background(SamacharColors.Blue2)
+                .padding(horizontal = 9.dp, vertical = 4.dp)) {
+                Text("परदेश", fontFamily = Mukta, fontWeight = FontWeight.ExtraBold, fontSize = 11.5.sp, color = Color.White)
+            }
+            Spacer(Modifier.height(7.dp))
+            Text("परदेशमा रहेका नेपालीका लागि", fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
+                fontSize = 19.sp, color = Color.White)
+            Text("विनिमय दर, रोजगार र परदेश समाचार", fontFamily = Mukta, fontSize = 13.5.sp,
+                color = Color.White.copy(alpha = 0.85f))
+            if (aedRate != null) {
+                Spacer(Modifier.height(9.dp))
+                Box(Modifier.clip(RoundedCornerShape(999.dp)).background(Color.White)
+                    .padding(horizontal = 12.dp, vertical = 5.dp)) {
+                    Text("1 AED = रु ${npGrouped(aedRate, 2)}", fontFamily = Mukta,
+                        fontWeight = FontWeight.ExtraBold, fontSize = 13.sp, color = SamacharColors.Blue)
+                }
+            }
+        }
+    }
+}
+
+// ================= Article reader =================
+@Composable
+fun ArticleScreen(state: AppState, item: NewsItem, onClose: () -> Unit) {
+    val p = LocalPalette.current
+    val context = LocalContext.current
+    var fontSize by remember { mutableStateOf(state.fontScale) }
+    var saved by remember(item.id) { mutableStateOf(state.bookmarks.any { it.id == item.id }) }
+    var speaking by remember { mutableStateOf(false) }
+    val tts = remember {
+        var engine: TextToSpeech? = null
+        engine = TextToSpeech(context.applicationContext) { status ->
+            if (status == TextToSpeech.SUCCESS) {
+                val ne = engine?.setLanguage(Locale("ne", "NP"))
+                if (ne == TextToSpeech.LANG_MISSING_DATA || ne == TextToSpeech.LANG_NOT_SUPPORTED) {
+                    val hi = engine?.setLanguage(Locale("hi", "IN"))
+                    if (hi == TextToSpeech.LANG_MISSING_DATA || hi == TextToSpeech.LANG_NOT_SUPPORTED) {
+                        engine?.setLanguage(Locale.ENGLISH)
+                    }
+                }
+                engine?.setSpeechRate(0.92f)
+            }
+        }
+        engine
+    }
+    DisposableEffect(item.id) { onDispose { tts?.stop() } }
+    val related = state.news.filter { it.id != item.id && it.category == item.category }.take(4)
+    val paragraphs = remember(item.id) {
+        val text = item.body.ifBlank { item.summary }
+        text.split(Regex("\\n{2,}")).map { it.trim() }.filter { it.length > 2 }
+    }
+
+    Column(Modifier.fillMaxSize().background(p.bg)) {
+        // reader top bar
+        Row(Modifier.fillMaxWidth().background(p.card).statusBarsPadding()
+            .padding(horizontal = 14.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButtonBox(IconKind.BACK, onClick = { tts?.stop(); onClose() })
+            Spacer(Modifier.width(10.dp))
+            Text(item.sourceName, fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
+                fontSize = 16.sp, color = p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f))
+            ToolTextButton("A−") { fontSize = (fontSize - 1f).coerceAtLeast(15f); state.fontScale = fontSize; state.prefs.fontScale = fontSize }
+            Spacer(Modifier.width(8.dp))
+            ToolTextButton("A+") { fontSize = (fontSize + 1f).coerceAtMost(21f); state.fontScale = fontSize; state.prefs.fontScale = fontSize }
+            Spacer(Modifier.width(8.dp))
+            IconButtonBox(if (p.dark) IconKind.SUN else IconKind.MOON, onClick = {
+                state.dark = !state.dark; state.prefs.darkMode = state.dark
+            })
+        }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(p.line))
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 30.dp)) {
+            item {
+                NewsImage(item.imageUrl, Modifier.fillMaxWidth().height(222.dp), item.sourceName)
+                Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 18.dp)) {
+                    RedChip(item.category)
+                    Spacer(Modifier.height(11.dp))
+                    Text(item.title, fontFamily = SerifDevanagari, fontWeight = FontWeight.ExtraBold,
+                        fontSize = 26.sp, lineHeight = 37.sp, color = p.ink)
+                    if (item.summary.isNotBlank() && item.body.isNotBlank()) {
+                        Spacer(Modifier.height(10.dp))
+                        Text(item.summary.take(280), fontFamily = Mukta, fontSize = 17.sp,
+                            lineHeight = 28.9.sp, color = p.muted)
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    // source card
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(p.soft)
+                        .padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(SamacharColors.Blue),
+                            contentAlignment = Alignment.Center) {
+                            Text(item.sourceName.take(1), fontFamily = SerifDevanagari,
+                                fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, color = Color.White)
+                        }
+                        Spacer(Modifier.width(11.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("स्रोत: ${item.sourceName}", fontFamily = Mukta,
+                                fontWeight = FontWeight.ExtraBold, fontSize = 14.5.sp, color = p.ink)
+                            Text(timeAgoNp(item.publishedAt), fontFamily = Mukta, fontSize = 12.5.sp, color = p.muted)
+                        }
+                        Row(Modifier.clip(RoundedCornerShape(999.dp)).background(p.card)
+                            .clickable { openOriginal(context, item.link) }
+                            .padding(horizontal = 12.dp, vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Text("Original मा पढ्नुहोस्", fontFamily = Mukta, fontWeight = FontWeight.Bold,
+                                fontSize = 13.sp, color = p.blue2)
+                            Spacer(Modifier.width(4.dp))
+                            SIcon(IconKind.EXTERNAL, p.blue2, 14.dp)
+                        }
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    // actions
+                    Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                        ActionButton(Modifier.weight(1.25f),
+                            if (speaking) "रोक्नुहोस्" else "सुन्नुहोस्", IconKind.LISTEN,
+                            SamacharColors.Red, Color.White) {
+                            if (speaking) { tts?.stop(); speaking = false }
+                            else {
+                                val text = item.title + "। " + paragraphs.joinToString(" ")
+                                tts?.speak(text.take(3500), TextToSpeech.QUEUE_FLUSH, null, item.id)
+                                speaking = true
+                            }
+                        }
+                        ActionButton(Modifier.weight(1f), if (saved) "सुरक्षित भयो" else "सुरक्षित",
+                            IconKind.BOOKMARK,
+                            if (saved) SamacharColors.Blue else p.soft,
+                            if (saved) Color.White else p.ink) {
+                            saved = state.prefs.toggleBookmark(item)
+                            state.bookmarks = state.prefs.bookmarks()
+                            state.toast = if (saved) "समाचार सुरक्षित भयो" else "सुरक्षितबाट हटाइयो"
+                        }
+                        ActionButton(Modifier.weight(1f), "सेयर", IconKind.SHARE, p.soft, p.ink) {
+                            shareNews(context, item)
+                        }
+                    }
+                    Spacer(Modifier.height(18.dp))
+                    paragraphs.forEach { para ->
+                        Text(para, fontFamily = Mukta, fontSize = fontSize.sp,
+                            lineHeight = (fontSize * 1.85f).sp, color = p.ink)
+                        Spacer(Modifier.height(13.dp))
+                    }
+                    if (item.body.isBlank()) {
+                        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp))
+                            .background(SamacharColors.Blue).clickable { openOriginal(context, item.link) }
+                            .padding(vertical = 14.dp), contentAlignment = Alignment.Center) {
+                            Text("पूरा समाचार ${item.sourceName} मा पढ्नुहोस्", fontFamily = Mukta,
+                                fontWeight = FontWeight.ExtraBold, fontSize = 15.5.sp, color = Color.White)
+                        }
+                        Spacer(Modifier.height(14.dp))
+                    }
+                    // dashed no-ads box
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                        .border(1.5.dp, SamacharColors.DashedBorder, RoundedCornerShape(14.dp))
+                        .padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        SIcon(IconKind.SHIELD, SamacharColors.Green, 24.dp)
+                        Spacer(Modifier.width(11.dp))
+                        Column {
+                            Text("विज्ञापनरहित पठन", fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
+                                fontSize = 14.5.sp, color = p.ink)
+                            Text("Samachar मा कुनै विज्ञापन छैन। समाचारको श्रेय मूल स्रोतलाई जान्छ।",
+                                fontFamily = Mukta, fontSize = 13.sp, color = p.muted)
+                        }
+                    }
+                }
+            }
+            if (related.isNotEmpty()) {
+                item {
+                    Column(Modifier.padding(horizontal = 18.dp)) {
+                        Spacer(Modifier.height(22.dp))
+                        SectionHead("सम्बन्धित समाचार")
+                        Spacer(Modifier.height(4.dp))
+                    }
+                }
+                items(related, key = { it.id }) { rel ->
+                    Column(Modifier.padding(horizontal = 18.dp)) {
+                        NewsRow(rel) { tts?.stop(); speaking = false; state.article = rel }
+                        Box(Modifier.fillMaxWidth().height(1.dp).background(p.line))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ToolTextButton(label: String, onClick: () -> Unit) {
+    val p = LocalPalette.current
+    Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(p.soft).clickable { onClick() },
+        contentAlignment = Alignment.Center) {
+        Text(label, fontFamily = Mukta, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, color = p.blue)
+    }
+}
+
+@Composable
+fun ActionButton(modifier: Modifier, label: String, icon: IconKind, bg: Color, fg: Color, onClick: () -> Unit) {
+    Row(modifier.heightIn(min = 46.dp).clip(RoundedCornerShape(13.dp)).background(bg)
+        .clickable { onClick() }.padding(horizontal = 10.dp, vertical = 11.dp),
+        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+        SIcon(icon, fg, 19.dp)
+        Spacer(Modifier.width(7.dp))
+        Text(label, fontFamily = Mukta, fontWeight = FontWeight.ExtraBold, fontSize = 14.5.sp, color = fg,
+            maxLines = 1)
+    }
+}
+
+fun openOriginal(context: Context, url: String) {
+    try {
+        CustomTabsIntent.Builder().setShowTitle(true).build()
+            .launchUrl(context, Uri.parse(url))
+    } catch (_: Exception) {
+        try { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } catch (_: Exception) { }
+    }
+}
+
+fun shareNews(context: Context, item: NewsItem) {
+    val intent = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_SUBJECT, item.title)
+        putExtra(Intent.EXTRA_TEXT, "${item.title}\n\nस्रोत: ${item.sourceName}\n${item.link}\n\n— Samachar app बाट")
+    }
+    try { context.startActivity(Intent.createChooser(intent, "समाचार सेयर गर्नुहोस्")) } catch (_: Exception) { }
+}
+
+// ================= Search =================
+@Composable
+fun SearchScreen(state: AppState) {
+    val p = LocalPalette.current
+    val q = state.searchQuery.trim()
+    val results = if (q.isBlank()) emptyList() else state.news.filter {
+        it.title.contains(q, true) || it.summary.contains(q, true) || it.sourceName.contains(q, true)
+    }
+    Column(Modifier.fillMaxSize().background(p.bg)) {
+        Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            IconButtonBox(IconKind.BACK, onClick = { state.searchOpen = false; state.searchQuery = "" })
+            Spacer(Modifier.width(10.dp))
+            Row(Modifier.weight(1f).clip(RoundedCornerShape(13.dp)).background(p.soft)
+                .padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                SIcon(IconKind.SEARCH, p.muted, 19.dp)
+                Spacer(Modifier.width(9.dp))
+                Box(Modifier.weight(1f)) {
+                    if (state.searchQuery.isEmpty()) {
+                        Text("समाचार खोज्नुहोस्…", fontFamily = Mukta, fontSize = 15.5.sp, color = p.muted)
+                    }
+                    BasicTextField(
+                        value = state.searchQuery,
+                        onValueChange = { state.searchQuery = it },
+                        singleLine = true,
+                        textStyle = TextStyle(fontFamily = Mukta, fontSize = 15.5.sp, color = p.ink),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                if (state.searchQuery.isNotEmpty()) {
+                    Box(Modifier.clickable { state.searchQuery = "" }) { SIcon(IconKind.X, p.muted, 18.dp) }
+                }
+            }
+        }
+        if (q.isBlank()) {
+            Column(Modifier.padding(18.dp)) {
+                SectionHead("लोकप्रिय विषय")
+                Spacer(Modifier.height(12.dp))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("सरकार", "क्रिकेट", "दुबई", "कतार", "शेयर बजार", "मौसम", "निर्वाचन", "फिल्म").forEach { t ->
+                        CategoryChip(t, false) { state.searchQuery = t }
+                    }
+                }
+            }
+        } else if (results.isEmpty()) {
+            Column(Modifier.fillMaxWidth().padding(top = 60.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("“$q” का लागि समाचार भेटिएन", fontFamily = Mukta, fontWeight = FontWeight.Bold, color = p.ink)
+                Text("अर्को शब्दले खोज्नुहोस्।", fontFamily = Mukta, color = p.muted)
+            }
+        } else {
+            LazyColumn(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
+                item {
+                    Text("${npNum(results.size)} वटा समाचार भेटियो", fontFamily = Mukta,
+                        fontWeight = FontWeight.Bold, fontSize = 13.5.sp, color = p.muted)
+                    Spacer(Modifier.height(6.dp))
+                }
+                items(results, key = { it.id }) { item ->
+                    NewsRow(item) { state.searchOpen = false; state.article = item }
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(p.line))
+                }
+            }
+        }
+    }
+}
+
+// ================= Lock-screen push preview (prototype mockup, real notification style) =================
+@Composable
+fun LockPreview(state: AppState, onClose: () -> Unit) {
+    val breaking = state.news.firstOrNull { isBreaking(it) } ?: state.news.firstOrNull()
+    val digest = state.news.take(3)
+    val now = java.time.LocalTime.now(java.time.ZoneId.of("Asia/Kathmandu"))
+    Box(Modifier.fillMaxSize().background(SamacharColors.Blue)) {
+        NewsImage(breaking?.imageUrl, Modifier.fillMaxSize(), "")
+        Box(Modifier.fillMaxSize().background(Color(0x8C06142D)))
+        Column(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 18.dp, vertical = 14.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("Samachar सूचना नमुना", fontFamily = Mukta, fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp, color = Color.White.copy(alpha = 0.85f))
+                Box(Modifier.clip(CircleShape).background(Color.White.copy(alpha = 0.2f))
+                    .clickable { onClose() }.padding(8.dp)) {
+                    SIcon(IconKind.X, Color.White, 18.dp)
+                }
+            }
+            Spacer(Modifier.height(38.dp))
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(npDigits(String.format(Locale.US, "%d:%02d", now.hour, now.minute)),
+                    fontFamily = Mukta, fontWeight = FontWeight.ExtraBold, fontSize = 66.sp, color = Color.White)
+                val bs = todayBs()
+                Text("${weekdayNp()}, ${bs.formatNp()}", fontFamily = Mukta, fontSize = 16.sp,
+                    color = Color.White.copy(alpha = 0.9f))
+            }
+            Spacer(Modifier.height(34.dp))
+            if (breaking != null) {
+                NotifCard("BREAKING", breaking.title, "${breaking.sourceName} • ${timeAgoNp(breaking.publishedAt)}") {
+                    onClose(); state.article = breaking
+                }
+                Spacer(Modifier.height(12.dp))
+            }
+            if (digest.isNotEmpty()) {
+                NotifCard("बिहानको सारांश", "आजका मुख्य समाचार",
+                    digest.joinToString("\n") { "• ${it.title}" }) {
+                    onClose(); state.tab = Tab.HOME
+                }
+            }
+            Spacer(Modifier.weight(1f))
+            Text("वास्तविक सूचना फोनको notification मा यसरी नै देखिन्छ। सेटिङबाट बन्द/खोल्न सकिन्छ।",
+                fontFamily = Mukta, fontSize = 13.sp, color = Color.White.copy(alpha = 0.8f),
+                modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            Spacer(Modifier.height(18.dp))
+        }
+    }
+}
+
+@Composable
+fun NotifCard(tag: String, title: String, body: String, onClick: () -> Unit) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp))
+        .background(Color(0xEBF8FAFD)).clickable { onClick() }.padding(15.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            LogoMark(22.dp)
+            Spacer(Modifier.width(8.dp))
+            Text("SAMACHAR", fontFamily = Mukta, fontWeight = FontWeight.ExtraBold, fontSize = 11.5.sp,
+                letterSpacing = 1.2.sp, color = SamacharColors.Muted)
+            Spacer(Modifier.width(8.dp))
+            Box(Modifier.clip(RoundedCornerShape(6.dp)).background(SamacharColors.Red)
+                .padding(horizontal = 7.dp, vertical = 2.dp)) {
+                Text(tag, fontFamily = Mukta, fontWeight = FontWeight.ExtraBold, fontSize = 10.5.sp, color = Color.White)
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(title, fontFamily = Mukta, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp,
+            lineHeight = 22.sp, color = SamacharColors.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(body, fontFamily = Mukta, fontSize = 13.5.sp, lineHeight = 19.sp,
+            color = SamacharColors.Muted, maxLines = 4, overflow = TextOverflow.Ellipsis)
+        Spacer(Modifier.height(10.dp))
+        Row {
+            Text("पढ्नुहोस्", fontFamily = Mukta, fontWeight = FontWeight.ExtraBold, fontSize = 13.5.sp,
+                color = SamacharColors.Blue2)
+            Spacer(Modifier.width(22.dp))
+            Text("पछि", fontFamily = Mukta, fontWeight = FontWeight.Bold, fontSize = 13.5.sp,
+                color = SamacharColors.Muted)
+        }
+    }
+}

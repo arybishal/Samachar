@@ -1,0 +1,512 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
+package com.arybishal.samachar.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.arybishal.samachar.BuildConfig
+import com.arybishal.samachar.data.*
+import com.arybishal.samachar.work.Notify
+import java.util.Locale
+
+data class RashiInfo(val name: String, val symbol: String, val letters: String)
+val RASHIS = listOf(
+    RashiInfo("मेष", "♈", "चु, चे, चो, ला, लि, लु, ले, लो, अ"),
+    RashiInfo("वृष", "♉", "इ, उ, ए, ओ, बा, बि, बु, बे, बो"),
+    RashiInfo("मिथुन", "♊", "का, कि, कु, घ, ङ, छ, के, को, ह"),
+    RashiInfo("कर्कट", "♋", "हि, हु, हे, हो, डा, डि, डु, डे, डो"),
+    RashiInfo("सिंह", "♌", "मा, मि, मु, मे, मो, टा, टि, टु, टे"),
+    RashiInfo("कन्या", "♍", "टो, पा, पि, पु, ष, ण, ठ, पे, पो"),
+    RashiInfo("तुला", "♎", "रा, रि, रु, रे, रो, ता, ति, तु, ते"),
+    RashiInfo("वृश्चिक", "♏", "तो, ना, नि, नु, ने, नो, या, यि, यु"),
+    RashiInfo("धनु", "♐", "ये, यो, भा, भि, भु, धा, फा, ढा, भे"),
+    RashiInfo("मकर", "♑", "भो, जा, जि, जु, जे, जो, खा, खि, खु"),
+    RashiInfo("कुम्भ", "♒", "गु, गे, गो, सा, सि, सु, से, सो, द"),
+    RashiInfo("मीन", "♓", "दि, दु, थ, झ, ञ, दे, दो, चा, चि"),
+)
+
+@Composable
+fun RashifalScreen(state: AppState) {
+    val p = LocalPalette.current
+    var selected by remember { mutableStateOf(if (state.prefs.myRashi >= 0) state.prefs.myRashi else 0) }
+    var myRashi by remember { mutableStateOf(state.prefs.myRashi) }
+    var pushOn by remember { mutableStateOf(state.prefs.rashifalPush) }
+    val bs = remember { todayBs() }
+    val rashi = RASHIS[selected]
+    val detail = state.rashifal?.byRashi?.get(rashi.name)
+
+    Column(Modifier.fillMaxSize()) {
+        AppBar(state, "राशिफल", "RASHIFAL")
+        LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 26.dp)) {
+            item {
+                // blue hero
+                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(p.heroCard)) {
+                    Box(Modifier.align(Alignment.CenterEnd).offset(x = 26.dp).alpha(0.14f)) {
+                        SIcon(IconKind.SUN, Color.White, 150.dp)
+                    }
+                    Column(Modifier.padding(18.dp)) {
+                        Text("आजको राशिफल", fontFamily = SerifDevanagari, fontWeight = FontWeight.ExtraBold,
+                            fontSize = 23.sp, color = Color.White)
+                        Text("${weekdayNp()}, ${bs.formatNp()} वि.सं.", fontFamily = Mukta,
+                            fontSize = 14.sp, color = Color.White.copy(alpha = 0.85f))
+                        state.rashifal?.tithi?.takeIf { it.isNotBlank() }?.let {
+                            Text(it, fontFamily = Mukta, fontSize = 13.sp, color = Color.White.copy(alpha = 0.75f))
+                        }
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+                // 4-col grid
+                RASHIS.chunked(4).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                        row.forEach { r ->
+                            val idx = RASHIS.indexOf(r)
+                            val isSel = idx == selected
+                            Box(Modifier.weight(1f).heightIn(min = 82.dp)
+                                .clip(RoundedCornerShape(16.dp)).background(p.soft)
+                                .then(if (isSel) Modifier.border(2.dp, SamacharColors.Red, RoundedCornerShape(16.dp)) else Modifier)
+                                .clickable { selected = idx }
+                                .padding(vertical = 10.dp, horizontal = 4.dp)) {
+                                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(r.symbol, fontSize = 26.sp, color = p.blue2)
+                                    Text(r.name, fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 14.5.sp, color = p.ink)
+                                    Text(r.letters.substringBefore(","), fontFamily = Mukta,
+                                        fontSize = 10.5.sp, color = p.muted)
+                                }
+                                if (idx == myRashi) {
+                                    Box(Modifier.align(Alignment.TopEnd).clip(RoundedCornerShape(bottomStart = 9.dp))
+                                        .background(SamacharColors.Red).padding(horizontal = 6.dp, vertical = 2.dp)) {
+                                        Text("मेरो राशि", fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
+                                            fontSize = 9.5.sp, color = Color.White)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(9.dp))
+                }
+                Spacer(Modifier.height(8.dp))
+                // detail card
+                Column(Modifier.fillMaxWidth()
+                    .border(1.5.dp, p.line, RoundedCornerShape(20.dp))
+                    .clip(RoundedCornerShape(20.dp)).background(p.card).padding(18.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(56.dp).clip(RoundedCornerShape(17.dp)).background(p.soft),
+                            contentAlignment = Alignment.Center) {
+                            Text(rashi.symbol, fontSize = 30.sp, color = p.blue2)
+                        }
+                        Spacer(Modifier.width(13.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("${rashi.name} राशि", fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
+                                fontSize = 19.sp, color = p.ink)
+                            Text(rashi.letters, fontFamily = Mukta, fontSize = 12.5.sp, color = p.muted)
+                        }
+                    }
+                    Spacer(Modifier.height(13.dp))
+                    when {
+                        state.rashifalLoading -> Row(verticalAlignment = Alignment.CenterVertically) {
+                            CircularProgressIndicator(color = SamacharColors.Red, modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.width(10.dp))
+                            Text("आजको राशिफल लोड हुँदैछ…", fontFamily = Mukta, color = p.muted)
+                        }
+                        detail != null -> Text(detail, fontFamily = Mukta, fontSize = 15.5.sp,
+                            lineHeight = 27.sp, color = p.ink)
+                        else -> Text("आजको राशिफल अहिले लोड हुन सकेन। इन्टरनेट जाँच गरेर पछि फेरि खोल्नुहोस्।",
+                            fontFamily = Mukta, fontSize = 15.sp, color = p.muted)
+                    }
+                    if (detail != null) {
+                        Spacer(Modifier.height(13.dp))
+                        Text("स्रोत: खबरहब • ज्योतिष पण्डित सूर्यनाथ लुइटेल", fontFamily = Mukta,
+                            fontSize = 12.5.sp, color = p.muted)
+                    }
+                    Spacer(Modifier.height(15.dp))
+                    Box(Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(14.dp))
+                        .background(if (selected == myRashi) p.soft else SamacharColors.Blue)
+                        .clickable {
+                            myRashi = selected; state.prefs.myRashi = selected
+                            state.toast = "${rashi.name} तपाईंको राशि तोकियो"
+                        }.padding(vertical = 14.dp), contentAlignment = Alignment.Center) {
+                        Text(if (selected == myRashi) "यो तपाईंको राशि हो ✓" else "यो मेरो राशि हो",
+                            fontFamily = Mukta, fontWeight = FontWeight.ExtraBold, fontSize = 15.5.sp,
+                            color = if (selected == myRashi) p.blue else Color.White)
+                    }
+                }
+                Spacer(Modifier.height(14.dp))
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(p.soft)
+                    .padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("बिहान ७ बजे राशिफल सूचना", fontFamily = Mukta,
+                            fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, color = p.ink)
+                        Text("हरेक बिहान आफ्नो राशिको फल फोनमा पाउनुहोस्", fontFamily = Mukta,
+                            fontSize = 13.sp, color = p.muted)
+                    }
+                    SamacharSwitch(pushOn) {
+                        pushOn = it; state.prefs.rashifalPush = it
+                        state.toast = if (it) "राशिफल सूचना खोलियो" else "राशिफल सूचना बन्द गरियो"
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ================= Pardesh =================
+@Composable
+fun PardeshScreen(state: AppState) {
+    val p = LocalPalette.current
+    var code by remember { mutableStateOf("AED") }
+    var amount by remember { mutableStateOf("1000") }
+    val rate = state.fx.firstOrNull { it.code == code }
+    val amountVal = amount.toDoubleOrNull() ?: 0.0
+    val result = (rate?.perUnitBuy ?: 0.0) * amountVal
+    val pardeshNews = state.news.filter { it.category == "परदेश" }.take(10)
+
+    Column(Modifier.fillMaxSize()) {
+        AppBar(state, "परदेश", "PARDESH")
+        LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 26.dp)) {
+            item {
+                // blue fx calculator card
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(p.heroCard)
+                    .padding(18.dp)) {
+                    Text("विनिमय दर क्यालकुलेटर", fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
+                        fontSize = 18.sp, color = Color.White)
+                    Text("नेपाल राष्ट्र बैंकको आजको खरिद दरअनुसार", fontFamily = Mukta, fontSize = 13.sp,
+                        color = Color.White.copy(alpha = 0.8f))
+                    Spacer(Modifier.height(14.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Repository.FX_CODES.forEach { c ->
+                            val active = c == code
+                            Box(Modifier.clip(RoundedCornerShape(999.dp))
+                                .background(if (active) Color.White else Color.White.copy(alpha = 0.16f))
+                                .clickable { code = c }.padding(horizontal = 14.dp, vertical = 8.dp)) {
+                                Text(c, fontFamily = Mukta, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp,
+                                    color = if (active) SamacharColors.Blue else Color.White)
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(13.dp))
+                    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(13.dp))
+                        .background(Color.White).padding(horizontal = 15.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        BasicTextField(
+                            value = amount,
+                            onValueChange = { v -> amount = v.filter { it.isDigit() || it == '.' }.take(12) },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            textStyle = TextStyle(fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
+                                fontSize = 19.sp, color = SamacharColors.Ink),
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(code, fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
+                            fontSize = 15.sp, color = SamacharColors.Muted)
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                        .background(Color.White.copy(alpha = 0.14f)).padding(15.dp)) {
+                        Text("नेपाली रुपैयाँमा", fontFamily = Mukta, fontSize = 13.sp,
+                            color = Color.White.copy(alpha = 0.8f))
+                        Text(if (rate != null) "रु ${npGrouped(result, 2)}" else "दर लोड हुँदैछ…",
+                            fontFamily = Mukta, fontWeight = FontWeight.ExtraBold, fontSize = 23.sp, color = Color.White)
+                        if (rate != null) {
+                            Text("१ $code = रु ${npGrouped(rate.perUnitBuy, 2)} • दर मिति: ${npDigits(rate.date)}",
+                                fontFamily = Mukta, fontSize = 12.5.sp, color = Color.White.copy(alpha = 0.75f))
+                        }
+                    }
+                }
+                Spacer(Modifier.height(18.dp))
+                SectionHead("आजको विनिमय दर")
+                Spacer(Modifier.height(12.dp))
+                if (state.fx.isEmpty()) {
+                    Text("विनिमय दर लोड हुँदैछ… इन्टरनेट भएपछि देखिन्छ।", fontFamily = Mukta, color = p.muted)
+                    Spacer(Modifier.height(10.dp))
+                }
+            }
+            items(state.fx.filter { it.code in Repository.FX_CODES + listOf("EUR", "GBP", "AUD") },
+                key = { it.code }) { fx ->
+                Row(Modifier.fillMaxWidth().padding(bottom = 9.dp)
+                    .border(1.5.dp, p.line, RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(16.dp)).background(p.card)
+                    .clickable { if (fx.code in Repository.FX_CODES) code = fx.code }
+                    .padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(42.dp).clip(RoundedCornerShape(12.dp)).background(p.soft),
+                        contentAlignment = Alignment.Center) {
+                        Text(fx.code.take(2), fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
+                            fontSize = 14.sp, color = p.blue2)
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(fx.nameNp, fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
+                            fontSize = 15.5.sp, color = p.ink)
+                        Text("१ ${fx.code} को खरिद दर", fontFamily = Mukta, fontSize = 12.5.sp, color = p.muted)
+                    }
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text("रु ${npGrouped(fx.perUnitBuy, 2)}", fontFamily = Mukta,
+                            fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, color = p.green)
+                        Text("बिक्री रु ${npGrouped(fx.sell / fx.unit, 2)}", fontFamily = Mukta,
+                            fontSize = 12.sp, color = p.muted)
+                    }
+                }
+            }
+            item {
+                Text("स्रोत: नेपाल राष्ट्र बैंक (आधिकारिक विनिमय दर)", fontFamily = Mukta,
+                    fontSize = 12.5.sp, color = p.muted)
+                Spacer(Modifier.height(20.dp))
+                SectionHead("परदेश समाचार")
+                Spacer(Modifier.height(4.dp))
+                if (pardeshNews.isEmpty()) {
+                    Text("परदेश समाचार लोड हुँदैछ…", fontFamily = Mukta, color = p.muted)
+                }
+            }
+            items(pardeshNews, key = { it.id }) { item ->
+                NewsRow(item) { state.article = item }
+                Box(Modifier.fillMaxWidth().height(1.dp).background(p.line))
+            }
+        }
+    }
+}
+
+// ================= Saved =================
+@Composable
+fun SavedScreen(state: AppState) {
+    val p = LocalPalette.current
+    Column(Modifier.fillMaxSize()) {
+        AppBar(state, "सुरक्षित", "SAVED")
+        if (state.bookmarks.isEmpty()) {
+            Column(Modifier.fillMaxSize().padding(32.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center) {
+                Box(Modifier.size(84.dp).clip(CircleShape).background(p.soft),
+                    contentAlignment = Alignment.Center) {
+                    SIcon(IconKind.BOOKMARK, p.blue2, 38.dp)
+                }
+                Spacer(Modifier.height(18.dp))
+                Text("सुरक्षित समाचार छैन", fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
+                    fontSize = 18.sp, color = p.ink)
+                Text("समाचार पढ्दा “सुरक्षित” थिच्नुहोस्, यहाँ अफलाइन पनि पढ्न मिल्छ।",
+                    fontFamily = Mukta, fontSize = 14.5.sp, color = p.muted,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            }
+        } else {
+            LazyColumn(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)) {
+                item {
+                    Text("${npNum(state.bookmarks.size)} वटा सुरक्षित समाचार", fontFamily = Mukta,
+                        fontWeight = FontWeight.Bold, fontSize = 13.5.sp, color = p.muted)
+                    Spacer(Modifier.height(6.dp))
+                }
+                items(state.bookmarks, key = { it.id }) { item ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.weight(1f)) { NewsRow(item) { state.article = item } }
+                        Box(Modifier.clip(CircleShape).background(p.soft).clickable {
+                            state.prefs.toggleBookmark(item)
+                            state.bookmarks = state.prefs.bookmarks()
+                            state.toast = "सुरक्षितबाट हटाइयो"
+                        }.padding(8.dp)) { SIcon(IconKind.X, p.muted, 16.dp) }
+                    }
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(p.line))
+                }
+            }
+        }
+    }
+}
+
+// ================= Settings =================
+@Composable
+fun SettingsScreen(state: AppState, onCheckUpdate: (Boolean) -> Unit) {
+    val p = LocalPalette.current
+    val context = LocalContext.current
+    var breaking by remember { mutableStateOf(state.prefs.breakingPush) }
+    var digest by remember { mutableStateOf(state.prefs.digestPush) }
+    var quiet by remember { mutableStateOf(state.prefs.quietHours) }
+    var offline by remember { mutableStateOf(state.prefs.offlineCache) }
+    var pushCats by remember { mutableStateOf(state.prefs.pushCategories) }
+    var sources by remember { mutableStateOf(state.prefs.enabledSources) }
+    var fontSeg by remember { mutableStateOf(
+        when { state.fontScale <= 16.5f -> 0; state.fontScale <= 18.5f -> 1; else -> 2 }) }
+
+    Column(Modifier.fillMaxSize()) {
+        AppBar(state, "सेटिङ", "SETTINGS")
+        LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 26.dp)) {
+            item {
+                SectionHead("सूचना (Push Notification)")
+                Spacer(Modifier.height(12.dp))
+                SettingsCard {
+                    SettingRow(IconKind.BELL, "Breaking समाचार मात्र", "ठूलो समाचार हुँदा मात्र सूचना") {
+                        SamacharSwitch(breaking) {
+                            breaking = it; state.prefs.breakingPush = it
+                            if (it) Notify.requestPermissionHint(context)
+                            Notify.scheduleAll(context, state.prefs)
+                            state.toast = if (it) "Breaking सूचना खोलियो" else "Breaking सूचना बन्द गरियो"
+                        }
+                    }
+                    DividerLine()
+                    SettingRow(IconKind.CLOCK, "बिहान ७ बजेको सारांश", "आजका मुख्य समाचार एकैचोटि") {
+                        SamacharSwitch(digest) {
+                            digest = it; state.prefs.digestPush = it
+                            Notify.scheduleAll(context, state.prefs)
+                            state.toast = if (it) "बिहानको सारांश खोलियो" else "बिहानको सारांश बन्द गरियो"
+                        }
+                    }
+                    DividerLine()
+                    SettingRow(IconKind.MOON, "Quiet Hours", "राति १० – बिहान ६ सूचना नआउने") {
+                        SamacharSwitch(quiet) {
+                            quiet = it; state.prefs.quietHours = it
+                            state.toast = if (it) "Quiet Hours खोलियो" else "Quiet Hours बन्द गरियो"
+                        }
+                    }
+                    Column(Modifier.padding(horizontal = 15.dp, vertical = 13.dp)) {
+                        Text("कुन विषयको सूचना पाउने?", fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
+                            fontSize = 15.sp, color = p.ink)
+                        Spacer(Modifier.height(10.dp))
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            CATEGORIES.forEach { cat ->
+                                CategoryChip(cat, cat in pushCats) {
+                                    pushCats = if (cat in pushCats) pushCats - cat else pushCats + cat
+                                    state.prefs.pushCategories = pushCats
+                                }
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(13.dp))
+                Box(Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(14.dp))
+                    .background(SamacharColors.Red).clickable { state.lockPreview = true }
+                    .padding(vertical = 14.dp), contentAlignment = Alignment.Center) {
+                    Text("सूचना कस्तो देखिन्छ हेर्नुहोस्", fontFamily = Mukta,
+                        fontWeight = FontWeight.ExtraBold, fontSize = 15.5.sp, color = Color.White)
+                }
+                Spacer(Modifier.height(22.dp))
+                SectionHead("पठन")
+                Spacer(Modifier.height(12.dp))
+                SettingsCard {
+                    SettingRow(IconKind.MOON, "Dark Mode", "राति आँखालाई सजिलो") {
+                        SamacharSwitch(state.dark) {
+                            state.dark = it; state.prefs.darkMode = it
+                        }
+                    }
+                    DividerLine()
+                    Column(Modifier.padding(horizontal = 15.dp, vertical = 13.dp)) {
+                        Text("अक्षरको आकार", fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
+                            fontSize = 15.sp, color = p.ink)
+                        Spacer(Modifier.height(10.dp))
+                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp)).background(p.soft)
+                            .padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            listOf("सानो" to 16f, "मध्यम" to 17.5f, "ठूलो" to 19.5f).forEachIndexed { i, (label, size) ->
+                                val active = fontSeg == i
+                                Box(Modifier.weight(1f).clip(RoundedCornerShape(10.dp))
+                                    .background(if (active) SamacharColors.Blue else Color.Transparent)
+                                    .clickable {
+                                        fontSeg = i; state.fontScale = size; state.prefs.fontScale = size
+                                    }.padding(vertical = 9.dp), contentAlignment = Alignment.Center) {
+                                    Text(label, fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 14.sp, color = if (active) Color.White else p.ink)
+                                }
+                            }
+                        }
+                    }
+                    DividerLine()
+                    SettingRow(IconKind.SHIELD, "अफलाइन समाचार", "इन्टरनेट नहुँदा पनि पछिल्लो समाचार") {
+                        SamacharSwitch(offline) {
+                            offline = it; state.prefs.offlineCache = it
+                            state.toast = if (it) "अफलाइन समाचार खोलियो" else "अफलाइन समाचार बन्द गरियो"
+                        }
+                    }
+                }
+                Spacer(Modifier.height(22.dp))
+                SectionHead("समाचार स्रोतहरू")
+                Spacer(Modifier.height(6.dp))
+                Text("हरेक समाचारमा मूल स्रोतको नाम र Original link दिइन्छ।",
+                    fontFamily = Mukta, fontSize = 13.sp, color = p.muted)
+                Spacer(Modifier.height(12.dp))
+                SettingsCard {
+                    SOURCES.forEachIndexed { i, src ->
+                        SettingRow(IconKind.GLOBE, src.nameNp, src.nameEn) {
+                            SamacharSwitch(src.id in sources) { on ->
+                                sources = if (on) sources + src.id else sources - src.id
+                                if (sources.isEmpty()) { sources = setOf(src.id); state.toast = "कम्तीमा एउटा स्रोत चाहिन्छ" }
+                                state.prefs.enabledSources = sources
+                            }
+                        }
+                        if (i < SOURCES.size - 1) DividerLine()
+                    }
+                }
+                Spacer(Modifier.height(22.dp))
+                SectionHead("Samachar बारे")
+                Spacer(Modifier.height(12.dp))
+                SettingsCard {
+                    SettingRow(IconKind.REFRESH, "अपडेट जाँच गर्नुहोस्", "हालको संस्करण v${BuildConfig.VERSION_NAME}") {
+                        Box(Modifier.clip(RoundedCornerShape(999.dp)).background(p.soft)
+                            .clickable { onCheckUpdate(true) }
+                            .padding(horizontal = 14.dp, vertical = 8.dp)) {
+                            Text("जाँच", fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
+                                fontSize = 13.5.sp, color = p.blue2)
+                        }
+                    }
+                    DividerLine()
+                    Column(Modifier.padding(15.dp)) {
+                        Text("Samachar — नेपालका शीर्ष समाचार पोर्टलका समाचार एउटै app मा, विज्ञापनरहित।",
+                            fontFamily = Mukta, fontSize = 14.sp, lineHeight = 21.sp, color = p.ink)
+                        Spacer(Modifier.height(6.dp))
+                        Text("समाचारको सर्वाधिकार सम्बन्धित पोर्टलमै रहन्छ। राशिफल: खबरहब। विनिमय दर: नेपाल राष्ट्र बैंक। मौसम: Open-Meteo। सुनको भाउ: Hamro Patro।",
+                            fontFamily = Mukta, fontSize = 12.5.sp, lineHeight = 18.sp, color = p.muted)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
+    val p = LocalPalette.current
+    Column(Modifier.fillMaxWidth().border(1.5.dp, p.line, RoundedCornerShape(18.dp))
+        .clip(RoundedCornerShape(18.dp)).background(p.card), content = content)
+}
+
+@Composable
+fun DividerLine() {
+    val p = LocalPalette.current
+    Box(Modifier.fillMaxWidth().padding(horizontal = 15.dp).height(1.dp).background(p.line))
+}
+
+@Composable
+fun SettingRow(icon: IconKind, title: String, sub: String, trailing: @Composable () -> Unit) {
+    val p = LocalPalette.current
+    Row(Modifier.fillMaxWidth().padding(horizontal = 15.dp, vertical = 13.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(38.dp).clip(RoundedCornerShape(11.dp)).background(p.soft),
+            contentAlignment = Alignment.Center) {
+            SIcon(icon, p.blue2, 20.dp)
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, fontFamily = Mukta, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, color = p.ink)
+            Text(sub, fontFamily = Mukta, fontSize = 12.5.sp, color = p.muted,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Spacer(Modifier.width(10.dp))
+        trailing()
+    }
+}
