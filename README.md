@@ -13,6 +13,17 @@ Nepal ka top news portal haru ko samachar eutai Android app ma, **kunai ads bina
 - **Notifications** — breaking samachar matra push, bihana 7 baje mukhya samachar digest, quiet hours, category choice (on-device WorkManager check; server FCM push pachhi)
 - **Offline** — pachhillo samachar cache, internet nahuda pani padhna milne
 - **Search**, saved/bookmark, in-app update (GitHub Releases)
+- **कार्ड समाचार (v1.1.0)** — swipeable full-screen news cards, category chips, bookmark/share, ads bina
+- **पात्रो (v1.1.0)** — Nepali-ankako ghadi, mahina calendar (gate/tithi/AD date), chadparba ra sarkari bida (2083)
+- **उपयोगी hub (v1.1.0)** — saved samachar, radio, TV Live, share bajar, patro ra daily tools eutai thau ma
+- **Radio (v1.1.0)** — Nepal ka 150+ station live (Radio Browser directory), search, manparne, background playback
+- **TV Live (v1.1.0)** — Kantipur, Himalaya, NTV lagayat channel ko official live page/YouTube matra
+- **Share bajar (v1.1.0)** — NEPSE index, gainers/losers, company search, watchlist, IPO list + alert, CDSC result link, dividend/book closure (delayed data, lagani sallah hoina)
+- **Afnai source thapnuhos (v1.1.0)** — website link matra halnuhos, RSS feed app le afai khojchha; on/off ra delete milchha
+- **Tools (v1.1.0)** — miti converter BS↔AD, umer calculator, jagga naap (ropani/aana/bigha/kattha), EMI calculator, Preeti→Unicode converter
+- **Emergency number (v1.1.0)** — Nepal + UAE/Qatar/Saudi/Malaysia dutawas, tap garera call
+- **Mausam/sun-chaandi/dar (v1.1.0)** — jilla/sahar mausam, sun-chaandi bhau, sabai binimaya dar detail
+- **True black dark mode (v1.1.0)** ra font size fix — list ra reader duwai ma turuntai lagu
 
 ## Sources & credit
 Samachar le kunai samachar afai lekhdaina. Sabai samachar sambandhit portal ko public RSS feed bata aauchha, harek samachar ma **mul srot ko naam** ra **Original link** diinchha. Samachar ko sarbadhi­kar sambandhit portal mai rahanchha.
@@ -20,6 +31,11 @@ Samachar le kunai samachar afai lekhdaina. Sabai samachar sambandhit portal ko p
 - Binimaya dar: Nepal Rastra Bank
 - Mausam: Open-Meteo
 - Sun ko bhau: Hamro Patro
+- Radio station directory: Radio Browser (stream station kai server bata)
+- TV Live: channel haru kai official live page/YouTube link matra
+- Share bajar data: YONEPSE (NEPSE/Merolagani/ShareSansar bata sankalit, delayed); IPO natija: CDSC official page
+- Patro bida: Griha Mantralaya ko 2083 Rajpatra suchana (Patrobar dataset); tithi ganana garieko (official panchanga sanga kahile kahi ek din farak parna sakchha)
+- Emergency/dutawas number: official srot bata jaanchieko (22 Dec 2026)
 
 ## Tech
 Kotlin + Jetpack Compose, package `com.arybishal.samachar`, minSdk 26.

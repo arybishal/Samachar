@@ -9,9 +9,10 @@ No yellowish/cream anywhere.
 - line `#E3E9F2` · soft `#EEF3FA` · card `#FFFFFF` · green `#0E7A4F`
 - badge soft-red `#FDE8EC` · stars `#E8A100` · switch-off `#C9D5E6`
 - hero gradient: transparent `rgba(6,20,45,0)` → `rgba(6,20,45,0.88)`
-## Colors (dark)
-- card/bg `#0D1526` · ink `#E8EEF8` · muted `#93A5C2` · line `#22314E` · soft `#16233C`
-- accent blue `#7FB0F5` · active buttons blue2 `#14479C` · rashi/fx card `#12294F`
+## Colors (dark) — true black, user-directed 2026-12-22 (v1.1.0; bluish tint removed)
+- bg `#000000` · card `#0A0A0A` · ink `#F2F2F2` · muted `#A3A3A3` · line `#262626` · soft `#171717`
+- hero card `#111111` · accent blue `#7FB0F5` · red `#C8102E` unchanged
+- (superseded v1.0.0 dark: card/bg `#0D1526` etc. — do not use)
 
 ## Fonts (bundled, OFL)
 - **Mukta** 400/500/600/700/800 — all UI/body text
