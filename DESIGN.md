@@ -1,0 +1,67 @@
+# Samachar — Locked Design (from approved prototype, Space slug `samachar`)
+
+User approval 2026-12-21: "Mathiko prototype jastae exact same app banau, ezact color,ui,font sab same bujeu".
+Extracted by artifact inspection of the prototype source. Match element-by-element; no approximations.
+No yellowish/cream anywhere.
+
+## Colors (light)
+- blue `#0B2C5F` · blue2 `#14479C` · red `#C8102E` · ink `#16233A` · muted `#64748F`
+- line `#E3E9F2` · soft `#EEF3FA` · card `#FFFFFF` · green `#0E7A4F`
+- badge soft-red `#FDE8EC` · stars `#E8A100` · switch-off `#C9D5E6`
+- hero gradient: transparent `rgba(6,20,45,0)` → `rgba(6,20,45,0.88)`
+## Colors (dark)
+- card/bg `#0D1526` · ink `#E8EEF8` · muted `#93A5C2` · line `#22314E` · soft `#16233C`
+- accent blue `#7FB0F5` · active buttons blue2 `#14479C` · rashi/fx card `#12294F`
+
+## Fonts (bundled, OFL)
+- **Mukta** 400/500/600/700/800 — all UI/body text
+- **Noto Serif Devanagari** 600/700/800 — logo mark, wordmark, article H1, rashi hero H3
+
+## Logo
+38dp tile, radius 11, blue bg, white serif "स", red triangle bottom-right corner (14dp).
+Serif wordmark 24sp blue with red full-stop "समाचार।" style; sub-label "SAMACHAR" 11.5sp muted, letter-spacing 0.14em, uppercase. Screen variants: राशिफल/RASHIFAL, परदेश/PARDESH, सुरक्षित/SAVED, सेटिङ/SETTINGS.
+
+## Home (exact order)
+Sticky appbar (logo, search, bell+red dot; icon buttons 40dp radius12 soft) → dateline (BS + AD date) →
+red BREAKING strip min-height 40, pulse dot, white pill → padding 16/18/26 →
+4 utility tiles radius14 (AED rate, gold/tola, Kathmandu weather, BS date/tithi) →
+section head 19sp/800 with 4×19 red bar → hero radius20, image 212dp, gradient, red chip,
+headline 21sp/1.35/800, meta 12.5sp → wrapping category chips (9, pill, soft, active blue) →
+ताजा समाचार + refresh → news items: thumb 96×72 radius13, red cat-tag 11.5sp/800,
+title 16.5sp/1.42/700, source meta blue2 → Pardesh banner radius20 image 150, blue chip, rate pill.
+
+## Reader
+Top bar back/title/font−/font+/dark (40dp radius12 tools) → hero 222dp → body pad 18/20/30 →
+red chip → serif H1 26sp/1.42/800 → lede 17sp/1.7 muted → source card soft radius14
+(avatar 36 radius10 blue initial, source name, "Original मा पढ्नुहोस्" blue2) →
+actions: सुन्नुहोस् red primary, Save, Share (radius13, min-height 46; saved state blue) →
+prose default 17.5sp (range 15–21), line-height 1.85 → dashed no-ads box border `#B9CBE4`,
+green shield → सम्बन्धित समाचार list.
+
+## Rashifal
+Blue hero radius20 pad18, sun watermark opacity .14, serif H3 23sp → 4-col grid 12 rashi,
+soft radius16 min-height 82, symbol 26sp blue2, name 14.5sp, letters 10.5sp, selected red 2dp border,
+"मेरो राशि" red badge → detail card border1.5 radius20, symbol box 56 radius17, stars,
+text 15.5sp/1.75, 3 lucky boxes, blue button radius14 min-height 52 → morning 7 push switch.
+
+## Pardesh
+Blue fx card radius20: currency select AED/QAR/SAR/MYR/USD + amount (white radius13 min-height 52),
+translucent result radius14 value 23sp, Nepali digits + Indian grouping → rate rows border1.5
+radius16, code tile 42 radius12, value 17sp, green change → Pardesh news list.
+
+## Saved / Settings
+Saved list or empty state; nav badge red pill min-width17 height17.
+Settings grouped cards border1.5 radius18, rows pad14/15, icon tile 38 radius11.
+Push: breaking-only ON, 7am digest ON, quiet hours 10pm–6am OFF, push category chips
+(default मुख्य/खेलकुद/परदेश); red push-preview button; reading: dark switch,
+font segmented (सानो 16 / मध्यम 17.5 / ठूलो 19.5), offline ON; sources with toggles; about.
+Switch 52×31, green on, off `#C9D5E6`, knob 25 white.
+
+## Bottom nav
+5 tabs गृह/राशिफल/परदेश/सुरक्षित/सेटिङ, stroke line icons 23dp, label 12sp/700 muted,
+active blue with 26×3.5 red bar above, min-height 52, top border.
+All icons: 24 viewBox stroke ~2.1 round caps (not filled Material).
+
+## Do NOT carry from prototype
+Desktop guide panel, phone frame/notch/fake status bar, प्रोटोटाइप·नमुना badges,
+sample notes/labels, hardcoded sample content, seeded saved items, placeholder webp photos.
