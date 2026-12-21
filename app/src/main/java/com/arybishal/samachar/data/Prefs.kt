@@ -72,6 +72,54 @@ class Prefs(context: Context) {
 
     fun saveString(key: String, value: String) = sp.edit().putString(key, value).apply()
     fun getString(key: String): String? = sp.getString(key, null)
+
+    // ---- user-added news sources (v1.1.0) ----
+    fun customSources(): List<NewsSource> {
+        val raw = sp.getString("customSources", "[]") ?: "[]"
+        return try {
+            val arr = JSONArray(raw)
+            (0 until arr.length()).map {
+                val o = arr.getJSONObject(it)
+                NewsSource(o.optString("id"), o.optString("nameNp"), o.optString("nameEn"),
+                    o.optString("feedUrl"), o.optString("homeUrl"))
+            }.filter { it.feedUrl.isNotBlank() }
+        } catch (_: Exception) { emptyList() }
+    }
+    fun addCustomSource(src: NewsSource) {
+        val list = customSources().filter { it.feedUrl != src.feedUrl } + src
+        saveCustomSources(list)
+        enabledSources = enabledSources + src.id
+    }
+    fun removeCustomSource(id: String) {
+        saveCustomSources(customSources().filter { it.id != id })
+        enabledSources = enabledSources - id
+    }
+    private fun saveCustomSources(list: List<NewsSource>) {
+        val arr = JSONArray()
+        list.forEach { s -> arr.put(JSONObject().apply {
+            put("id", s.id); put("nameNp", s.nameNp); put("nameEn", s.nameEn)
+            put("feedUrl", s.feedUrl); put("homeUrl", s.homeUrl)
+        }) }
+        sp.edit().putString("customSources", arr.toString()).apply()
+    }
+    /** All sources the app should fetch: built-in + user-added. */
+    fun allSources(): List<NewsSource> = SOURCES + customSources()
+
+    // ---- radio favourites / share watchlist / misc v1.1.0 ----
+    var radioFavs: Set<String>
+        get() = sp.getStringSet("radioFavs", emptySet()) ?: emptySet()
+        set(v) = sp.edit().putStringSet("radioFavs", v).apply()
+    var watchlist: Set<String>
+        get() = sp.getStringSet("watchlist", emptySet()) ?: emptySet()
+        set(v) = sp.edit().putStringSet("watchlist", v).apply()
+    var ipoAlert: Boolean
+        get() = sp.getBoolean("ipoAlert", true); set(v) = sp.edit().putBoolean("ipoAlert", v).apply()
+    var weatherPlace: String
+        get() = sp.getString("weatherPlace", "काठमाडौं") ?: "काठमाडौं"
+        set(v) = sp.edit().putString("weatherPlace", v).apply()
+    var seenIpoCompanies: Set<String>
+        get() = sp.getStringSet("seenIpo", emptySet()) ?: emptySet()
+        set(v) = sp.edit().putStringSet("seenIpo", v).apply()
 }
 
 fun newsToJson(n: NewsItem): JSONObject = JSONObject().apply {

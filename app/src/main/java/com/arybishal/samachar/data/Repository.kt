@@ -17,7 +17,7 @@ object Net {
             conn = (URL(url).openConnection() as HttpURLConnection).apply {
                 connectTimeout = timeoutMs; readTimeout = timeoutMs
                 requestMethod = "GET"
-                setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) Samachar/1.0")
+                setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) Samachar/1.1.0 (+https://github.com/arybishal/Samachar)")
                 setRequestProperty("Accept", "application/rss+xml, application/xml, text/html, application/json, */*")
                 instanceFollowRedirects = true
             }
@@ -30,8 +30,8 @@ object Net {
 data class FetchResult(val items: List<NewsItem>, val okSources: Int, val failedSources: List<String>)
 
 object Repository {
-    suspend fun fetchNews(enabledSourceIds: Set<String>): FetchResult = withContext(Dispatchers.IO) {
-        val sources = SOURCES.filter { it.id in enabledSourceIds }
+    suspend fun fetchNews(enabledSourceIds: Set<String>, allSources: List<NewsSource> = SOURCES): FetchResult = withContext(Dispatchers.IO) {
+        val sources = allSources.filter { it.id in enabledSourceIds }
         coroutineScope {
             val results = sources.map { src ->
                 async {
@@ -86,8 +86,8 @@ object Repository {
 
     // ---------- Kathmandu weather: Open-Meteo (no key, verified live) ----------
     data class Weather(val tempC: Double, val code: Int)
-    suspend fun fetchWeather(): Weather? = withContext(Dispatchers.IO) {
-        val raw = Net.get("https://api.open-meteo.com/v1/forecast?latitude=27.7172&longitude=85.3240&current=temperature_2m,weather_code&timezone=Asia%2FKathmandu")
+    suspend fun fetchWeather(lat: Double = 27.7172, lon: Double = 85.3240): Weather? = withContext(Dispatchers.IO) {
+        val raw = Net.get("https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current=temperature_2m,weather_code&timezone=Asia%2FKathmandu")
             ?: return@withContext null
         try {
             val cur = JSONObject(raw).getJSONObject("current")
@@ -104,7 +104,7 @@ object Repository {
     }
 
     // ---------- Gold: Hamro Patro daily hallmark rate per tola (verified parseable) ----------
-    data class Gold(val perTola: Double, val changePct: Double)
+    data class Gold(val perTola: Double, val changePct: Double, val silverPerTola: Double = 0.0)
     suspend fun fetchGold(): Gold? = withContext(Dispatchers.IO) {
         val html = Net.get("https://www.hamropatro.com/gold") ?: return@withContext null
         try {
@@ -119,7 +119,15 @@ object Repository {
                 val v = pctMatch.groupValues[2].toDoubleOrNull() ?: 0.0
                 if (pctMatch.groupValues[1] == "-") -v else v
             } else 0.0
-            Gold(price, pct)
+            // Verified label on hamropatro.com/gold: "Silver Per Tola" -> Rs …
+            val sIdx = text.indexOf("Silver Per Tola")
+            var silver = 0.0
+            if (sIdx >= 0) {
+                val sWin = text.substring(sIdx, minOf(text.length, sIdx + 300))
+                silver = Regex("Rs\\s*([0-9][0-9,]*)").find(sWin)?.groupValues?.get(1)
+                    ?.replace(",", "")?.toDoubleOrNull() ?: 0.0
+            }
+            Gold(price, pct, silver)
         } catch (_: Exception) { null }
     }
 

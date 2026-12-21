@@ -67,3 +67,25 @@ fun adDateLine(date: LocalDate = LocalDate.now(ZoneId.of("Asia/Kathmandu"))): St
     val months = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
     return "${date.dayOfMonth} ${months[date.monthValue - 1]} ${date.year}"
 }
+
+/** Days in a BS month (table-backed; 2080–2090). */
+fun bsMonthLength(year: Int, month: Int): Int =
+    (BS_TABLE[year] ?: intArrayOf(31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30))[month - 1]
+
+fun bsYearLength(year: Int): Int = BS_TABLE[year]?.sum() ?: 365
+
+/** BS -> AD. Inverse of adToBs over the table range. */
+fun bsToAd(bs: BsDate): LocalDate {
+    var days = 0L
+    if (bs.year >= ANCHOR_BS_YEAR) {
+        for (y in ANCHOR_BS_YEAR until bs.year) days += bsYearLength(y)
+    } else {
+        for (y in bs.year until ANCHOR_BS_YEAR) days -= bsYearLength(y)
+    }
+    for (m in 1 until bs.month) days += bsMonthLength(bs.year, m)
+    days += (bs.day - 1)
+    return ANCHOR_AD.plusDays(days)
+}
+
+/** Weekday index 0=Sunday..6=Saturday for an AD date. */
+fun weekdayIndex(date: LocalDate): Int = date.dayOfWeek.value % 7
