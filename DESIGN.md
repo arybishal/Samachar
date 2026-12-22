@@ -66,3 +66,12 @@ All icons: 24 viewBox stroke ~2.1 round caps (not filled Material).
 ## Do NOT carry from prototype
 Desktop guide panel, phone frame/notch/fake status bar, प्रोटोटाइप·नमुना badges,
 sample notes/labels, hardcoded sample content, seeded saved items, placeholder webp photos.
+
+## v1.2.0 changes (user-directed)
+- Card tab/style REMOVED completely; bottom nav: गृह/खेलकुद/राशिफल/पात्रो/उपयोगी/सेटिङ
+- Patro = user-selected Prototype A Modern Clean: blue date card (bar, big gate/month,
+  BS+AD, red tithi pill, live time) + small Nepali analog clock right; clean white
+  calendar card (month nav, Saturday red, today red circle, tithi + AD date small);
+  holiday card below. Dark version true black card.
+- उपयोगी hub: every tool under category (पैसा र बचत / Document-Visa-श्रम /
+  Emergency-स्वास्थ्य / यात्रा-समय / नेपाल-दैनिक / मनोरञ्जन) + search. No loose tools.

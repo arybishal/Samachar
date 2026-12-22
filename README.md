@@ -13,7 +13,6 @@ Nepal ka top news portal haru ko samachar eutai Android app ma, **kunai ads bina
 - **Notifications** — breaking samachar matra push, bihana 7 baje mukhya samachar digest, quiet hours, category choice (on-device WorkManager check; server FCM push pachhi)
 - **Offline** — pachhillo samachar cache, internet nahuda pani padhna milne
 - **Search**, saved/bookmark, in-app update (GitHub Releases)
-- **कार्ड समाचार (v1.1.0)** — swipeable full-screen news cards, category chips, bookmark/share, ads bina
 - **पात्रो (v1.1.0)** — Nepali-ankako ghadi, mahina calendar (gate/tithi/AD date), chadparba ra sarkari bida (2083)
 - **उपयोगी hub (v1.1.0)** — saved samachar, radio, TV Live, share bajar, patro ra daily tools eutai thau ma
 - **Radio (v1.1.0)** — Nepal ka 150+ station live (Radio Browser directory), search, manparne, background playback
@@ -24,6 +23,13 @@ Nepal ka top news portal haru ko samachar eutai Android app ma, **kunai ads bina
 - **Emergency number (v1.1.0)** — Nepal + UAE/Qatar/Saudi/Malaysia dutawas, tap garera call
 - **Mausam/sun-chaandi/dar (v1.1.0)** — jilla/sahar mausam, sun-chaandi bhau, sabai binimaya dar detail
 - **True black dark mode (v1.1.0)** ra font size fix — list ra reader duwai ma turuntai lagu
+- **खेलकुद tab (v1.2.0)** — card tab hataera Nepal football fixture/result, khel samachar (Hamrokhelkud + portal), cricket live official link (fake score chhaina)
+- **Pura samachar app mai (v1.2.0)** — original page bata full body reader mai, srot credit + Original link sadhai
+- **Pardesi tools (v1.2.0)** — remittance, talab/overtime, kharcha tracker, bachat yojana, bhada baadne, document myad reminder, vishwa ghadi, namaj samaya, flight status link, Nepali typing
+- **Category-wise upayogi hub (v1.2.0)** — sabai tools category ma, search sahit
+- **Emergency/Directory (v1.2.0)** — bidesh emergency + dutawas (10 desh), Nepal aspatal/ambulance/helicopter, sarkari karyalaya directory (official srot bata jaanchieko)
+- **Sarkari yojana / swasthya bima / bhansar / shram (v1.2.0)** — SSF, kalyankari kosh, IPO quota, bachatpatra, swasthya bima premium/coverage, bhansar niyam, shram swikriti process/fee/news
+- **Fix haru (v1.2.0)** — share page crash, back ek step matra, scroll position preserve, 120fps performance, patro naya design (Prototype A)
 
 ## Sources & credit
 Samachar le kunai samachar afai lekhdaina. Sabai samachar sambandhit portal ko public RSS feed bata aauchha, harek samachar ma **mul srot ko naam** ra **Original link** diinchha. Samachar ko sarbadhi­kar sambandhit portal mai rahanchha.
