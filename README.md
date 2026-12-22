@@ -30,6 +30,8 @@ Nepal ka top news portal haru ko samachar eutai Android app ma, **kunai ads bina
 - **Emergency/Directory (v1.2.0)** — bidesh emergency + dutawas (10 desh), Nepal aspatal/ambulance/helicopter, sarkari karyalaya directory (official srot bata jaanchieko)
 - **Sarkari yojana / swasthya bima / bhansar / shram (v1.2.0)** — SSF, kalyankari kosh, IPO quota, bachatpatra, swasthya bima premium/coverage, bhansar niyam, shram swikriti process/fee/news
 - **Fix haru (v1.2.0)** — share page crash, back ek step matra, scroll position preserve, 120fps performance, patro naya design (Prototype A)
+- **Home-screen widget haru (v1.3.0)** — 7 ota resizable widget (taja samachar, patro, rashifal, binimaya dar, NEPSE, tools, mausam/sun), app kai design, dark true-black, 30-min auto-update
+- **Mobile mulya (v1.3.0)** — Nepal ma phone ko bhau (GadgetByte Nepal srot, daily auto-update), brand/price filter, compare
 
 ## Sources & credit
 Samachar le kunai samachar afai lekhdaina. Sabai samachar sambandhit portal ko public RSS feed bata aauchha, harek samachar ma **mul srot ko naam** ra **Original link** diinchha. Samachar ko sarbadhi­kar sambandhit portal mai rahanchha.

@@ -75,3 +75,8 @@ sample notes/labels, hardcoded sample content, seeded saved items, placeholder w
   holiday card below. Dark version true black card.
 - उपयोगी hub: every tool under category (पैसा र बचत / Document-Visa-श्रम /
   Emergency-स्वास्थ्य / यात्रा-समय / नेपाल-दैनिक / मनोरञ्जन) + search. No loose tools.
+- v1.3.0 home-screen widgets (7, resizable, phone+tablet): app design format
+  exactly — white radius20 card, line border, 4dp red section bar + bold title,
+  soft radius14 tiles, blue patro card, true-black dark variants. RemoteViews.
+- v1.3.0 मोबाइल मूल्य in उपयोगी (📱 मोबाइल category): GadgetByte Nepal price
+  list, daily auto-refresh cache, source+date labelled unofficial.
