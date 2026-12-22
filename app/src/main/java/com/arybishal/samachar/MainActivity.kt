@@ -5,15 +5,18 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.*
+import com.arybishal.samachar.data.KeyDataCache
+import com.arybishal.samachar.data.OfflineLimits
 import com.arybishal.samachar.data.Prefs
-import com.arybishal.samachar.data.Repository
-import com.arybishal.samachar.data.ShareData
+import com.arybishal.samachar.data.SyncEngine
 import com.arybishal.samachar.ui.AppRoot
 import com.arybishal.samachar.ui.AppState
 import com.arybishal.samachar.ui.ImageCache
 import com.arybishal.samachar.ui.SamacharTheme
 import com.arybishal.samachar.update.Updater
+import com.arybishal.samachar.work.AutoRefreshWorker
 import com.arybishal.samachar.work.Notify
+import com.arybishal.samachar.data.npNum
 import kotlinx.coroutines.launch
 
 class SamacharApp : Application() {
@@ -22,6 +25,7 @@ class SamacharApp : Application() {
         ImageCache.diskDir = java.io.File(cacheDir, "images")
         Notify.ensureChannels(this)
         Notify.scheduleAll(this, Prefs(this))
+        AutoRefreshWorker.schedule(this, Prefs(this))
         // v1.3.0 widgets: keep periodic refresh scheduled if any widget placed
         try {
             val awm = android.appwidget.AppWidgetManager.getInstance(this)
@@ -72,37 +76,55 @@ class MainActivity : ComponentActivity() {
             val state = remember { AppState(prefs) }
             val scope = rememberCoroutineScope()
 
+            fun isOnline(): Boolean = try {
+                val cm = getSystemService(android.net.ConnectivityManager::class.java)
+                val caps = cm?.getNetworkCapabilities(cm.activeNetwork)
+                caps != null && caps.hasCapability(
+                    android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)
+            } catch (_: Exception) { true }
+
+            fun loadCachedKeyData() {
+                if (state.fx.isEmpty()) state.fx = KeyDataCache.loadFx(prefs)
+                if (state.weather == null) state.weather = KeyDataCache.loadWeather(prefs)
+                if (state.gold == null) state.gold = KeyDataCache.loadGold(prefs)
+                if (state.rashifal == null) {
+                    state.rashifal = KeyDataCache.loadRashifal(prefs)
+                    if (state.rashifal != null) state.rashifalLoading = false
+                }
+                if (state.nepse == null) {
+                    state.nepse = KeyDataCache.loadNepse(prefs)
+                    if (state.nepse != null) state.nepseLoading = false
+                }
+            }
+
             fun refresh(manual: Boolean) {
                 if (state.refreshing) return
+                state.online = isOnline()
                 scope.launch {
                     state.refreshing = true
-                    val result = Repository.fetchNews(prefs.enabledSources, prefs.allSources())
-                    if (result.items.isNotEmpty()) {
-                        state.news = result.items
-                        prefs.saveCachedNews(result.items)
-                        prefs.lastFetchAt = System.currentTimeMillis()
+                    val result = try {
+                        SyncEngine.syncAll(this@MainActivity, prefs)
+                    } catch (_: Exception) { null }
+                    if (result != null && result.fetchedFresh) {
+                        state.news = result.news
                         state.lastUpdatedAt = prefs.lastFetchAt
+                        state.online = true
                         state.offlineNote = if (result.failedSources.isNotEmpty())
                             "केही स्रोत लोड भएनन्: ${result.failedSources.joinToString(", ")}" else null
-                        if (manual) state.toast = "ताजा समाचार अपडेट भयो"
+                        if (manual) state.toast =
+                            "ताजा समाचार अपडेट भयो • ${npNum(result.bodiesReady)}/${npNum(result.bodiesTotal)} offline तयार"
                     } else {
-                        state.offlineNote = "इन्टरनेट छैन — पछिल्लो सुरक्षित समाचार देखाइएको छ।"
+                        if (result != null && result.news.isNotEmpty()) state.news = result.news
+                        state.online = isOnline()
+                        state.offlineNote = OfflineLimits.offlineLabel(prefs.lastFetchAt) +
+                            " — इन्टरनेट आएपछि आफैं update हुन्छ।"
                         if (manual) state.toast = "अपडेट हुन सकेन, इन्टरनेट जाँच गर्नुहोस्"
                     }
+                    loadCachedKeyData()
                     state.loading = false
                     state.refreshing = false
-                }
-                scope.launch { val fx = Repository.fetchFx(); if (fx.isNotEmpty()) state.fx = fx }
-                scope.launch { Repository.fetchWeather()?.let { state.weather = it } }
-                scope.launch { Repository.fetchGold()?.let { state.gold = it } }
-                scope.launch {
-                    ShareData.fetchMarket()?.let { state.nepse = it }
-                    state.nepseLoading = false
-                }
-                scope.launch {
-                    val r = Repository.fetchRashifal()
-                    if (r != null) state.rashifal = r
                     state.rashifalLoading = false
+                    state.nepseLoading = false
                 }
             }
 
@@ -127,23 +149,41 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(Unit) {
                 // instant open from cache, then live refresh in background
                 state.lastUpdatedAt = prefs.lastFetchAt
+                state.online = isOnline()
+                loadCachedKeyData()
                 val cached = prefs.cachedNews()
                 if (cached.isNotEmpty()) {
                     state.news = cached
                     state.loading = false
-                    state.offlineNote = "पछिल्लो सुरक्षित समाचार — ताजा लोड हुँदैछ…"
+                    state.offlineNote = if (state.online)
+                        "पछिल्लो सुरक्षित समाचार — ताजा लोड हुँदैछ…"
+                    else OfflineLimits.offlineLabel(prefs.lastFetchAt)
                 }
-                refresh(manual = false)
+                // refresh on open when stale (2h) or empty; manual always works
+                if (cached.isEmpty() || OfflineLimits.isStale(prefs.lastFetchAt)) {
+                    refresh(manual = false)
+                } else {
+                    state.loading = false
+                    state.rashifalLoading = false
+                    state.nepseLoading = false
+                    // still make sure shown news bodies are offline-ready
+                    scope.launch {
+                        OfflineLimits.prefetchSet(cached).forEach {
+                            SyncEngine.ensureBody(this@MainActivity, it)
+                        }
+                    }
+                }
                 checkUpdate(manual = false)
             }
 
             val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
             DisposableEffect(lifecycleOwner) {
                 val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
-                    if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME &&
-                        System.currentTimeMillis() - prefs.lastFetchAt > 10 * 60_000L &&
-                        prefs.lastFetchAt > 0) {
-                        refresh(manual = false)
+                    if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                        state.online = isOnline()
+                        if (OfflineLimits.isStale(prefs.lastFetchAt)) {
+                            refresh(manual = false)
+                        }
                     }
                 }
                 lifecycleOwner.lifecycle.addObserver(observer)
