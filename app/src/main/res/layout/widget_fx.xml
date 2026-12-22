@@ -1,0 +1,283 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_card_light"
+    android:orientation="vertical"
+    android:padding="14dp">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <View
+            android:id="@+id/w_bar"
+            android:layout_width="4dp"
+            android:layout_height="19dp"
+            android:background="@drawable/widget_red_bar" />
+
+        <TextView
+            android:id="@+id/w_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:fontFamily="@font/mukta_extrabold"
+            android:maxLines="1"
+            android:text="विनिमय दर"
+            android:textColor="#16233A"
+            android:textSize="17sp" />
+
+        <TextView
+            android:id="@+id/w_updated"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:fontFamily="@font/mukta_regular"
+            android:maxLines="1"
+            android:text="—"
+            android:textColor="#64748F"
+            android:textSize="11sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/w_fx1_row"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingTop="7dp"
+            android:paddingBottom="7dp">
+
+            <TextView
+                android:id="@+id/w_fx1_code"
+                android:layout_width="48dp"
+                android:layout_height="36dp"
+                android:background="@drawable/widget_soft_light"
+                android:ellipsize="end"
+                android:fontFamily="@font/mukta_bold"
+                android:gravity="center"
+                android:maxLines="1"
+                android:text="—"
+                android:textColor="#14479C"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/w_fx1_name"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:fontFamily="@font/mukta_regular"
+                android:maxLines="1"
+                android:text="—"
+                android:textColor="#16233A"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/w_fx1_rate"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:ellipsize="end"
+                android:fontFamily="@font/mukta_bold"
+                android:maxLines="1"
+                android:text="—"
+                android:textColor="#16233A"
+                android:textSize="15sp" />
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout
+        android:id="@+id/w_fx2_row"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:id="@+id/w_fxdiv2"
+                android:background="#E3E9F2" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingTop="7dp"
+            android:paddingBottom="7dp">
+
+            <TextView
+                android:id="@+id/w_fx2_code"
+                android:layout_width="48dp"
+                android:layout_height="36dp"
+                android:background="@drawable/widget_soft_light"
+                android:ellipsize="end"
+                android:fontFamily="@font/mukta_bold"
+                android:gravity="center"
+                android:maxLines="1"
+                android:text="—"
+                android:textColor="#14479C"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/w_fx2_name"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:fontFamily="@font/mukta_regular"
+                android:maxLines="1"
+                android:text="—"
+                android:textColor="#16233A"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/w_fx2_rate"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:ellipsize="end"
+                android:fontFamily="@font/mukta_bold"
+                android:maxLines="1"
+                android:text="—"
+                android:textColor="#16233A"
+                android:textSize="15sp" />
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout
+        android:id="@+id/w_fx3_row"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:id="@+id/w_fxdiv3"
+                android:background="#E3E9F2" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingTop="7dp"
+            android:paddingBottom="7dp">
+
+            <TextView
+                android:id="@+id/w_fx3_code"
+                android:layout_width="48dp"
+                android:layout_height="36dp"
+                android:background="@drawable/widget_soft_light"
+                android:ellipsize="end"
+                android:fontFamily="@font/mukta_bold"
+                android:gravity="center"
+                android:maxLines="1"
+                android:text="—"
+                android:textColor="#14479C"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/w_fx3_name"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:fontFamily="@font/mukta_regular"
+                android:maxLines="1"
+                android:text="—"
+                android:textColor="#16233A"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/w_fx3_rate"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:ellipsize="end"
+                android:fontFamily="@font/mukta_bold"
+                android:maxLines="1"
+                android:text="—"
+                android:textColor="#16233A"
+                android:textSize="15sp" />
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout
+        android:id="@+id/w_fx4_row"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:id="@+id/w_fxdiv4"
+                android:background="#E3E9F2" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingTop="7dp"
+            android:paddingBottom="7dp">
+
+            <TextView
+                android:id="@+id/w_fx4_code"
+                android:layout_width="48dp"
+                android:layout_height="36dp"
+                android:background="@drawable/widget_soft_light"
+                android:ellipsize="end"
+                android:fontFamily="@font/mukta_bold"
+                android:gravity="center"
+                android:maxLines="1"
+                android:text="—"
+                android:textColor="#14479C"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/w_fx4_name"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:fontFamily="@font/mukta_regular"
+                android:maxLines="1"
+                android:text="—"
+                android:textColor="#16233A"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/w_fx4_rate"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:ellipsize="end"
+                android:fontFamily="@font/mukta_bold"
+                android:maxLines="1"
+                android:text="—"
+                android:textColor="#16233A"
+                android:textSize="15sp" />
+        </LinearLayout>
+    </LinearLayout>
+    <TextView
+        android:id="@+id/w_empty"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:fontFamily="@font/mukta_regular"
+        android:gravity="center"
+        android:text="दर उपलब्ध छैन"
+        android:textColor="#64748F"
+        android:textSize="13sp"
+        android:visibility="gone" />
+</LinearLayout>

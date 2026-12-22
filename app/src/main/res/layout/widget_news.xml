@@ -1,0 +1,215 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_card_light"
+    android:orientation="vertical"
+    android:padding="14dp">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <View
+            android:id="@+id/w_bar"
+            android:layout_width="4dp"
+            android:layout_height="19dp"
+            android:background="@drawable/widget_red_bar" />
+
+        <TextView
+            android:id="@+id/w_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:fontFamily="@font/mukta_extrabold"
+            android:maxLines="1"
+            android:text="ताजा समाचार"
+            android:textColor="#16233A"
+            android:textSize="17sp" />
+
+        <TextView
+            android:id="@+id/w_updated"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:fontFamily="@font/mukta_regular"
+            android:maxLines="1"
+            android:text="—"
+            android:textColor="#64748F"
+            android:textSize="11sp" />
+    </LinearLayout>
+    <ImageView
+        android:id="@+id/w_hero_img"
+        android:layout_width="match_parent"
+        android:layout_height="110dp"
+        android:layout_marginTop="10dp"
+        android:background="@drawable/widget_news_placeholder"
+        android:contentDescription="समाचार तस्बिर"
+        android:scaleType="centerCrop"
+        android:src="@drawable/widget_news_placeholder" />
+
+        <TextView
+            android:id="@+id/w_cat"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:ellipsize="end"
+            android:fontFamily="@font/mukta_extrabold"
+            android:text="समाचार"
+            android:textColor="#C8102E"
+            android:textSize="12sp"
+            android:maxLines="1" />
+        <TextView
+            android:id="@+id/w_headline"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:ellipsize="end"
+            android:fontFamily="@font/mukta_bold"
+            android:text="—"
+            android:textColor="#16233A"
+            android:textSize="16sp"
+            android:lineSpacingMultiplier="1.15"
+            android:maxLines="2" />
+        <TextView
+            android:id="@+id/w_meta"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:ellipsize="end"
+            android:fontFamily="@font/mukta_regular"
+            android:text="—"
+            android:textColor="#64748F"
+            android:textSize="12sp"
+            android:maxLines="1" />
+
+        <LinearLayout
+            android:id="@+id/w_row2"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="10dp"
+                android:id="@+id/w_div2"
+                android:background="#E3E9F2" />
+
+            <TextView
+                android:id="@+id/w_row2_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:ellipsize="end"
+                android:fontFamily="@font/mukta_bold"
+                android:lineSpacingMultiplier="1.15"
+                android:maxLines="2"
+                android:text="—"
+                android:textColor="#16233A"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/w_row2_meta"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:ellipsize="end"
+                android:fontFamily="@font/mukta_regular"
+                android:maxLines="1"
+                android:text="—"
+                android:textColor="#64748F"
+                android:textSize="12sp" />
+        </LinearLayout>
+        <LinearLayout
+            android:id="@+id/w_row3"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="10dp"
+                android:id="@+id/w_div3"
+                android:background="#E3E9F2" />
+
+            <TextView
+                android:id="@+id/w_row3_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:ellipsize="end"
+                android:fontFamily="@font/mukta_bold"
+                android:lineSpacingMultiplier="1.15"
+                android:maxLines="2"
+                android:text="—"
+                android:textColor="#16233A"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/w_row3_meta"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:ellipsize="end"
+                android:fontFamily="@font/mukta_regular"
+                android:maxLines="1"
+                android:text="—"
+                android:textColor="#64748F"
+                android:textSize="12sp" />
+        </LinearLayout>
+        <LinearLayout
+            android:id="@+id/w_row4"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="10dp"
+                android:id="@+id/w_div4"
+                android:background="#E3E9F2" />
+
+            <TextView
+                android:id="@+id/w_row4_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:ellipsize="end"
+                android:fontFamily="@font/mukta_bold"
+                android:lineSpacingMultiplier="1.15"
+                android:maxLines="2"
+                android:text="—"
+                android:textColor="#16233A"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/w_row4_meta"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:ellipsize="end"
+                android:fontFamily="@font/mukta_regular"
+                android:maxLines="1"
+                android:text="—"
+                android:textColor="#64748F"
+                android:textSize="12sp" />
+        </LinearLayout>
+    <TextView
+        android:id="@+id/w_empty"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:fontFamily="@font/mukta_regular"
+        android:gravity="center"
+        android:text="समाचार उपलब्ध छैन"
+        android:textColor="#64748F"
+        android:textSize="13sp"
+        android:visibility="gone" />
+</LinearLayout>
