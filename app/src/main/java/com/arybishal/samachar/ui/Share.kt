@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
 package com.arybishal.samachar.ui
 
 import androidx.compose.foundation.background
@@ -32,7 +34,7 @@ import kotlin.math.abs
  * CDSC result link-out. Data: ShareData (YONEPSE, delayed, labelled).
  */
 @Composable
-fun ShareScreen(state: AppState, onBack: () -> Unit) {
+fun ShareScreen(state: AppState, onBack: () -> Unit, onRefresh: () -> Unit = {}) {
     val p = LocalPalette.current
     val context = LocalContext.current
     var detail by remember { mutableStateOf<ShareData.Detail?>(null) }
@@ -40,15 +42,20 @@ fun ShareScreen(state: AppState, onBack: () -> Unit) {
     var query by remember { mutableStateOf("") }
     var watchlist by remember { mutableStateOf(state.prefs.watchlist) }
     var ipoAlert by remember { mutableStateOf(state.prefs.ipoAlert) }
+    var reloadKey by remember { mutableStateOf(0) }
+    var refreshing by remember { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) {
-        if (state.nepse == null) {
-            state.nepseLoading = true
-            ShareData.fetchMarket()?.let { state.nepse = it }
-            state.nepseLoading = false
+    LaunchedEffect(reloadKey) {
+        if (reloadKey > 0) refreshing = true
+        if (state.nepse == null) state.nepse = KeyDataCache.loadNepse(state.prefs)
+        state.nepseLoading = state.nepse == null
+        ShareData.fetchMarket()?.let {
+            state.nepse = it; KeyDataCache.saveNepse(state.prefs, it)
         }
-        detail = ShareData.fetchDetail()
-        loading = false
+        state.nepseLoading = false
+        val d = ShareData.fetchDetail()
+        if (d.companies.isNotEmpty() || detail == null) detail = d
+        loading = false; refreshing = false
     }
 
     val market = state.nepse
@@ -60,6 +67,9 @@ fun ShareScreen(state: AppState, onBack: () -> Unit) {
 
     Column(Modifier.fillMaxSize()) {
         SubBar("शेयर बजार", "NEPSE", onBack)
+        androidx.compose.material3.pulltorefresh.PullToRefreshBox(
+            isRefreshing = refreshing, onRefresh = { reloadKey++; onRefresh() },
+            modifier = Modifier.weight(1f)) {
         LazyColumn(state = state.listState("share"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 26.dp)) {
             // index header
             item {
@@ -116,7 +126,20 @@ fun ShareScreen(state: AppState, onBack: () -> Unit) {
                             fontFamily = Mukta, fontSize = 15.sp, color = Color.White)
                     }
                 }
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(10.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(OfflineLimits.updatedLabel(KeyDataCache.at(state.prefs, "nepse")) +
+                        " • delayed data", fontFamily = Mukta, fontSize = 12.5.sp,
+                        color = p.muted, modifier = Modifier.weight(1f))
+                    Box(Modifier.clip(RoundedCornerShape(999.dp)).background(p.soft)
+                        .clickable { reloadKey++; onRefresh() }
+                        .padding(horizontal = 12.dp, vertical = 6.dp)) {
+                        Text(if (refreshing) "रिफ्रेस हुँदैछ…" else "रिफ्रेस",
+                            fontFamily = Mukta, fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp, color = p.blue2)
+                    }
+                }
+                Spacer(Modifier.height(14.dp))
 
                 // company search
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp)).background(p.soft)
@@ -306,6 +329,7 @@ fun ShareScreen(state: AppState, onBack: () -> Unit) {
             }
         }
     }
+        }
 }
 
 @Composable

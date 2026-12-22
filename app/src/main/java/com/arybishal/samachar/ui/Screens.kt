@@ -1,4 +1,4 @@
-@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
 
 package com.arybishal.samachar.ui
 
@@ -49,7 +49,7 @@ val RASHIS = listOf(
 )
 
 @Composable
-fun RashifalScreen(state: AppState) {
+fun RashifalScreen(state: AppState, onRefresh: () -> Unit = {}) {
     val p = LocalPalette.current
     var selected by remember { mutableStateOf(if (state.prefs.myRashi >= 0) state.prefs.myRashi else 0) }
     var myRashi by remember { mutableStateOf(state.prefs.myRashi) }
@@ -60,6 +60,9 @@ fun RashifalScreen(state: AppState) {
 
     Column(Modifier.fillMaxSize()) {
         AppBar(state, "राशिफल", "RASHIFAL")
+        androidx.compose.material3.pulltorefresh.PullToRefreshBox(
+            isRefreshing = state.refreshing, onRefresh = onRefresh,
+            modifier = Modifier.weight(1f)) {
         LazyColumn(state = state.listState("rashifal"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 26.dp)) {
             item {
                 // blue hero
@@ -77,7 +80,20 @@ fun RashifalScreen(state: AppState) {
                         }
                     }
                 }
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(10.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(OfflineLimits.updatedLabel(KeyDataCache.at(state.prefs, "rashifal")),
+                        fontFamily = Mukta, fontSize = 12.5.sp, color = p.muted,
+                        modifier = Modifier.weight(1f))
+                    Box(Modifier.clip(RoundedCornerShape(999.dp)).background(p.soft)
+                        .clickable { onRefresh() }
+                        .padding(horizontal = 12.dp, vertical = 6.dp)) {
+                        Text(if (state.refreshing) "रिफ्रेस हुँदैछ…" else "रिफ्रेस",
+                            fontFamily = Mukta, fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp, color = p.blue2)
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
                 // 4-col grid
                 RASHIS.chunked(4).forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -170,12 +186,13 @@ fun RashifalScreen(state: AppState) {
                 }
             }
         }
+        }
     }
 }
 
 // ================= Pardesh =================
 @Composable
-fun PardeshScreen(state: AppState, onBack: (() -> Unit)? = null) {
+fun PardeshScreen(state: AppState, onBack: (() -> Unit)? = null, onRefresh: () -> Unit = {}) {
     val p = LocalPalette.current
     var code by remember { mutableStateOf("AED") }
     var amount by remember { mutableStateOf("1000") }
@@ -458,6 +475,15 @@ fun SettingsScreen(state: AppState, onCheckUpdate: (Boolean) -> Unit, onRefresh:
                         }
                     }
                 }
+                Spacer(Modifier.height(22.dp))
+                SectionHead("Offline तथा Auto-refresh")
+                Spacer(Modifier.height(6.dp))
+                Text("समाचार आफैं २ घण्टामा update हुन्छ र पूरा text offline पढ्न मिल्छ।",
+                    fontFamily = Mukta, fontSize = 13.sp, color = p.muted)
+                Spacer(Modifier.height(12.dp))
+                OfflinePackCard(state)
+                Spacer(Modifier.height(12.dp))
+                OfflineSettingsCard(state, onRefresh)
                 Spacer(Modifier.height(22.dp))
                 SectionHead("समाचार स्रोतहरू")
                 Spacer(Modifier.height(6.dp))

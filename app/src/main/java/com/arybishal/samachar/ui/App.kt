@@ -55,6 +55,7 @@ class AppState(val prefs: Prefs) {
     var news by mutableStateOf<List<NewsItem>>(emptyList())
     var loading by mutableStateOf(true)
     var refreshing by mutableStateOf(false)
+    var online by mutableStateOf(true)
     var offlineNote by mutableStateOf<String?>(null)
     var category by mutableStateOf("मुख्य")
     var article by mutableStateOf<NewsItem?>(null)
@@ -147,6 +148,16 @@ fun AppRoot(state: AppState, onRefresh: () -> Unit, onCheckUpdate: (Boolean) -> 
     }
     Box(Modifier.fillMaxSize().background(p.bg)) {
         Column(Modifier.fillMaxSize()) {
+            if (!state.online) {
+                Row(Modifier.fillMaxWidth().background(SamacharColors.Red)
+                    .statusBarsPadding().padding(horizontal = 14.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Text(OfflineLimits.offlineLabel(state.lastUpdatedAt) +
+                        " • Radio/TV का लागि इन्टरनेट चाहिन्छ",
+                        fontFamily = Mukta, fontWeight = FontWeight.Bold,
+                        fontSize = 12.5.sp, color = Color.White)
+                }
+            }
             Box(Modifier.weight(1f)) {
                 val route = state.route
                 if (route != null) {
@@ -155,7 +166,7 @@ fun AppRoot(state: AppState, onRefresh: () -> Unit, onCheckUpdate: (Boolean) -> 
                         "saved" -> SavedScreen(state, back)
                         "radio" -> RadioScreen(state, back)
                         "tv" -> TvScreen(state, back)
-                        "share" -> ShareScreen(state, back)
+                        "share" -> ShareScreen(state, back, onRefresh)
                         "patro" -> PatroScreen(state, back)
                         "converter" -> ConverterScreen(state, back)
                         "age" -> AgeScreen(state, back)
@@ -163,9 +174,9 @@ fun AppRoot(state: AppState, onRefresh: () -> Unit, onCheckUpdate: (Boolean) -> 
                         "emi" -> EmiScreen(state, back)
                         "preeti" -> PreetiScreen(state, back)
                         "emergency" -> EmergencyScreen(state, back)
-                        "weather" -> WeatherScreen(state, back)
-                        "goldfx" -> GoldFxScreen(state, back)
-                        "pardesh" -> PardeshScreen(state, back)
+                        "weather" -> WeatherScreen(state, back, onRefresh)
+                        "goldfx" -> GoldFxScreen(state, back, onRefresh)
+                        "pardesh" -> PardeshScreen(state, back, onRefresh)
                         "remittance" -> RemittanceScreen(state, back)
                         "salary" -> SalaryScreen(state, back)
                         "expense" -> ExpenseScreen(state, back)
@@ -187,12 +198,18 @@ fun AppRoot(state: AppState, onRefresh: () -> Unit, onCheckUpdate: (Boolean) -> 
                         "constitution" -> ConstitutionScreen(state, back)
                         "law" -> LawScreen(state, back)
                         "phoneprice" -> PhonePriceScreen(state, back)
+                        "offline" -> OfflineScreen(state, back, onRefresh)
+                        "library" -> LibraryScreen(state, "सबै", back)
+                        "library-katha" -> LibraryScreen(state, LibraryData.CAT_KATHA, back)
+                        "library-lekh" -> LibraryScreen(state, LibraryData.CAT_LEKH, back)
+                        "library-kitab" -> LibraryScreen(state, LibraryData.CAT_KITAB, back)
+                        "library-dharma" -> LibraryScreen(state, LibraryData.CAT_DHARMA, back)
                         else -> HubScreen(state)
                     }
                 } else when (state.tab) {
                     Tab.HOME -> HomeScreen(state, onRefresh)
-                    Tab.SPORTS -> SportsScreen(state)
-                    Tab.RASHIFAL -> RashifalScreen(state)
+                    Tab.SPORTS -> SportsScreen(state, onRefresh)
+                    Tab.RASHIFAL -> RashifalScreen(state, onRefresh)
                     Tab.PATRO -> PatroScreen(state)
                     Tab.HUB -> HubScreen(state)
                     Tab.SETTINGS -> SettingsScreen(state, onCheckUpdate, onRefresh)
@@ -340,7 +357,7 @@ fun HomeScreen(state: AppState, onRefresh: () -> Unit) {
                 fontWeight = FontWeight.Bold, fontSize = 13.5.sp, color = p.blue2)
             Spacer(Modifier.weight(1f))
             Text(adDateLine() + if (state.lastUpdatedAt > 0)
-                "  •  अपडेट ${timeAgoNp(state.lastUpdatedAt)}" else "",
+                "  •  ${OfflineLimits.updatedLabel(state.lastUpdatedAt)}" else "",
                 fontFamily = Mukta, fontSize = 13.5.sp, color = p.muted)
         }
         // breaking strip
@@ -592,10 +609,15 @@ fun ArticleScreen(state: AppState, item: NewsItem, onClose: () -> Unit) {
     var extracted by remember(item.id) { mutableStateOf<List<String>>(emptyList()) }
     var extracting by remember(item.id) { mutableStateOf(false) }
     LaunchedEffect(item.id) {
-        if (item.body.length < 600 && item.link.isNotBlank()) {
+        // v1.4.0: offline full body first (prefetched), then live extraction
+        val stored = ArticleBodyStore.read(context, item)
+        if (stored.isNotEmpty()) {
+            extracted = stored
+        } else if (item.body.length < 600 && item.link.isNotBlank()) {
             extracting = true
             extracted = try { ArticleExtract.fetchParagraphs(item.link) }
                         catch (_: Exception) { emptyList() }
+            if (extracted.isNotEmpty()) ArticleBodyStore.write(context, item, extracted)
             extracting = false
         }
     }
@@ -678,6 +700,8 @@ fun ArticleScreen(state: AppState, item: NewsItem, onClose: () -> Unit) {
                             if (saved) SamacharColors.Blue else p.soft,
                             if (saved) Color.White else p.ink) {
                             saved = state.prefs.toggleBookmark(item)
+                            if (saved && paragraphs.isNotEmpty())
+                                ArticleBodyStore.write(context, item, paragraphs)
                             state.bookmarks = state.prefs.bookmarks()
                             state.toast = if (saved) "समाचार सुरक्षित भयो" else "सुरक्षितबाट हटाइयो"
                         }
@@ -789,7 +813,11 @@ fun shareNews(context: Context, item: NewsItem) {
 fun SearchScreen(state: AppState) {
     val p = LocalPalette.current
     val q = state.searchQuery.trim()
-    val results = if (q.isBlank()) emptyList() else state.news.filter {
+    val searchable = remember(state.news, state.bookmarks) {
+        (state.news + state.bookmarks + state.prefs.cachedNews())
+            .distinctBy { it.id }
+    }
+    val results = if (q.isBlank()) emptyList() else searchable.filter {
         it.title.contains(q, true) || it.summary.contains(q, true) || it.sourceName.contains(q, true)
     }
     Column(Modifier.fillMaxSize().background(p.bg)) {

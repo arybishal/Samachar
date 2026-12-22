@@ -27,16 +27,19 @@ import com.arybishal.samachar.data.*
 /** खेलकुद tab (replaces card tab, v1.2.0): Nepal football fixtures/results,
  *  sports news with source credit, cricket live link-outs. No fake scores. */
 @Composable
-fun SportsScreen(state: AppState) {
+fun SportsScreen(state: AppState, onRefresh: () -> Unit = {}) {
     val p = LocalPalette.current
     val context = LocalContext.current
-    var feed by remember { mutableStateOf<SportsData.SportsFeed?>(null) }
+    var feed by remember { mutableStateOf(KeyDataCache.loadSports(state.prefs)) }
     var loading by remember { mutableStateOf(true) }
     var refreshing by remember { mutableStateOf(false) }
     var reloadKey by remember { mutableStateOf(0) }
     LaunchedEffect(reloadKey) {
         if (reloadKey == 0) loading = true else refreshing = true
-        feed = SportsData.fetch()
+        val fresh = SportsData.fetch()
+        if (fresh.upcoming.isNotEmpty() || fresh.results.isNotEmpty() || fresh.news.isNotEmpty()) {
+            feed = fresh; KeyDataCache.saveSports(state.prefs, fresh)
+        }
         loading = false; refreshing = false
     }
     val portalSports = remember(state.news) {
@@ -61,7 +64,20 @@ fun SportsScreen(state: AppState) {
                             fontFamily = Mukta, fontSize = 13.5.sp,
                             color = Color.White.copy(alpha = 0.88f))
                     }
-                    Spacer(Modifier.height(18.dp))
+                    Spacer(Modifier.height(10.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(OfflineLimits.updatedLabel(KeyDataCache.at(state.prefs, "sports")),
+                            fontFamily = Mukta, fontSize = 12.5.sp, color = p.muted,
+                            modifier = Modifier.weight(1f))
+                        Box(Modifier.clip(RoundedCornerShape(999.dp)).background(p.soft)
+                            .clickable { reloadKey++; onRefresh() }
+                            .padding(horizontal = 12.dp, vertical = 6.dp)) {
+                            Text(if (refreshing) "रिफ्रेस हुँदैछ…" else "रिफ्रेस",
+                                fontFamily = Mukta, fontWeight = FontWeight.Bold,
+                                fontSize = 13.sp, color = p.blue2)
+                        }
+                    }
+                    Spacer(Modifier.height(14.dp))
                     if (loading) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             CircularProgressIndicator(color = SamacharColors.Red,

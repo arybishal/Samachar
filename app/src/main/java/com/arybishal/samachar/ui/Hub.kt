@@ -85,9 +85,17 @@ fun hubCategories(state: AppState): List<HubCategory> = listOf(
         HubTile(IconKind.CONVERT, "नेपाली Typing", "Roman → नेपाली") { state.navigate("typing") },
         HubTile(IconKind.CONVERT, "Preeti → Unicode", "पुरानो font बदल्नुहोस्") { state.navigate("preeti") },
     )),
+    HubCategory("📚 कथा / लेख / किताब / धर्म", listOf(
+        HubTile(IconKind.DOC, "कथा", "लोककथा, बालकथा — offline") { state.navigate("library-katha") },
+        HubTile(IconKind.DOC, "लेख", "नेपाल, संस्कृति — लामा लेख") { state.navigate("library-lekh") },
+        HubTile(IconKind.DOC, "किताब / उपन्यास", "मुनामदन, रामायण — download") { state.navigate("library-kitab") },
+        HubTile(IconKind.SUN, "धर्म", "गीता, रामायण, महाभारत, आजको श्लोक") { state.navigate("library-dharma") },
+        HubTile(IconKind.DOC, "सबै किताबहरू", "कथा/लेख/किताब/धर्म एकै ठाउँ") { state.navigate("library") },
+        HubTile(IconKind.SHIELD, "Offline Pack", "सबै offline download + auto-refresh") { state.navigate("offline") },
+    )),
     HubCategory("📻 मनोरञ्जन", listOf(
-        HubTile(IconKind.RADIO, "रेडियो", "नेपालभरिका FM live") { state.navigate("radio") },
-        HubTile(IconKind.TV, "TV Live", "नेपाली channel हेर्नुहोस्") { state.navigate("tv") },
+        HubTile(IconKind.RADIO, "रेडियो", "नेपालभरिका FM live • इन्टरनेट चाहिन्छ") { state.navigate("radio") },
+        HubTile(IconKind.TV, "TV Live", "नेपाली channel • इन्टरनेट चाहिन्छ") { state.navigate("tv") },
         HubTile(IconKind.TROPHY, "खेलकुद", "cricket/football") { state.tab = Tab.SPORTS },
     )),
 )
@@ -581,7 +589,7 @@ val DISTRICTS = listOf(
 )
 
 @Composable
-fun WeatherScreen(state: AppState, onBack: () -> Unit) {
+fun WeatherScreen(state: AppState, onBack: () -> Unit, onRefresh: () -> Unit = {}) {
     val p = LocalPalette.current
     val scope = rememberCoroutineScope()
     var selected by remember { mutableStateOf(
@@ -591,6 +599,9 @@ fun WeatherScreen(state: AppState, onBack: () -> Unit) {
     LaunchedEffect(selected) {
         loading = true
         weather = Repository.fetchWeather(selected.second, selected.third)
+            ?: if (selected.first == "काठमाडौं") KeyDataCache.loadWeather(state.prefs) else null
+        if (weather != null && selected.first == "काठमाडौं")
+            KeyDataCache.saveWeather(state.prefs, weather)
         loading = false
     }
     Column(Modifier.fillMaxSize()) {
@@ -610,8 +621,19 @@ fun WeatherScreen(state: AppState, onBack: () -> Unit) {
                         fontSize = 42.sp, color = Color.White)
                     if (weather != null) Text(Repository.weatherLabelNp(weather!!.code),
                         fontFamily = Mukta, fontSize = 15.sp, color = Color.White.copy(alpha = 0.88f))
-                    Text("स्रोत: Open-Meteo", fontFamily = Mukta, fontSize = 12.sp,
+                    Text("स्रोत: Open-Meteo • " +
+                        OfflineLimits.updatedLabel(KeyDataCache.at(state.prefs, "weather")),
+                        fontFamily = Mukta, fontSize = 12.sp,
                         color = Color.White.copy(alpha = 0.7f))
+                    Spacer(Modifier.height(10.dp))
+                    Box(Modifier.clip(RoundedCornerShape(999.dp))
+                        .background(Color.White.copy(alpha = 0.18f))
+                        .clickable { onRefresh() }
+                        .padding(horizontal = 14.dp, vertical = 7.dp)) {
+                        Text(if (state.refreshing) "रिफ्रेस हुँदैछ…" else "रिफ्रेस",
+                            fontFamily = Mukta, fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp, color = Color.White)
+                    }
                 }
                 Spacer(Modifier.height(18.dp))
                 SectionHead("ठाउँ छान्नुहोस्")
@@ -631,12 +653,25 @@ fun WeatherScreen(state: AppState, onBack: () -> Unit) {
 
 // ---------- Gold / silver / fx detail ----------
 @Composable
-fun GoldFxScreen(state: AppState, onBack: () -> Unit) {
+fun GoldFxScreen(state: AppState, onBack: () -> Unit, onRefresh: () -> Unit = {}) {
     val p = LocalPalette.current
     Column(Modifier.fillMaxSize()) {
         SubBar("सुन / चाँदी / दर", "GOLD & FX", onBack)
         LazyColumn(state = state.listState("goldfx"), contentPadding = PaddingValues(16.dp)) {
             item {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(OfflineLimits.updatedLabel(KeyDataCache.at(state.prefs, "gold")),
+                        fontFamily = Mukta, fontSize = 12.5.sp, color = p.muted,
+                        modifier = Modifier.weight(1f))
+                    Box(Modifier.clip(RoundedCornerShape(999.dp)).background(p.soft)
+                        .clickable { onRefresh() }
+                        .padding(horizontal = 12.dp, vertical = 6.dp)) {
+                        Text(if (state.refreshing) "रिफ्रेस हुँदैछ…" else "रिफ्रेस",
+                            fontFamily = Mukta, fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp, color = p.blue2)
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
                 ResultCard("आजको भाउ (प्रति तोला)", listOf(
                     "सुन (Hallmark)" to (state.gold?.let { "रु ${npGrouped(it.perTola)}" } ?: "लोड हुँदैछ…"),
                     "सुन परिवर्तन" to (state.gold?.let {

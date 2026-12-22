@@ -27,11 +27,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.arybishal.samachar.data.ArticleExtract
 import com.arybishal.samachar.data.Net
 import com.arybishal.samachar.data.NewsItem
 import com.arybishal.samachar.data.npNum
 import com.arybishal.samachar.data.timeAgoNp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
 import java.net.URL
@@ -65,23 +68,56 @@ suspend fun loadBitmap(url: String, targetWidth: Int = 720): Bitmap? = withConte
             }
         }
     } catch (_: Exception) { }
-    var conn: HttpURLConnection? = null
+    // Security (v1.4.0): https only (http upgraded), public hosts only,
+    // redirects followed manually with re-validation, streaming size cap.
+    var current = when {
+        url.startsWith("https://") -> url
+        url.startsWith("http://") -> "https://" + url.removePrefix("http://")
+        else -> return@withContext null
+    }
+    var bytes: ByteArray? = null
+    var hops = 0
+    while (bytes == null && hops < 4) {
+        hops++
+        if (!ArticleExtract.isSafePublicUrl(current)) return@withContext null
+        var conn: HttpURLConnection? = null
+        try {
+            conn = (URL(current).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 10000; readTimeout = 10000
+                setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) Samachar/1.4.0")
+                instanceFollowRedirects = false
+            }
+            val code = conn.responseCode
+            if (code in 300..399) {
+                val loc = conn.getHeaderField("Location") ?: return@withContext null
+                val next = try { URL(URL(current), loc).toString() }
+                    catch (_: Exception) { return@withContext null }
+                current = if (next.startsWith("http://"))
+                    "https://" + next.removePrefix("http://") else next
+                continue
+            }
+            if (code !in 200..299) return@withContext null
+            if (conn.contentLength > 8 * 1024 * 1024) return@withContext null
+            bytes = conn.inputStream.use { input ->
+                val buf = java.io.ByteArrayOutputStream()
+                val chunk = ByteArray(64 * 1024)
+                while (true) {
+                    val n = input.read(chunk)
+                    if (n < 0) break
+                    buf.write(chunk, 0, n)
+                    if (buf.size() > 8 * 1024 * 1024) return@withContext null
+                }
+                buf.toByteArray()
+            }
+        } catch (_: Exception) { return@withContext null } finally { conn?.disconnect() }
+    }
+    val imgBytes = bytes ?: return@withContext null
     try {
-        if (!url.startsWith("https://") && !url.startsWith("http://")) return@withContext null
-        conn = (URL(url).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 10000; readTimeout = 10000
-            setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) Samachar/1.2")
-            instanceFollowRedirects = true
-        }
-        if (conn.responseCode !in 200..299) return@withContext null
-        if (conn.contentLength > 8 * 1024 * 1024) return@withContext null
-        val bytes = conn.inputStream.use { it.readBytes() }
-        if (bytes.size > 8 * 1024 * 1024) return@withContext null
         val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
+        BitmapFactory.decodeByteArray(imgBytes, 0, imgBytes.size, opts)
         var sample = 1
         while (opts.outWidth / (sample * 2) >= targetWidth) sample *= 2
-        val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size,
+        val bmp = BitmapFactory.decodeByteArray(imgBytes, 0, imgBytes.size,
             BitmapFactory.Options().apply { inSampleSize = sample; inPreferredConfig = Bitmap.Config.RGB_565 })
         if (bmp != null) {
             ImageCache.put(key, bmp)
@@ -94,10 +130,26 @@ suspend fun loadBitmap(url: String, targetWidth: Int = 720): Bitmap? = withConte
             } catch (_: Exception) { }
         }
         bmp
-    } catch (_: Exception) { null } finally { conn?.disconnect() }
+    } catch (_: Exception) { null }
 }
 
-private fun pruneDiskCache() {
+/** Prefetch news images into the disk cache for offline reading (v1.4.0). */
+suspend fun prefetchImages(urls: List<String>, max: Int = 120,
+                           onProgress: (done: Int, total: Int) -> Unit = { _, _ -> }) {
+    val targets = urls.filter { it.isNotBlank() }.distinct().take(max)
+    val semaphore = kotlinx.coroutines.sync.Semaphore(4)
+    val done = java.util.concurrent.atomic.AtomicInteger(0)
+    kotlinx.coroutines.coroutineScope {
+        targets.map { u ->
+            async {
+                semaphore.withPermit { loadBitmap(u) }
+                onProgress(done.incrementAndGet(), targets.size)
+            }
+        }.forEach { it.await() }
+    }
+}
+
+fun pruneDiskCache() {
     val dir = ImageCache.diskDir ?: return
     val files = dir.listFiles()?.sortedBy { it.lastModified() } ?: return
     var total = files.sumOf { it.length() }

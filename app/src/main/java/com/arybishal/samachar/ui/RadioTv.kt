@@ -114,6 +114,7 @@ fun RadioScreen(state: AppState, onBack: () -> Unit) {
 
     Column(Modifier.fillMaxSize()) {
         SubBar("रेडियो", "RADIO NEPAL", onBack)
+        Text("📻 Live radio का लागि इन्टरनेट चाहिन्छ — offline बज्दैन।", fontFamily = Mukta, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = SamacharColors.Red, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp)).background(p.soft)
                 .padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -241,6 +242,7 @@ fun TvScreen(state: AppState, onBack: () -> Unit) {
     val context = LocalContext.current
     Column(Modifier.fillMaxSize()) {
         SubBar("TV Live", "NEPALI TV", onBack)
+        Text("📺 TV Live का लागि इन्टरनेट चाहिन्छ — offline चल्दैन।", fontFamily = Mukta, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = SamacharColors.Red, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
         LazyColumn(state = state.listState("tv"), contentPadding = PaddingValues(16.dp)) {
             item {
                 Text("Channel हरूको आधिकारिक live page / YouTube बाट हेर्नुहोस्।",
