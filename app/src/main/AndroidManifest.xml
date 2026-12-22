@@ -40,5 +40,82 @@
             android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
         </provider>
+        <receiver
+            android:name=".widget.NewsWidget"
+            android:exported="true"
+            android:label="@string/widget_news_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_news_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.PatroWidget"
+            android:exported="true"
+            android:label="@string/widget_patro_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_patro_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.RashifalWidget"
+            android:exported="true"
+            android:label="@string/widget_rashifal_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_rashifal_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.FxWidget"
+            android:exported="true"
+            android:label="@string/widget_fx_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_fx_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.NepseWidget"
+            android:exported="true"
+            android:label="@string/widget_nepse_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_nepse_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.ToolsWidget"
+            android:exported="true"
+            android:label="@string/widget_tools_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_tools_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.WeatherGoldWidget"
+            android:exported="true"
+            android:label="@string/widget_weather_gold_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_weather_gold_info" />
+        </receiver>
     </application>
 </manifest>
