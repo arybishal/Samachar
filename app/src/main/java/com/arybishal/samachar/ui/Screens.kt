@@ -60,7 +60,7 @@ fun RashifalScreen(state: AppState) {
 
     Column(Modifier.fillMaxSize()) {
         AppBar(state, "राशिफल", "RASHIFAL")
-        LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 26.dp)) {
+        LazyColumn(state = state.listState("rashifal"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 26.dp)) {
             item {
                 // blue hero
                 Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(p.heroCard)) {
@@ -186,7 +186,7 @@ fun PardeshScreen(state: AppState, onBack: (() -> Unit)? = null) {
 
     Column(Modifier.fillMaxSize()) {
         if (onBack != null) SubBar("परदेश", "PARDESH", onBack) else AppBar(state, "परदेश", "PARDESH")
-        LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 26.dp)) {
+        LazyColumn(state = state.listState("pardesh"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 26.dp)) {
             item {
                 // blue fx calculator card
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(p.heroCard)
@@ -280,7 +280,7 @@ fun PardeshScreen(state: AppState, onBack: (() -> Unit)? = null) {
                     Text("परदेश समाचार लोड हुँदैछ…", fontFamily = Mukta, color = p.muted)
                 }
             }
-            items(pardeshNews, key = { it.id }) { item ->
+            items(pardeshNews.withIndex().toList(), key = { it.index.toString() + "_" + it.value.id }) { (_, item) ->
                 NewsRow(item) { state.article = item }
                 Box(Modifier.fillMaxWidth().height(1.dp).background(p.line))
             }
@@ -310,13 +310,13 @@ fun SavedScreen(state: AppState, onBack: (() -> Unit)? = null) {
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
         } else {
-            LazyColumn(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)) {
+            LazyColumn(state = state.listState("saved"), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)) {
                 item {
                     Text("${npNum(state.bookmarks.size)} वटा सुरक्षित समाचार", fontFamily = Mukta,
                         fontWeight = FontWeight.Bold, fontSize = 13.5.sp, color = p.muted)
                     Spacer(Modifier.height(6.dp))
                 }
-                items(state.bookmarks, key = { it.id }) { item ->
+                items(state.bookmarks.withIndex().toList(), key = { it.index.toString() + "_" + it.value.id }) { (_, item) ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.weight(1f)) { NewsRow(item) { state.article = item } }
                         Box(Modifier.clip(CircleShape).background(p.soft).clickable {
@@ -348,7 +348,7 @@ fun SettingsScreen(state: AppState, onCheckUpdate: (Boolean) -> Unit, onRefresh:
 
     Column(Modifier.fillMaxSize()) {
         AppBar(state, "सेटिङ", "SETTINGS")
-        LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 26.dp)) {
+        LazyColumn(state = state.listState("settings"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 26.dp)) {
             item {
                 SectionHead("सूचना (Push Notification)")
                 Spacer(Modifier.height(12.dp))
@@ -397,6 +397,18 @@ fun SettingsScreen(state: AppState, onCheckUpdate: (Boolean) -> Unit, onRefresh:
                     .padding(vertical = 14.dp), contentAlignment = Alignment.Center) {
                     Text("सूचना कस्तो देखिन्छ हेर्नुहोस्", fontFamily = Mukta,
                         fontWeight = FontWeight.ExtraBold, fontSize = 15.5.sp, color = Color.White)
+                }
+                Spacer(Modifier.height(12.dp))
+                Text("सूचना permission किन? Breaking समाचार, बिहानको सारांश, IPO र " +
+                    "document म्यादको सूचना पठाउन मात्र। Permission नदिए पनि app चल्छ, " +
+                    "सूचना मात्र आउँदैन। पछि बदल्न: फोन Settings → Apps → Samachar → Notifications।",
+                    fontFamily = Mukta, fontSize = 12.5.sp, lineHeight = 18.sp, color = p.muted)
+                Spacer(Modifier.height(10.dp))
+                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                    .background(p.soft).clickable { state.showOnboarding = true }
+                    .padding(vertical = 13.dp), contentAlignment = Alignment.Center) {
+                    Text("App परिचय फेरि हेर्नुहोस्", fontFamily = Mukta,
+                        fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, color = p.blue2)
                 }
                 Spacer(Modifier.height(22.dp))
                 SectionHead("पठन")

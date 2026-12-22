@@ -60,7 +60,7 @@ fun ShareScreen(state: AppState, onBack: () -> Unit) {
 
     Column(Modifier.fillMaxSize()) {
         SubBar("शेयर बजार", "NEPSE", onBack)
-        LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 26.dp)) {
+        LazyColumn(state = state.listState("share"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 26.dp)) {
             // index header
             item {
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
@@ -141,7 +141,7 @@ fun ShareScreen(state: AppState, onBack: () -> Unit) {
                 if (searched.isEmpty() && !loading) {
                     item { Text("Company भेटिएन।", fontFamily = Mukta, color = p.muted) }
                 }
-                items(searched, key = { "s_" + it.symbol }) { st ->
+                items(searched.withIndex().toList(), key = { "s_" + it.index + "_" + it.value.symbol }) { (idx, st) ->
                     StockRow(st, st.symbol in watchlist) {
                         watchlist = if (st.symbol in watchlist) watchlist - st.symbol
                             else watchlist + st.symbol
@@ -164,7 +164,7 @@ fun ShareScreen(state: AppState, onBack: () -> Unit) {
                 // watchlist
                 if (watched.isNotEmpty()) {
                     item { SectionHead("मेरो Watchlist"); Spacer(Modifier.height(10.dp)) }
-                    items(watched, key = { "w_" + it.symbol }) { st ->
+                    items(watched.withIndex().toList(), key = { "w_" + it.index + "_" + it.value.symbol }) { (idx, st) ->
                         StockRow(st, true) {
                             watchlist = watchlist - st.symbol
                             state.prefs.watchlist = watchlist
@@ -178,7 +178,7 @@ fun ShareScreen(state: AppState, onBack: () -> Unit) {
                 val losers = detail?.losers ?: emptyList()
                 if (gainers.isNotEmpty()) {
                     item { SectionHead("Top Gainers"); Spacer(Modifier.height(10.dp)) }
-                    items(gainers.take(10), key = { "g_" + it.symbol }) { st ->
+                    items(gainers.take(10).withIndex().toList(), key = { "g_" + it.index + "_" + it.value.symbol }) { (idx, st) ->
                         StockRow(st, st.symbol in watchlist) {
                             watchlist = if (st.symbol in watchlist) watchlist - st.symbol
                                 else watchlist + st.symbol
@@ -189,7 +189,7 @@ fun ShareScreen(state: AppState, onBack: () -> Unit) {
                 }
                 if (losers.isNotEmpty()) {
                     item { SectionHead("Top Losers"); Spacer(Modifier.height(10.dp)) }
-                    items(losers.take(10), key = { "l_" + it.symbol }) { st ->
+                    items(losers.take(10).withIndex().toList(), key = { "l_" + it.index + "_" + it.value.symbol }) { (idx, st) ->
                         StockRow(st, st.symbol in watchlist) {
                             watchlist = if (st.symbol in watchlist) watchlist - st.symbol
                                 else watchlist + st.symbol
@@ -228,7 +228,7 @@ fun ShareScreen(state: AppState, onBack: () -> Unit) {
                         Spacer(Modifier.height(10.dp))
                     }
                 }
-                items(ipos, key = { "ipo_" + it.company }) { ipo ->
+                items(ipos.withIndex().toList(), key = { "ipo_" + it.index + "_" + it.value.company }) { (idx, ipo) ->
                     Column(Modifier.fillMaxWidth().padding(bottom = 10.dp)
                         .border(1.5.dp, p.line, RoundedCornerShape(16.dp))
                         .clip(RoundedCornerShape(16.dp)).background(p.card)
@@ -273,7 +273,7 @@ fun ShareScreen(state: AppState, onBack: () -> Unit) {
                 if (dividends.isNotEmpty()) {
                     item { SectionHead("Dividend / Book Closure (पछिल्ला घोषणा)")
                         Spacer(Modifier.height(10.dp)) }
-                    items(dividends, key = { "d_" + it.symbol + it.announceDate }) { d ->
+                    items(dividends.withIndex().toList(), key = { "d_" + it.index + "_" + it.value.symbol + it.value.announceDate }) { (idx, d) ->
                         Row(Modifier.fillMaxWidth().padding(bottom = 9.dp)
                             .border(1.5.dp, p.line, RoundedCornerShape(16.dp))
                             .clip(RoundedCornerShape(16.dp)).background(p.card)

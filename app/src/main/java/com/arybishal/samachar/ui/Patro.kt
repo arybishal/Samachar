@@ -50,26 +50,39 @@ fun PatroScreen(state: AppState, onBack: (() -> Unit)? = null) {
         } else {
             AppBar(state, "पात्रो", "PATRO")
         }
-        LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 26.dp)) {
+        LazyColumn(state = state.listState("patro"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 26.dp)) {
             item {
-                // clock card
-                Column(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp))
-                        .background(if (p.dark) p.soft else SamacharColors.Blue)
-                        .padding(vertical = 18.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                // Prototype A (user-selected 2026-12-22): blue date card +
+                // small Nepali analog clock right, tithi pill
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
+                        .background(if (p.dark) Color(0xFF111111) else SamacharColors.Blue)
+                        .padding(18.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("समाचार पात्रो", fontFamily = SerifDevanagari,
-                        fontWeight = FontWeight.ExtraBold, fontSize = 21.sp, color = Color.White)
-                    Spacer(Modifier.height(12.dp))
-                    NepaliClock(todayBsDate)
-                    Spacer(Modifier.height(10.dp))
-                    Text("${npNum(todayBsDate.year)} • ${adDateLine(today)}", fontFamily = Mukta,
-                        fontSize = 13.5.sp, color = Color.White.copy(alpha = 0.85f))
-                    PatroData.tithiFor(today)?.let { t ->
-                        Text(t, fontFamily = Mukta, fontWeight = FontWeight.Bold,
-                            fontSize = 13.5.sp, color = Color.White)
+                    Column(Modifier.weight(1f)) {
+                        Text(weekdayNp(today), fontFamily = Mukta, fontWeight = FontWeight.Bold,
+                            fontSize = 13.5.sp, color = Color.White.copy(alpha = 0.82f))
+                        Text("${npNum(todayBsDate.day)} ${todayBsDate.monthName}",
+                            fontFamily = SerifDevanagari, fontWeight = FontWeight.ExtraBold,
+                            fontSize = 40.sp, lineHeight = 44.sp, color = Color.White)
+                        Text("${npNum(todayBsDate.year)} वि.सं. • ${npDigits(adDateLine(today))}",
+                            fontFamily = Mukta, fontSize = 13.5.sp,
+                            color = Color.White.copy(alpha = 0.88f))
+                        PatroData.tithiFor(today)?.let { t ->
+                            Spacer(Modifier.height(9.dp))
+                            Box(Modifier.clip(RoundedCornerShape(999.dp))
+                                .background(SamacharColors.Red)
+                                .padding(horizontal = 11.dp, vertical = 4.dp)) {
+                                Text(t, fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 12.5.sp, color = Color.White)
+                            }
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        LiveClockText()
                     }
+                    Spacer(Modifier.width(12.dp))
+                    SmallNepaliClock()
                 }
                 Spacer(Modifier.height(16.dp))
 
@@ -80,41 +93,40 @@ fun PatroScreen(state: AppState, onBack: (() -> Unit)? = null) {
                 ) {
                     // red month header
                     Row(
-                        Modifier.fillMaxWidth().background(SamacharColors.Red)
+                        Modifier.fillMaxWidth().background(p.card)
                             .padding(horizontal = 10.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Box(Modifier.size(38.dp).clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.18f)).clickable {
+                            .background(p.soft).clickable {
                                 if (month == 1) { month = 12; year-- } else month--
                             }, contentAlignment = Alignment.Center) {
                             Text("‹", fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
-                                fontSize = 22.sp, color = Color.White)
+                                fontSize = 22.sp, color = p.blue)
                         }
                         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("${BS_MONTHS[month - 1]} ${npNum(year)}", fontFamily = SerifDevanagari,
-                                fontWeight = FontWeight.ExtraBold, fontSize = 23.sp, color = Color.White)
+                                fontWeight = FontWeight.ExtraBold, fontSize = 23.sp, color = p.blue)
                             val firstAd = bsToAd(BsDate(year, month, 1))
                             val lastAd = bsToAd(BsDate(year, month, bsMonthLength(year, month)))
                             Text("${npDigits(adDateLine(firstAd))} – ${npDigits(adDateLine(lastAd))}",
-                                fontFamily = Mukta, fontSize = 12.5.sp,
-                                color = Color.White.copy(alpha = 0.88f))
+                                fontFamily = Mukta, fontSize = 12.5.sp, color = p.muted)
                         }
                         Box(Modifier.size(38.dp).clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.18f)).clickable {
+                            .background(p.soft).clickable {
                                 if (month == 12) { month = 1; year++ } else month++
                             }, contentAlignment = Alignment.Center) {
                             Text("›", fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
-                                fontSize = 22.sp, color = Color.White)
+                                fontSize = 22.sp, color = p.blue)
                         }
                     }
                     // weekday header
-                    Row(Modifier.fillMaxWidth().background(SamacharColors.Blue)
+                    Row(Modifier.fillMaxWidth().background(p.soft)
                         .padding(vertical = 7.dp)) {
                         listOf("आइत", "सोम", "मंगल", "बुध", "बिहि", "शुक्र", "शनि").forEachIndexed { i, d ->
                             Text(d, fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
                                 fontSize = 13.sp, textAlign = TextAlign.Center,
-                                color = if (i == 6) Color(0xFFFFB3C0) else Color.White,
+                                color = if (i == 6) SamacharColors.Red else p.muted,
                                 modifier = Modifier.weight(1f))
                         }
                     }
@@ -137,35 +149,32 @@ fun PatroScreen(state: AppState, onBack: (() -> Unit)? = null) {
                                             Modifier.fillMaxWidth().heightIn(min = 58.dp)
                                                 .padding(2.dp)
                                                 .clip(RoundedCornerShape(10.dp))
-                                                .background(when {
-                                                    isToday -> SamacharColors.Red
-                                                    holiday != null -> SamacharColors.BadgeSoft
-                                                    else -> Color.Transparent
-                                                })
+                                                .background(if (holiday != null && !isToday)
+                                                    SamacharColors.BadgeSoft else Color.Transparent)
                                                 .padding(vertical = 4.dp, horizontal = 2.dp),
                                             horizontalAlignment = Alignment.CenterHorizontally,
                                         ) {
-                                            if (isToday) {
-                                                Text("आज", fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
-                                                    fontSize = 10.sp, color = Color.White)
+                                            Box(Modifier.size(34.dp).clip(CircleShape)
+                                                .background(if (isToday) SamacharColors.Red
+                                                    else Color.Transparent),
+                                                contentAlignment = Alignment.Center) {
+                                                Text(npNum(day), fontFamily = Mukta,
+                                                    fontWeight = FontWeight.ExtraBold, fontSize = 18.sp,
+                                                    color = when {
+                                                        isToday -> Color.White
+                                                        isSat || holiday != null -> SamacharColors.Red
+                                                        else -> p.ink
+                                                    })
                                             }
-                                            Text(npNum(day), fontFamily = Mukta,
-                                                fontWeight = FontWeight.ExtraBold, fontSize = 19.sp,
-                                                color = when {
-                                                    isToday -> Color.White
-                                                    isSat || holiday != null -> SamacharColors.Red
-                                                    else -> p.blue
-                                                })
                                             val tithi = PatroData.tithiFor(ad)
                                             if (tithi != null) {
                                                 Text(tithi.substringAfterLast(" ").take(8), fontFamily = Mukta,
                                                     fontSize = 9.5.sp, maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis,
-                                                    color = if (isToday) Color.White else p.muted)
+                                                    color = p.muted)
                                             }
                                             Text(npNum(ad.dayOfMonth), fontFamily = Mukta, fontSize = 10.sp,
-                                                color = if (isToday) Color.White.copy(alpha = 0.9f)
-                                                    else SamacharColors.Red.copy(alpha = 0.75f))
+color = SamacharColors.Red.copy(alpha = 0.75f))
                                         }
                                     }
                                 }
@@ -175,7 +184,7 @@ fun PatroScreen(state: AppState, onBack: (() -> Unit)? = null) {
                     }
                 }
                 Spacer(Modifier.height(18.dp))
-                SectionHead("${BS_MONTHS[month - 1]} महिनाका चाडपर्व / बिदा")
+                SectionHead("आउँदै गरेको बिदा — ${BS_MONTHS[month - 1]}")
                 Spacer(Modifier.height(10.dp))
                 val monthEvents = PatroData.eventsInMonth(year, month)
                 if (monthEvents.isEmpty()) {
@@ -209,97 +218,59 @@ fun PatroScreen(state: AppState, onBack: (() -> Unit)? = null) {
 }
 
 @Composable
-private fun NepaliClock(todayBsDate: BsDate) {
+private fun LiveClockText() {
     var now by remember { mutableStateOf(LocalTime.now(ZoneId.of("Asia/Kathmandu"))) }
     LaunchedEffect(Unit) {
         while (true) { now = LocalTime.now(ZoneId.of("Asia/Kathmandu")); delay(1000) }
     }
-    val swing = rememberInfiniteTransition(label = "pendulum")
-    val swingAngle by swing.animateFloat(-14f, 14f,
-        infiniteRepeatable(tween(1000, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "swing")
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(232.dp), contentAlignment = Alignment.Center) {
-            Canvas(Modifier.fillMaxSize()) {
-                val c = Offset(size.width / 2, size.height / 2)
-                val r = size.minDimension / 2
-                // rim + face (own Samachar artwork: blue rim, white face, red accents)
-                drawCircle(SamacharColors.Blue2, r, c)
-                drawCircle(Color(0xFFD9A441), r * 0.94f, c)
-                drawCircle(Color.White, r * 0.88f, c)
-                // minute ticks
-                for (i in 0 until 60) {
-                    val a = Math.toRadians(i * 6.0 - 90)
-                    val long = i % 5 == 0
-                    val r1 = r * if (long) 0.78f else 0.82f
-                    val r2 = r * 0.86f
-                    drawLine(
-                        if (long) SamacharColors.Ink else SamacharColors.Muted,
-                        Offset(c.x + r1 * cos(a).toFloat(), c.y + r1 * sin(a).toFloat()),
-                        Offset(c.x + r2 * cos(a).toFloat(), c.y + r2 * sin(a).toFloat()),
-                        strokeWidth = if (long) 3.2f else 1.6f, cap = StrokeCap.Round,
-                    )
-                }
-                // hands
-                val hourA = Math.toRadians(((now.hour % 12) + now.minute / 60.0) * 30 - 90)
-                val minA = Math.toRadians((now.minute + now.second / 60.0) * 6 - 90)
-                val secA = Math.toRadians(now.second * 6.0 - 90)
-                drawLine(SamacharColors.Ink, c,
-                    Offset(c.x + r * 0.48f * cos(hourA).toFloat(), c.y + r * 0.48f * sin(hourA).toFloat()),
-                    strokeWidth = 9f, cap = StrokeCap.Round)
-                drawLine(SamacharColors.Blue, c,
-                    Offset(c.x + r * 0.68f * cos(minA).toFloat(), c.y + r * 0.68f * sin(minA).toFloat()),
-                    strokeWidth = 6f, cap = StrokeCap.Round)
-                drawLine(SamacharColors.Red, c,
-                    Offset(c.x + r * 0.76f * cos(secA).toFloat(), c.y + r * 0.76f * sin(secA).toFloat()),
-                    strokeWidth = 2.6f, cap = StrokeCap.Round)
-                drawCircle(SamacharColors.Red, 7f, c)
-                drawCircle(Color.White, 3f, c)
-            }
-            // Nepali numerals १२..११
-            val numerals = listOf("१२", "१", "२", "३", "४", "५", "६", "७", "८", "९", "१०", "११")
-            numerals.forEachIndexed { i, n ->
+    Text(npDigits(String.format(java.util.Locale.US, "%d:%02d:%02d", now.hour, now.minute, now.second)) +
+        " नेपाल समय",
+        fontFamily = Mukta, fontWeight = FontWeight.Bold, fontSize = 13.sp,
+        color = Color.White.copy(alpha = 0.9f))
+}
+
+/** Small Nepali-numeral analog clock (Prototype A, right side of date card). */
+@Composable
+private fun SmallNepaliClock() {
+    var now by remember { mutableStateOf(LocalTime.now(ZoneId.of("Asia/Kathmandu"))) }
+    LaunchedEffect(Unit) {
+        while (true) { now = LocalTime.now(ZoneId.of("Asia/Kathmandu")); delay(1000) }
+    }
+    Box(Modifier.size(104.dp).clip(CircleShape).background(Color.White),
+        contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val c = Offset(size.width / 2, size.height / 2)
+            val r = size.minDimension / 2
+            drawCircle(Color(0xFFEEF3FA), r * 0.96f, c)
+            drawCircle(Color.White, r * 0.88f, c)
+            for (i in 0 until 12) {
                 val a = Math.toRadians(i * 30.0 - 90)
-                val radius = 84.dp
-                Box(
-                    Modifier.offset(
-                        x = (radius.value * cos(a)).dp,
-                        y = (radius.value * sin(a)).dp,
-                    ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(n, fontFamily = SerifDevanagari, fontWeight = FontWeight.ExtraBold,
-                        fontSize = 19.sp, color = SamacharColors.Ink)
-                }
+                drawLine(SamacharColors.Muted,
+                    Offset(c.x + r * 0.78f * cos(a).toFloat(), c.y + r * 0.78f * sin(a).toFloat()),
+                    Offset(c.x + r * 0.85f * cos(a).toFloat(), c.y + r * 0.85f * sin(a).toFloat()),
+                    strokeWidth = 2.4f, cap = StrokeCap.Round)
             }
-            // date pill inside clock
-            Column(
-                Modifier.align(Alignment.Center).offset(y = 42.dp)
-                    .clip(RoundedCornerShape(10.dp)).background(Color.White)
-                    .border(1.5.dp, SamacharColors.Red, RoundedCornerShape(10.dp))
-                    .padding(horizontal = 12.dp, vertical = 3.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text("${todayBsDate.monthName} ${npNum(todayBsDate.day)}", fontFamily = Mukta,
-                    fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, color = SamacharColors.Red)
-                Text(weekdayNp(), fontFamily = Mukta, fontWeight = FontWeight.Bold,
-                    fontSize = 11.5.sp, color = SamacharColors.Ink)
+            val hourA = Math.toRadians(((now.hour % 12) + now.minute / 60.0) * 30 - 90)
+            val minA = Math.toRadians((now.minute + now.second / 60.0) * 6 - 90)
+            val secA = Math.toRadians(now.second * 6.0 - 90)
+            drawLine(SamacharColors.Blue, c,
+                Offset(c.x + r * 0.46f * cos(hourA).toFloat(), c.y + r * 0.46f * sin(hourA).toFloat()),
+                strokeWidth = 6f, cap = StrokeCap.Round)
+            drawLine(SamacharColors.Blue2, c,
+                Offset(c.x + r * 0.66f * cos(minA).toFloat(), c.y + r * 0.66f * sin(minA).toFloat()),
+                strokeWidth = 4f, cap = StrokeCap.Round)
+            drawLine(SamacharColors.Red, c,
+                Offset(c.x + r * 0.74f * cos(secA).toFloat(), c.y + r * 0.74f * sin(secA).toFloat()),
+                strokeWidth = 2f, cap = StrokeCap.Round)
+            drawCircle(SamacharColors.Red, 4.5f, c)
+        }
+        listOf("१२" to 0, "३" to 3, "६" to 6, "९" to 9).forEach { (n, i) ->
+            val a = Math.toRadians(i * 30.0 - 90)
+            Box(Modifier.offset(x = (36 * cos(a)).dp, y = (36 * sin(a)).dp),
+                contentAlignment = Alignment.Center) {
+                Text(n, fontFamily = SerifDevanagari, fontWeight = FontWeight.ExtraBold,
+                    fontSize = 14.sp, color = SamacharColors.Blue)
             }
         }
-        // pendulum
-        Canvas(Modifier.size(width = 90.dp, height = 54.dp)) {
-            val top = Offset(size.width / 2, 0f)
-            val a = Math.toRadians(90.0 + swingAngle)
-            val len = size.height * 0.82f
-            val bob = Offset(top.x + len * cos(a).toFloat(), top.y + len * sin(a).toFloat())
-            drawLine(Color(0xFFD9A441), top, bob, strokeWidth = 3f, cap = StrokeCap.Round)
-            drawCircle(Color(0xFFD9A441), 11f, bob)
-        }
-        Text(
-            npDigits(String.format(java.util.Locale.US, "%d:%02d:%02d", now.hour, now.minute, now.second)) +
-                " (नेपाल समय)",
-            fontFamily = Mukta, fontWeight = FontWeight.Bold, fontSize = 13.sp,
-            color = Color.White.copy(alpha = 0.9f),
-        )
     }
 }

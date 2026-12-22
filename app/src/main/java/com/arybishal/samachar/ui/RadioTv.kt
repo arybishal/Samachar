@@ -157,7 +157,7 @@ fun RadioScreen(state: AppState, onBack: () -> Unit) {
                     Text(if (showFavsOnly) "Station मा ♥ थिचेर मनपर्ने बनाउनुहोस्।"
                         else "अर्को नामले खोज्नुहोस्।", fontFamily = Mukta, color = p.muted)
                 }
-                else -> LazyColumn(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
+                else -> LazyColumn(state = state.listState("radio"), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
                     item {
                         Text("${npNum(filtered.size)} station • stream station कै server बाट",
                             fontFamily = Mukta, fontSize = 12.5.sp, color = p.muted)
@@ -241,7 +241,7 @@ fun TvScreen(state: AppState, onBack: () -> Unit) {
     val context = LocalContext.current
     Column(Modifier.fillMaxSize()) {
         SubBar("TV Live", "NEPALI TV", onBack)
-        LazyColumn(contentPadding = PaddingValues(16.dp)) {
+        LazyColumn(state = state.listState("tv"), contentPadding = PaddingValues(16.dp)) {
             item {
                 Text("Channel हरूको आधिकारिक live page / YouTube बाट हेर्नुहोस्।",
                     fontFamily = Mukta, fontSize = 13.5.sp, color = p.muted)

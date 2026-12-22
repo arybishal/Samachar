@@ -18,7 +18,7 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-enum class IconKind { HOME, SUN, GLOBE, BOOKMARK, SETTINGS, SEARCH, BELL, BACK, MOON, SHARE, LISTEN, REFRESH, SHIELD, CLOCK, CHEVRON, CHECK, STAR, X, EXTERNAL, RADIO, TV, CALENDAR, GRID, PLAY, PAUSE, HEART, PHONE, CHART, CONVERT, LAYERS, PLUS, TRASH }
+enum class IconKind { HOME, SUN, GLOBE, BOOKMARK, SETTINGS, SEARCH, BELL, BACK, MOON, SHARE, LISTEN, REFRESH, SHIELD, CLOCK, CHEVRON, CHECK, STAR, X, EXTERNAL, RADIO, TV, CALENDAR, GRID, PLAY, PAUSE, HEART, PHONE, CHART, CONVERT, LAYERS, PLUS, TRASH, TROPHY, WALLET, PLANE, DOC, ALERT }
 
 /** Prototype-style stroke line icons (24 viewBox, ~2.1 stroke, round caps). */
 @Composable
@@ -183,6 +183,39 @@ fun SIcon(kind: IconKind, color: Color, size: Dp = 23.dp, filled: Boolean = fals
                 path { moveTo(12f * s, 4f * s); lineTo(20.5f * s, 8.5f * s); lineTo(12f * s, 13f * s); lineTo(3.5f * s, 8.5f * s); close() }
                 path { moveTo(4.5f * s, 13f * s); lineTo(12f * s, 17f * s); lineTo(19.5f * s, 13f * s) }
                 path { moveTo(4.5f * s, 17f * s); lineTo(12f * s, 21f * s); lineTo(19.5f * s, 17f * s) }
+            }
+            IconKind.TROPHY -> {
+                path { moveTo(7f * s, 4f * s); lineTo(17f * s, 4f * s); lineTo(17f * s, 9f * s)
+                    cubicTo(17f * s, 13f * s, 14.8f * s, 15f * s, 12f * s, 15f * s)
+                    cubicTo(9.2f * s, 15f * s, 7f * s, 13f * s, 7f * s, 9f * s); close() }
+                path { moveTo(7f * s, 6f * s); cubicTo(4.5f * s, 6f * s, 4f * s, 10f * s, 7.2f * s, 11f * s) }
+                path { moveTo(17f * s, 6f * s); cubicTo(19.5f * s, 6f * s, 20f * s, 10f * s, 16.8f * s, 11f * s) }
+                line(12f, 15f, 12f, 18f); line(8.5f, 20.5f, 15.5f, 20.5f); line(9.5f, 18f, 14.5f, 18f)
+            }
+            IconKind.WALLET -> {
+                path { moveTo(4f * s, 7f * s); lineTo(18f * s, 7f * s)
+                    cubicTo(19.7f * s, 7f * s, 20.5f * s, 8f * s, 20.5f * s, 9.5f * s)
+                    lineTo(20.5f * s, 17f * s); cubicTo(20.5f * s, 18.7f * s, 19.7f * s, 19.5f * s, 18f * s, 19.5f * s)
+                    lineTo(5f * s, 19.5f * s); cubicTo(3.8f * s, 19.5f * s, 3.5f * s, 18.7f * s, 3.5f * s, 17.5f * s)
+                    lineTo(3.5f * s, 6f * s); cubicTo(3.5f * s, 4.8f * s, 4.2f * s, 4.5f * s, 5.5f * s, 4.5f * s)
+                    lineTo(17f * s, 4.5f * s) }
+                circle(16.5f, 13.5f, 1.4f, fill = true)
+            }
+            IconKind.PLANE -> path {
+                moveTo(3f * s, 12f * s); lineTo(21f * s, 4f * s); lineTo(15f * s, 20f * s)
+                lineTo(11.5f * s, 14.5f * s); close()
+                moveTo(11.5f * s, 14.5f * s); lineTo(21f * s, 4f * s)
+            }
+            IconKind.DOC -> path {
+                moveTo(7f * s, 3.5f * s); lineTo(14f * s, 3.5f * s); lineTo(18f * s, 7.5f * s)
+                lineTo(18f * s, 20.5f * s); lineTo(7f * s, 20.5f * s); close()
+                moveTo(14f * s, 3.5f * s); lineTo(14f * s, 8f * s); lineTo(18f * s, 8f * s)
+                moveTo(9.5f * s, 12.5f * s); lineTo(15.5f * s, 12.5f * s)
+                moveTo(9.5f * s, 16f * s); lineTo(15.5f * s, 16f * s)
+            }
+            IconKind.ALERT -> {
+                path { moveTo(12f * s, 4f * s); lineTo(21f * s, 19.5f * s); lineTo(3f * s, 19.5f * s); close() }
+                line(12f, 10f, 12f, 14.5f); circle(12f, 17f, 0.9f, fill = true)
             }
             IconKind.PLUS -> { line(12f, 5f, 12f, 19f); line(5f, 12f, 19f, 12f) }
             IconKind.TRASH -> {

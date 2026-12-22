@@ -38,39 +38,82 @@ import java.net.URL
 
 // ---------- image loading (memory cache, no extra dependency) ----------
 object ImageCache {
-    private val cache = LruCache<String, Bitmap>(24 * 1024 * 1024)
+    // Byte-sized cache (v1.2.0 perf fix: without sizeOf, LruCache counts
+    // entries, so the old "24MB" cache was effectively unbounded -> OOM/lag).
+    private val maxBytes = (Runtime.getRuntime().maxMemory() / 8).toInt()
+        .coerceIn(8 * 1024 * 1024, 48 * 1024 * 1024)
+    private val cache = object : LruCache<String, Bitmap>(maxBytes) {
+        override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount
+    }
     fun get(url: String): Bitmap? = cache.get(url)
-    fun put(url: String, bmp: Bitmap) { cache.put(url, bmp) }
+    fun put(url: String, bmp: Bitmap) { if (bmp.byteCount <= maxBytes) cache.put(url, bmp) }
+    @Volatile var diskDir: java.io.File? = null
+    fun diskFile(url: String): java.io.File? {
+        val dir = diskDir ?: return null
+        return java.io.File(dir, url.hashCode().toString(16) + ".img")
+    }
 }
 
-suspend fun loadBitmap(url: String): Bitmap? = withContext(Dispatchers.IO) {
-    ImageCache.get(url)?.let { return@withContext it }
+suspend fun loadBitmap(url: String, targetWidth: Int = 720): Bitmap? = withContext(Dispatchers.IO) {
+    val key = "$url@$targetWidth"
+    ImageCache.get(key)?.let { return@withContext it }
+    // disk cache (survives restart; capped, oldest pruned)
+    try {
+        ImageCache.diskFile(key)?.takeIf { it.exists() && it.length() > 0 }?.let { f ->
+            BitmapFactory.decodeFile(f.absolutePath)?.let { bmp ->
+                ImageCache.put(key, bmp); return@withContext bmp
+            }
+        }
+    } catch (_: Exception) { }
     var conn: HttpURLConnection? = null
     try {
+        if (!url.startsWith("https://") && !url.startsWith("http://")) return@withContext null
         conn = (URL(url).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 12000; readTimeout = 12000
-            setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) Samachar/1.0")
+            connectTimeout = 10000; readTimeout = 10000
+            setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) Samachar/1.2")
             instanceFollowRedirects = true
         }
         if (conn.responseCode !in 200..299) return@withContext null
+        if (conn.contentLength > 8 * 1024 * 1024) return@withContext null
         val bytes = conn.inputStream.use { it.readBytes() }
+        if (bytes.size > 8 * 1024 * 1024) return@withContext null
         val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
         var sample = 1
-        while (opts.outWidth / (sample * 2) >= 720) sample *= 2
+        while (opts.outWidth / (sample * 2) >= targetWidth) sample *= 2
         val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size,
-            BitmapFactory.Options().apply { inSampleSize = sample })
-        if (bmp != null) ImageCache.put(url, bmp)
+            BitmapFactory.Options().apply { inSampleSize = sample; inPreferredConfig = Bitmap.Config.RGB_565 })
+        if (bmp != null) {
+            ImageCache.put(key, bmp)
+            try {
+                ImageCache.diskFile(key)?.let { f ->
+                    f.parentFile?.mkdirs()
+                    f.outputStream().use { out -> bmp.compress(Bitmap.CompressFormat.JPEG, 82, out) }
+                    pruneDiskCache()
+                }
+            } catch (_: Exception) { }
+        }
         bmp
     } catch (_: Exception) { null } finally { conn?.disconnect() }
 }
 
+private fun pruneDiskCache() {
+    val dir = ImageCache.diskDir ?: return
+    val files = dir.listFiles()?.sortedBy { it.lastModified() } ?: return
+    var total = files.sumOf { it.length() }
+    val cap = 40L * 1024 * 1024
+    for (f in files) { if (total <= cap) break; total -= f.length(); f.delete() }
+}
+
 @Composable
-fun NewsImage(url: String?, modifier: Modifier = Modifier, sourceName: String = "") {
+fun NewsImage(url: String?, modifier: Modifier = Modifier, sourceName: String = "",
+              targetWidth: Int = 720) {
     val p = LocalPalette.current
-    var bmp by remember(url) { mutableStateOf(url?.let { ImageCache.get(it) }) }
-    LaunchedEffect(url) {
-        if (url != null && bmp == null) bmp = loadBitmap(url)
+    var bmp by remember(url, targetWidth) {
+        mutableStateOf(url?.let { ImageCache.get("$it@$targetWidth") })
+    }
+    LaunchedEffect(url, targetWidth) {
+        if (url != null && bmp == null) bmp = loadBitmap(url, targetWidth)
     }
     Box(modifier.background(p.soft), contentAlignment = Alignment.Center) {
         val b = bmp
@@ -166,7 +209,7 @@ fun NewsRow(item: NewsItem, onClick: () -> Unit) {
     val p = LocalPalette.current
     val fontScale = LocalFontScale.current
     Row(Modifier.fillMaxWidth().clickable { onClick() }.padding(vertical = 11.dp)) {
-        NewsImage(item.imageUrl, Modifier.size(width = 96.dp, height = 72.dp).clip(RoundedCornerShape(13.dp)), item.sourceName)
+        NewsImage(item.imageUrl, Modifier.size(width = 96.dp, height = 72.dp).clip(RoundedCornerShape(13.dp)), item.sourceName, targetWidth = 320)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(item.category, fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,

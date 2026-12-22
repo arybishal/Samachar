@@ -32,17 +32,76 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.util.Locale
 
-/** उपयोगी hub — replaces the old सुरक्षित tab; Saved lives inside as a section. */
+/** उपयोगी hub — EVERY tool category-wise (v1.2.0 item 8, user emphasis),
+ *  search across all. No uncategorized loose tools. Saved lives inside. */
+data class HubCategory(val title: String, val tiles: List<HubTile>)
+
+fun hubCategories(state: AppState): List<HubCategory> = listOf(
+    HubCategory("💸 पैसा र बचत", listOf(
+        HubTile(IconKind.WALLET, "रेमिट्यान्स", "fee काटेर कति पुग्छ") { state.navigate("remittance") },
+        HubTile(IconKind.CHART, "तलब / Overtime", "salary हिसाब") { state.navigate("salary") },
+        HubTile(IconKind.GRID, "खर्च Tracker", "दैनिक खर्च record") { state.navigate("expense") },
+        HubTile(IconKind.HEART, "बचत योजना", "लक्ष्य calculator + टिप") { state.navigate("savings") },
+        HubTile(IconKind.HOME, "भाडा बाँड्ने", "rent/bill split") { state.navigate("rentsplit") },
+        HubTile(IconKind.CHART, "शेयर बजार", "NEPSE, IPO") { state.navigate("share") },
+        HubTile(IconKind.STAR, "सुन / चाँदी / दर", "भाउ र विनिमय दर") { state.navigate("goldfx") },
+        HubTile(IconKind.CHART, "EMI Calculator", "ऋणको मासिक किस्ता") { state.navigate("emi") },
+        HubTile(IconKind.GLOBE, "परदेश", "विनिमय दर र समाचार") { state.navigate("pardesh") },
+    )),
+    HubCategory("🛂 Document / Visa / श्रम", listOf(
+        HubTile(IconKind.DOC, "Document Reminder", "passport/visa म्याद") { state.navigate("expiry") },
+        HubTile(IconKind.DOC, "श्रम स्वीकृति", "process, document, fee") { state.navigate("shram") },
+        HubTile(IconKind.SHIELD, "सरकारी योजना", "बीमा, SSF, IPO quota") { state.navigate("schemes") },
+        HubTile(IconKind.HEART, "स्वास्थ्य बीमा", "सरकारी बीमा जानकारी") { state.navigate("health-insurance") },
+        HubTile(IconKind.GRID, "भन्सार नियम", "नेपाल जाँदा लान मिल्ने") { state.navigate("customs") },
+        HubTile(IconKind.HOME, "सरकारी कार्यालय", "काम, contact, समय") { state.navigate("govoffices") },
+    )),
+    HubCategory("🚨 Emergency / स्वास्थ्य", listOf(
+        HubTile(IconKind.ALERT, "विदेश Emergency", "देश अनुसार नम्बर") { state.navigate("emergency-abroad") },
+        HubTile(IconKind.PHONE, "नेपाल Emergency", "अस्पताल, ambulance") { state.navigate("nepal-emergency") },
+        HubTile(IconKind.PHONE, "दूतावास नम्बर", "नेपाल + दूतावास") { state.navigate("emergency") },
+    )),
+    HubCategory("✈️ यात्रा / समय", listOf(
+        HubTile(IconKind.PLANE, "Flight Status", "TIA arrival/departure") { state.navigate("flight") },
+        HubTile(IconKind.CLOCK, "विश्व घडी", "नेपालसँग समय फरक") { state.navigate("worldclock") },
+        HubTile(IconKind.MOON, "नमाज समय", "आफ्नो सहरको") { state.navigate("prayer") },
+        HubTile(IconKind.SUN, "मौसम", "जिल्ला/सहर अनुसार") { state.navigate("weather") },
+    )),
+    HubCategory("🇳🇵 नेपाल / सरकारी", listOf(
+        HubTile(IconKind.HOME, "नेता / जनप्रतिनिधि", "PM, मन्त्री, सांसद") { state.navigate("leaders") },
+        HubTile(IconKind.DOC, "नेपालको संविधान", "भाग, धारा, आधिकारिक PDF") { state.navigate("constitution") },
+        HubTile(IconKind.SHIELD, "कानुन / ट्राफिक", "जरिवाना, licence, नागरिकता") { state.navigate("law") },
+        HubTile(IconKind.HOME, "सरकारी कार्यालय", "काम, contact, समय") { state.navigate("govoffices") },
+        HubTile(IconKind.SHIELD, "सरकारी योजना", "बीमा, SSF, IPO quota") { state.navigate("schemes") },
+        HubTile(IconKind.HEART, "स्वास्थ्य बीमा", "सरकारी बीमा जानकारी") { state.navigate("health-insurance") },
+        HubTile(IconKind.ALERT, "नेपाल Emergency", "अस्पताल, ambulance") { state.navigate("nepal-emergency") },
+        HubTile(IconKind.CALENDAR, "पात्रो", "मिति, तिथि, चाडपर्व") { state.navigate("patro") },
+        HubTile(IconKind.CONVERT, "मिति Converter", "BS ↔ AD") { state.navigate("converter") },
+        HubTile(IconKind.CLOCK, "उमेर Calculator", "जन्ममितिबाट उमेर") { state.navigate("age") },
+        HubTile(IconKind.GRID, "जग्गा नाप", "रोपनी / बिघा converter") { state.navigate("land") },
+        HubTile(IconKind.CONVERT, "नेपाली Typing", "Roman → नेपाली") { state.navigate("typing") },
+        HubTile(IconKind.CONVERT, "Preeti → Unicode", "पुरानो font बदल्नुहोस्") { state.navigate("preeti") },
+    )),
+    HubCategory("📻 मनोरञ्जन", listOf(
+        HubTile(IconKind.RADIO, "रेडियो", "नेपालभरिका FM live") { state.navigate("radio") },
+        HubTile(IconKind.TV, "TV Live", "नेपाली channel हेर्नुहोस्") { state.navigate("tv") },
+        HubTile(IconKind.TROPHY, "खेलकुद", "cricket/football") { state.tab = Tab.SPORTS },
+    )),
+)
+
 @Composable
 fun HubScreen(state: AppState) {
     val p = LocalPalette.current
+    var query by remember { mutableStateOf("") }
+    val categories = remember(state) { hubCategories(state) }
+    val q = query.trim()
     Column(Modifier.fillMaxSize()) {
         AppBar(state, "उपयोगी", "USEFUL")
-        LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 26.dp)) {
+        LazyColumn(state = state.listState("hub"),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 26.dp)) {
             item {
-                // saved strip
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(p.heroCard)
-                    .clickable { state.route = "saved" }.padding(16.dp),
+                    .clickable { state.navigate("saved") }.padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(46.dp).clip(RoundedCornerShape(13.dp))
                         .background(Color.White.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
@@ -58,35 +117,45 @@ fun HubScreen(state: AppState) {
                     }
                     SIcon(IconKind.CHEVRON, Color.White, 20.dp)
                 }
-                Spacer(Modifier.height(20.dp))
-                SectionHead("रेडियो, TV र बजार")
-                Spacer(Modifier.height(12.dp))
-                HubGrid(listOf(
-                    HubTile(IconKind.RADIO, "रेडियो", "नेपालभरिका FM live") { state.route = "radio" },
-                    HubTile(IconKind.TV, "TV Live", "नेपाली channel हेर्नुहोस्") { state.route = "tv" },
-                    HubTile(IconKind.CHART, "शेयर बजार", "NEPSE, IPO, FPO") { state.route = "share" },
-                    HubTile(IconKind.CALENDAR, "पात्रो", "घडी, तिथि, चाडपर्व") { state.route = "patro" },
-                ))
-                Spacer(Modifier.height(20.dp))
-                SectionHead("दैनिक उपयोगी")
-                Spacer(Modifier.height(12.dp))
-                HubGrid(listOf(
-                    HubTile(IconKind.CONVERT, "मिति Converter", "BS ↔ AD") { state.route = "converter" },
-                    HubTile(IconKind.CLOCK, "उमेर Calculator", "जन्ममितिबाट उमेर") { state.route = "age" },
-                    HubTile(IconKind.GRID, "जग्गा नाप", "रोपनी / बिघा converter") { state.route = "land" },
-                    HubTile(IconKind.CHART, "EMI Calculator", "ऋणको मासिक किस्ता") { state.route = "emi" },
-                    HubTile(IconKind.CONVERT, "Preeti → Unicode", "पुरानो font बदल्नुहोस्") { state.route = "preeti" },
-                    HubTile(IconKind.PHONE, "Emergency नम्बर", "नेपाल + दूतावास") { state.route = "emergency" },
-                    HubTile(IconKind.SUN, "मौसम", "जिल्ला अनुसार") { state.route = "weather" },
-                    HubTile(IconKind.STAR, "सुन / चाँदी / दर", "भाउ र विनिमय दर") { state.route = "goldfx" },
-                ))
-                Spacer(Modifier.height(20.dp))
-                SectionHead("परदेश")
-                Spacer(Modifier.height(12.dp))
-                HubGrid(listOf(
-                    HubTile(IconKind.GLOBE, "परदेश", "विनिमय दर र समाचार") { state.route = "pardesh" },
-                    HubTile(IconKind.LAYERS, "कार्ड समाचार", "swipe गरेर पढ्नुहोस्") { state.tab = Tab.CARDS },
-                ))
+                Spacer(Modifier.height(14.dp))
+                // search across all tools
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp)).background(p.soft)
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    SIcon(IconKind.SEARCH, p.muted, 19.dp)
+                    Spacer(Modifier.width(9.dp))
+                    Box(Modifier.weight(1f)) {
+                        if (query.isEmpty()) Text("Tool खोज्नुहोस्… (जस्तै: भन्सार, बचत, flight)",
+                            fontFamily = Mukta, fontSize = 15.sp, color = p.muted)
+                        BasicTextField(value = query, onValueChange = { query = it },
+                            singleLine = true,
+                            textStyle = TextStyle(fontFamily = Mukta, fontSize = 15.sp, color = p.ink),
+                            modifier = Modifier.fillMaxWidth())
+                    }
+                    if (query.isNotEmpty())
+                        Box(Modifier.clickable { query = "" }) { SIcon(IconKind.X, p.muted, 18.dp) }
+                }
+            }
+            val visible = categories.map { cat ->
+                cat.copy(tiles = if (q.isBlank()) cat.tiles else cat.tiles.filter {
+                    it.title.contains(q, true) || it.sub.contains(q, true) ||
+                        cat.title.contains(q, true)
+                })
+            }.filter { it.tiles.isNotEmpty() }
+            if (visible.isEmpty()) {
+                item {
+                    Spacer(Modifier.height(30.dp))
+                    Text("“$q” सँग मिल्ने tool भेटिएन।", fontFamily = Mukta,
+                        fontWeight = FontWeight.Bold, color = p.ink)
+                }
+            }
+            visible.forEach { cat ->
+                item {
+                    Spacer(Modifier.height(20.dp))
+                    SectionHead(cat.title)
+                    Spacer(Modifier.height(12.dp))
+                    HubGrid(cat.tiles)
+                }
             }
         }
     }
@@ -193,7 +262,7 @@ fun ConverterScreen(state: AppState, onBack: () -> Unit) {
     }
     Column(Modifier.fillMaxSize()) {
         SubBar("मिति Converter", "DATE CONVERTER", onBack)
-        LazyColumn(contentPadding = PaddingValues(16.dp)) {
+        LazyColumn(state = state.listState("converter"), contentPadding = PaddingValues(16.dp)) {
             item {
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp)).background(p.soft)
                     .padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -251,7 +320,7 @@ fun AgeScreen(state: AppState, onBack: () -> Unit) {
     val age = dob?.let { Tools.age(it) }
     Column(Modifier.fillMaxSize()) {
         SubBar("उमेर Calculator", "AGE CALCULATOR", onBack)
-        LazyColumn(contentPadding = PaddingValues(16.dp)) {
+        LazyColumn(state = state.listState("age"), contentPadding = PaddingValues(16.dp)) {
             item {
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp)).background(p.soft)
                     .padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -306,7 +375,7 @@ fun LandScreen(state: AppState, onBack: () -> Unit) {
     val r = Tools.landFromSqFt(sqFt)
     Column(Modifier.fillMaxSize()) {
         SubBar("जग्गा नाप Converter", "LAND CONVERTER", onBack)
-        LazyColumn(contentPadding = PaddingValues(16.dp)) {
+        LazyColumn(state = state.listState("land"), contentPadding = PaddingValues(16.dp)) {
             item {
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp)).background(p.soft)
                     .padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -364,7 +433,7 @@ fun EmiScreen(state: AppState, onBack: () -> Unit) {
     }
     Column(Modifier.fillMaxSize()) {
         SubBar("EMI Calculator", "LOAN EMI", onBack)
-        LazyColumn(contentPadding = PaddingValues(16.dp)) {
+        LazyColumn(state = state.listState("emi"), contentPadding = PaddingValues(16.dp)) {
             item {
                 ToolInput("ऋण रकम (रु)", principal,
                     { principal = it.filter { c -> c.isDigit() || c == '.' } }, KeyboardType.Decimal)
@@ -402,7 +471,7 @@ fun PreetiScreen(state: AppState, onBack: () -> Unit) {
     val output = remember(input) { Preeti.toUnicode(input) }
     Column(Modifier.fillMaxSize()) {
         SubBar("Preeti → Unicode", "PREETI CONVERTER", onBack)
-        LazyColumn(contentPadding = PaddingValues(16.dp)) {
+        LazyColumn(state = state.listState("preeti"), contentPadding = PaddingValues(16.dp)) {
             item {
                 Text("Preeti font मा लेखिएको text यहाँ paste गर्नुहोस्, Unicode मा बदलिन्छ।",
                     fontFamily = Mukta, fontSize = 14.sp, color = p.muted)
@@ -454,7 +523,7 @@ fun EmergencyScreen(state: AppState, onBack: () -> Unit) {
     val context = LocalContext.current
     Column(Modifier.fillMaxSize()) {
         SubBar("Emergency नम्बर", "EMERGENCY", onBack)
-        LazyColumn(contentPadding = PaddingValues(16.dp)) {
+        LazyColumn(state = state.listState("emergency"), contentPadding = PaddingValues(16.dp)) {
             EmergencyData.GROUPS.forEach { (title, entries) ->
                 item {
                     SectionHead(title)
@@ -523,7 +592,7 @@ fun WeatherScreen(state: AppState, onBack: () -> Unit) {
     }
     Column(Modifier.fillMaxSize()) {
         SubBar("मौसम", "WEATHER", onBack)
-        LazyColumn(contentPadding = PaddingValues(16.dp)) {
+        LazyColumn(state = state.listState("weather"), contentPadding = PaddingValues(16.dp)) {
             item {
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(p.heroCard)
                     .padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -563,7 +632,7 @@ fun GoldFxScreen(state: AppState, onBack: () -> Unit) {
     val p = LocalPalette.current
     Column(Modifier.fillMaxSize()) {
         SubBar("सुन / चाँदी / दर", "GOLD & FX", onBack)
-        LazyColumn(contentPadding = PaddingValues(16.dp)) {
+        LazyColumn(state = state.listState("goldfx"), contentPadding = PaddingValues(16.dp)) {
             item {
                 ResultCard("आजको भाउ (प्रति तोला)", listOf(
                     "सुन (Hallmark)" to (state.gold?.let { "रु ${npGrouped(it.perTola)}" } ?: "लोड हुँदैछ…"),

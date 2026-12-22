@@ -44,7 +44,7 @@ import kotlinx.coroutines.launch
 import java.util.Locale
 
 enum class Tab(val labelNp: String, val icon: IconKind) {
-    HOME("गृह", IconKind.HOME), CARDS("कार्ड", IconKind.LAYERS), RASHIFAL("राशिफल", IconKind.SUN),
+    HOME("गृह", IconKind.HOME), SPORTS("खेलकुद", IconKind.TROPHY), RASHIFAL("राशिफल", IconKind.SUN),
     PATRO("पात्रो", IconKind.CALENDAR), HUB("उपयोगी", IconKind.GRID), SETTINGS("सेटिङ", IconKind.SETTINGS)
 }
 
@@ -69,7 +69,53 @@ class AppState(val prefs: Prefs) {
     var toast by mutableStateOf<String?>(null)
     var updateInfo by mutableStateOf<UpdateInfo?>(null)
     var lockPreview by mutableStateOf(false)
-    var route by mutableStateOf<String?>(null)   // उपयोगी hub sub-screens
+    var showOnboarding by mutableStateOf(!prefs.onboardingSeen)
+    // Navigation stack (v1.2.0): back pops exactly one step, never exits
+    // the app except from the home root. routeStack holds sub-screen routes.
+    var routeStack by mutableStateOf<List<String>>(emptyList())
+    val route: String? get() = routeStack.lastOrNull()
+    fun navigate(r: String) { if (routeStack.lastOrNull() != r) routeStack = routeStack + r }
+    fun goBack(): Boolean {
+        if (routeStack.isEmpty()) return false
+        routeStack = routeStack.dropLast(1); return true
+    }
+    fun clearRoutes() { routeStack = emptyList() }
+    // article history so back from a related article returns one step
+    var articleHistory by mutableStateOf<List<NewsItem>>(emptyList())
+    fun openArticle(item: NewsItem) {
+        article?.let { if (it.id != item.id) articleHistory = articleHistory + it }
+        article = item
+    }
+    fun closeArticle(): Boolean {
+        if (article == null) return false
+        article = articleHistory.lastOrNull()
+        articleHistory = articleHistory.dropLast(1)
+        return true
+    }
+    // preserved scroll positions per screen (survive uncomposition)
+    val listStates = mutableMapOf<String, androidx.compose.foundation.lazy.LazyListState>()
+    fun listState(key: String) = listStates.getOrPut(key) { androidx.compose.foundation.lazy.LazyListState() }
+    var lastUpdatedAt by mutableStateOf(0L)
+    /** Notification tap target (item 24): opens the relevant page. */
+    fun applyOpenTarget(target: String?) {
+        if (target.isNullOrBlank()) return
+        article = null; articleHistory = emptyList(); searchOpen = false
+        when {
+            target == "home" -> { tab = Tab.HOME; clearRoutes() }
+            target == "rashifal" -> { tab = Tab.RASHIFAL; clearRoutes() }
+            target == "sports" -> { tab = Tab.SPORTS; clearRoutes() }
+            target.startsWith("route:") -> {
+                tab = Tab.HUB; routeStack = listOf(target.removePrefix("route:"))
+            }
+            target.startsWith("article:") -> {
+                val id = target.removePrefix("article:")
+                tab = Tab.HOME; clearRoutes()
+                val item = news.firstOrNull { it.id == id }
+                    ?: prefs.cachedNews().firstOrNull { it.id == id }
+                if (item != null) article = item
+            }
+        }
+    }
     var nepse by mutableStateOf<ShareData.Market?>(null)
     var nepseLoading by mutableStateOf(true)
 }
@@ -79,6 +125,21 @@ class AppState(val prefs: Prefs) {
 fun AppRoot(state: AppState, onRefresh: () -> Unit, onCheckUpdate: (Boolean) -> Unit) {
     val p = LocalPalette.current
     val scope = rememberCoroutineScope()
+    // System back: exactly one step back (item 2). Only home root exits.
+    val canGoBack = state.showOnboarding || state.lockPreview || state.searchOpen || state.article != null ||
+        state.routeStack.isNotEmpty() || state.tab != Tab.HOME
+    androidx.activity.compose.BackHandler(enabled = canGoBack) {
+        when {
+            state.showOnboarding -> {
+                state.prefs.onboardingSeen = true; state.showOnboarding = false
+            }
+            state.lockPreview -> state.lockPreview = false
+            state.searchOpen -> { state.searchOpen = false; state.searchQuery = "" }
+            state.article != null -> state.closeArticle()
+            state.routeStack.isNotEmpty() -> state.goBack()
+            state.tab != Tab.HOME -> state.tab = Tab.HOME
+        }
+    }
     LaunchedEffect(state.toast) {
         if (state.toast != null) { kotlinx.coroutines.delay(2400); state.toast = null }
     }
@@ -87,7 +148,7 @@ fun AppRoot(state: AppState, onRefresh: () -> Unit, onCheckUpdate: (Boolean) -> 
             Box(Modifier.weight(1f)) {
                 val route = state.route
                 if (route != null) {
-                    val back: () -> Unit = { state.route = null }
+                    val back: () -> Unit = { state.goBack() }
                     when (route) {
                         "saved" -> SavedScreen(state, back)
                         "radio" -> RadioScreen(state, back)
@@ -103,11 +164,31 @@ fun AppRoot(state: AppState, onRefresh: () -> Unit, onCheckUpdate: (Boolean) -> 
                         "weather" -> WeatherScreen(state, back)
                         "goldfx" -> GoldFxScreen(state, back)
                         "pardesh" -> PardeshScreen(state, back)
+                        "remittance" -> RemittanceScreen(state, back)
+                        "salary" -> SalaryScreen(state, back)
+                        "expense" -> ExpenseScreen(state, back)
+                        "savings" -> SavingsScreen(state, back)
+                        "rentsplit" -> RentSplitScreen(state, back)
+                        "expiry" -> ExpiryScreen(state, back)
+                        "worldclock" -> WorldClockScreen(state, back)
+                        "prayer" -> PrayerScreen(state, back)
+                        "flight" -> FlightScreen(state, back)
+                        "typing" -> TypingScreen(state, back)
+                        "emergency-abroad" -> EmergencyAbroadScreen(state, back)
+                        "nepal-emergency" -> NepalEmergencyScreen(state, back)
+                        "govoffices" -> GovOfficesScreen(state, back)
+                        "schemes" -> SchemesScreen(state, back)
+                        "health-insurance" -> HealthInsuranceScreen(state, back)
+                        "shram" -> ShramScreen(state, back)
+                        "customs" -> CustomsScreen(state, back)
+                        "leaders" -> LeadersScreen(state, back)
+                        "constitution" -> ConstitutionScreen(state, back)
+                        "law" -> LawScreen(state, back)
                         else -> HubScreen(state)
                     }
                 } else when (state.tab) {
                     Tab.HOME -> HomeScreen(state, onRefresh)
-                    Tab.CARDS -> CardsScreen(state)
+                    Tab.SPORTS -> SportsScreen(state)
                     Tab.RASHIFAL -> RashifalScreen(state)
                     Tab.PATRO -> PatroScreen(state)
                     Tab.HUB -> HubScreen(state)
@@ -118,10 +199,14 @@ fun AppRoot(state: AppState, onRefresh: () -> Unit, onCheckUpdate: (Boolean) -> 
         }
         // article reader overlay
         state.article?.let { item ->
-            ArticleScreen(state, item, onClose = { state.article = null })
+            ArticleScreen(state, item, onClose = { state.closeArticle() })
         }
         if (state.searchOpen) SearchScreen(state)
         if (state.lockPreview) LockPreview(state) { state.lockPreview = false }
+        if (state.showOnboarding) OnboardingScreen {
+            state.prefs.onboardingSeen = true
+            state.showOnboarding = false
+        }
         // toast pill (prototype: Nepali dark pill)
         AnimatedVisibility(state.toast != null, enter = fadeIn(), exit = fadeOut(),
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 86.dp)) {
@@ -184,7 +269,7 @@ fun BottomNav(state: AppState) {
             Tab.entries.forEach { tab ->
                 val active = state.tab == tab
                 Column(
-                    Modifier.weight(1f).clickable { state.tab = tab; state.article = null; state.route = null }
+                    Modifier.weight(1f).clickable { state.tab = tab; state.article = null; state.articleHistory = emptyList(); state.clearRoutes() }
                         .padding(top = 6.dp, bottom = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
@@ -234,8 +319,10 @@ fun AppBar(state: AppState, titleNp: String, subEn: String, showActions: Boolean
 fun HomeScreen(state: AppState, onRefresh: () -> Unit) {
     val p = LocalPalette.current
     val bs = remember { todayBs() }
-    val filtered = if (state.category == "मुख्य") state.news
+    val filtered = remember(state.news, state.category) {
+        if (state.category == "मुख्य") state.news
         else state.news.filter { it.category == state.category }
+    }
     val hero = if (state.category == "मुख्य") topStory(state.news) else filtered.firstOrNull()
     val latest = filtered.filter { it.id != hero?.id }
     val breaking = state.news.firstOrNull { isBreaking(it) } ?: hero
@@ -249,7 +336,9 @@ fun HomeScreen(state: AppState, onRefresh: () -> Unit) {
             Text("${weekdayNp()}, ${bs.formatNp()} वि.सं.", fontFamily = Mukta,
                 fontWeight = FontWeight.Bold, fontSize = 13.5.sp, color = p.blue2)
             Spacer(Modifier.weight(1f))
-            Text(adDateLine(), fontFamily = Mukta, fontSize = 13.5.sp, color = p.muted)
+            Text(adDateLine() + if (state.lastUpdatedAt > 0)
+                "  •  अपडेट ${timeAgoNp(state.lastUpdatedAt)}" else "",
+                fontFamily = Mukta, fontSize = 13.5.sp, color = p.muted)
         }
         // breaking strip
         if (breaking != null) {
@@ -258,7 +347,7 @@ fun HomeScreen(state: AppState, onRefresh: () -> Unit) {
                 infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "pulseAlpha")
             Row(
                 Modifier.fillMaxWidth().padding(top = 8.dp).background(SamacharColors.Red)
-                    .clickable { state.article = breaking }
+                    .clickable { state.openArticle(breaking) }
                     .heightIn(min = 40.dp).padding(horizontal = 14.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -277,7 +366,7 @@ fun HomeScreen(state: AppState, onRefresh: () -> Unit) {
         androidx.compose.material3.pulltorefresh.PullToRefreshBox(
             isRefreshing = state.refreshing, onRefresh = onRefresh, modifier = Modifier.weight(1f),
         ) {
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 26.dp)) {
+            LazyColumn(state = state.listState("home"), modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 26.dp)) {
                 item { UtilityStrip(state) }
                 item {
                     Spacer(Modifier.height(18.dp))
@@ -309,7 +398,7 @@ fun HomeScreen(state: AppState, onRefresh: () -> Unit) {
                     }
                 }
                 if (hero != null) {
-                    item { HeroCard(hero) { state.article = hero } }
+                    item { HeroCard(hero) { state.openArticle(hero) } }
                 }
                 item {
                     Spacer(Modifier.height(16.dp))
@@ -338,17 +427,17 @@ fun HomeScreen(state: AppState, onRefresh: () -> Unit) {
                     }
                     Spacer(Modifier.height(4.dp))
                 }
-                items(latest.take(60), key = { it.id }) { item ->
-                    NewsRow(item) { state.article = item }
+                items(latest.take(60).withIndex().toList(), key = { it.index.toString() + "_" + it.value.id }) { (_, item) ->
+                    NewsRow(item) { state.openArticle(item) }
                     Box(Modifier.fillMaxWidth().height(1.dp).background(p.line))
                 }
                 if (pardeshNews.isNotEmpty()) {
                     item {
                         Spacer(Modifier.height(20.dp))
-                        PardeshBanner(state, aed?.perUnitBuy) { state.route = "pardesh" }
+                        PardeshBanner(state, aed?.perUnitBuy) { state.navigate("pardesh") }
                         Spacer(Modifier.height(6.dp))
                         pardeshNews.forEach { item ->
-                            NewsRow(item) { state.article = item }
+                            NewsRow(item) { state.openArticle(item) }
                             Box(Modifier.fillMaxWidth().height(1.dp).background(p.line))
                         }
                     }
@@ -370,7 +459,7 @@ fun UtilityStrip(state: AppState) {
         item {
             UtilityTile(Modifier.width(104.dp), "AED दर",
                 if (aed != null) "रु ${npGrouped(aed.perUnitBuy, 2)}" else "—",
-                if (aed != null) "नेपाल राष्ट्र बैंक" else "लोड हुँदैछ") { state.route = "pardesh" }
+                if (aed != null) "नेपाल राष्ट्र बैंक" else "लोड हुँदैछ") { state.navigate("pardesh") }
         }
         item {
             UtilityTile(Modifier.width(104.dp), "सुन / तोला",
@@ -378,7 +467,7 @@ fun UtilityStrip(state: AppState) {
                 state.gold?.let {
                     val sign = if (it.changePct >= 0) "+" else "−"
                     "$sign${npDigits(String.format(Locale.US, "%.1f", kotlin.math.abs(it.changePct)))}% आज"
-                } ?: "लोड हुँदैछ") { state.route = "goldfx" }
+                } ?: "लोड हुँदैछ") { state.navigate("goldfx") }
         }
         item {
             UtilityTile(Modifier.width(104.dp), "NEPSE",
@@ -386,13 +475,13 @@ fun UtilityStrip(state: AppState) {
                 nepse?.let {
                     val sign = if (it.change >= 0) "▲" else "▼"
                     "$sign ${npGrouped(kotlin.math.abs(it.change), 2)} (${npDigits(String.format(Locale.US, "%.2f", kotlin.math.abs(it.changePct)))}%)"
-                } ?: if (state.nepseLoading) "लोड हुँदैछ" else "उपलब्ध छैन") { state.route = "share" }
+                } ?: if (state.nepseLoading) "लोड हुँदैछ" else "उपलब्ध छैन") { state.navigate("share") }
         }
         item {
             UtilityTile(Modifier.width(104.dp), "काठमाडौं",
                 state.weather?.let { "${npDigits(String.format(Locale.US, "%.0f", it.tempC))}°C" } ?: "—",
                 state.weather?.let { Repository.weatherLabelNp(it.code) } ?: "लोड हुँदैछ") {
-                state.route = "weather"
+                state.navigate("weather")
             }
         }
         item {
@@ -491,10 +580,26 @@ fun ArticleScreen(state: AppState, item: NewsItem, onClose: () -> Unit) {
     }
     DisposableEffect(item.id) { onDispose { tts?.stop() } }
     val related = state.news.filter { it.id != item.id && it.category == item.category }.take(4)
-    val paragraphs = remember(item.id) {
+    val feedParagraphs = remember(item.id) {
         val text = item.body.ifBlank { item.summary }
         text.split(Regex("\\n{2,}")).map { it.trim() }.filter { it.length > 2 }
     }
+    // Full-article extraction (v1.2.0 item 10): if the feed body is short,
+    // fetch + extract the original page body on-device; fail soft to summary.
+    var extracted by remember(item.id) { mutableStateOf<List<String>>(emptyList()) }
+    var extracting by remember(item.id) { mutableStateOf(false) }
+    LaunchedEffect(item.id) {
+        if (item.body.length < 600 && item.link.isNotBlank()) {
+            extracting = true
+            extracted = try { ArticleExtract.fetchParagraphs(item.link) }
+                        catch (_: Exception) { emptyList() }
+            extracting = false
+        }
+    }
+    val paragraphs = if (extracted.isNotEmpty() &&
+        extracted.sumOf { it.length } > feedParagraphs.sumOf { it.length })
+        extracted else feedParagraphs
+    val hasFullBody = item.body.length >= 600 || extracted.isNotEmpty()
 
     Column(Modifier.fillMaxSize().background(p.bg)) {
         // reader top bar
@@ -514,7 +619,7 @@ fun ArticleScreen(state: AppState, item: NewsItem, onClose: () -> Unit) {
             })
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(p.line))
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 30.dp)) {
+        LazyColumn(state = state.listState("article:" + item.id), modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 30.dp)) {
             item {
                 NewsImage(item.imageUrl, Modifier.fillMaxWidth().height(222.dp), item.sourceName)
                 Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 18.dp)) {
@@ -578,12 +683,22 @@ fun ArticleScreen(state: AppState, item: NewsItem, onClose: () -> Unit) {
                         }
                     }
                     Spacer(Modifier.height(18.dp))
+                    if (extracting) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            CircularProgressIndicator(color = SamacharColors.Red,
+                                modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                            Spacer(Modifier.width(9.dp))
+                            Text("पूरा समाचार ${item.sourceName} बाट लोड हुँदैछ…",
+                                fontFamily = Mukta, fontSize = 13.5.sp, color = p.muted)
+                        }
+                        Spacer(Modifier.height(13.dp))
+                    }
                     paragraphs.forEach { para ->
                         Text(para, fontFamily = Mukta, fontSize = fontSize.sp,
                             lineHeight = (fontSize * 1.85f).sp, color = p.ink)
                         Spacer(Modifier.height(13.dp))
                     }
-                    if (item.body.isBlank()) {
+                    if (!hasFullBody && !extracting) {
                         Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp))
                             .background(SamacharColors.Blue).clickable { openOriginal(context, item.link) }
                             .padding(vertical = 14.dp), contentAlignment = Alignment.Center) {
@@ -615,9 +730,9 @@ fun ArticleScreen(state: AppState, item: NewsItem, onClose: () -> Unit) {
                         Spacer(Modifier.height(4.dp))
                     }
                 }
-                items(related, key = { it.id }) { rel ->
+                items(related.withIndex().toList(), key = { it.index.toString() + "_" + it.value.id }) { (_, rel) ->
                     Column(Modifier.padding(horizontal = 18.dp)) {
-                        NewsRow(rel) { tts?.stop(); speaking = false; state.article = rel }
+                        NewsRow(rel) { tts?.stop(); speaking = false; state.openArticle(rel) }
                         Box(Modifier.fillMaxWidth().height(1.dp).background(p.line))
                     }
                 }
@@ -648,6 +763,7 @@ fun ActionButton(modifier: Modifier, label: String, icon: IconKind, bg: Color, f
 }
 
 fun openOriginal(context: Context, url: String) {
+    if (!url.startsWith("https://") && !url.startsWith("http://")) return
     try {
         CustomTabsIntent.Builder().setShowTitle(true).build()
             .launchUrl(context, Uri.parse(url))
@@ -722,8 +838,8 @@ fun SearchScreen(state: AppState) {
                         fontWeight = FontWeight.Bold, fontSize = 13.5.sp, color = p.muted)
                     Spacer(Modifier.height(6.dp))
                 }
-                items(results, key = { it.id }) { item ->
-                    NewsRow(item) { state.searchOpen = false; state.article = item }
+                items(results.withIndex().toList(), key = { it.index.toString() + "_" + it.value.id }) { (_, item) ->
+                    NewsRow(item) { state.searchOpen = false; state.openArticle(item) }
                     Box(Modifier.fillMaxWidth().height(1.dp).background(p.line))
                 }
             }
@@ -760,7 +876,7 @@ fun LockPreview(state: AppState, onClose: () -> Unit) {
             Spacer(Modifier.height(34.dp))
             if (breaking != null) {
                 NotifCard("BREAKING", breaking.title, "${breaking.sourceName} • ${timeAgoNp(breaking.publishedAt)}") {
-                    onClose(); state.article = breaking
+                    onClose(); state.openArticle(breaking)
                 }
                 Spacer(Modifier.height(12.dp))
             }
