@@ -27,6 +27,17 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("quiet", false); set(v) = sp.edit().putBoolean("quiet", v).apply()
     var offlineCache: Boolean
         get() = sp.getBoolean("offline", true); set(v) = sp.edit().putBoolean("offline", v).apply()
+    // v1.4.0 offline + auto-refresh
+    var autoRefresh: Boolean
+        get() = sp.getBoolean("autoRefresh", true); set(v) = sp.edit().putBoolean("autoRefresh", v).apply()
+    var wifiOnlyRefresh: Boolean
+        get() = sp.getBoolean("wifiOnlyRefresh", false); set(v) = sp.edit().putBoolean("wifiOnlyRefresh", v).apply()
+    var offlinePackWifiSync: Boolean
+        get() = sp.getBoolean("offlinePackWifi", false); set(v) = sp.edit().putBoolean("offlinePackWifi", v).apply()
+    var offlinePackAt: Long
+        get() = sp.getLong("offlinePackAt", 0); set(v) = sp.edit().putLong("offlinePackAt", v).apply()
+    var lastAutoRefreshAt: Long
+        get() = sp.getLong("lastAutoRefresh", 0); set(v) = sp.edit().putLong("lastAutoRefresh", v).apply()
     var pushCategories: Set<String>
         get() = sp.getStringSet("pushCats", setOf("मुख्य", "खेलकुद", "परदेश")) ?: emptySet()
         set(v) = sp.edit().putStringSet("pushCats", v).apply()
@@ -75,6 +86,9 @@ class Prefs(context: Context) {
 
     fun saveString(key: String, value: String) = sp.edit().putString(key, value).apply()
     fun getString(key: String): String? = sp.getString(key, null)
+    fun removeString(key: String) = sp.edit().remove(key).apply()
+    fun saveLong(key: String, value: Long) = sp.edit().putLong(key, value).apply()
+    fun getLong(key: String): Long = sp.getLong(key, 0)
 
     // ---- user-added news sources (v1.1.0) ----
     fun customSources(): List<NewsSource> {

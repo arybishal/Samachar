@@ -12,28 +12,51 @@ import java.time.LocalDate
 
 object Net {
     fun get(url: String, timeoutMs: Int = 15000): String? {
-        // Security (v1.2.0): https only (http upgraded), no private hosts.
-        val safeUrl = when {
+        // Security (v1.2.0, hardened v1.4.0): https only (http upgraded),
+        // no private hosts, redirects followed manually (max 3) and every
+        // redirect target re-validated, 5 MB response cap.
+        var current = when {
             url.startsWith("https://") -> url
             url.startsWith("http://") -> "https://" + url.removePrefix("http://")
             else -> return null
         }
-        if (!ArticleExtract.isSafePublicUrl(safeUrl)) return null
-        var conn: HttpURLConnection? = null
-        return try {
-            conn = (URL(safeUrl).openConnection() as HttpURLConnection).apply {
-                connectTimeout = timeoutMs; readTimeout = timeoutMs
-                requestMethod = "GET"
-                setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) Samachar/1.2.0 (+https://github.com/arybishal/Samachar)")
-                setRequestProperty("Accept", "application/rss+xml, application/xml, text/html, application/json, */*")
-                instanceFollowRedirects = true
-            }
-            if (conn.responseCode !in 200..299) null
-            else {
-                val bytes = conn.inputStream.use { it.readBytes() }
-                if (bytes.size > 5 * 1024 * 1024) null else String(bytes, Charsets.UTF_8)
-            }
-        } catch (_: Exception) { null } finally { conn?.disconnect() }
+        repeat(4) {
+            if (!ArticleExtract.isSafePublicUrl(current) || !current.startsWith("https://")) return null
+            var conn: HttpURLConnection? = null
+            try {
+                conn = (URL(current).openConnection() as HttpURLConnection).apply {
+                    connectTimeout = timeoutMs; readTimeout = timeoutMs
+                    requestMethod = "GET"
+                    setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) Samachar/1.4.0 (+https://github.com/arybishal/Samachar)")
+                    setRequestProperty("Accept", "application/rss+xml, application/xml, text/html, application/json, */*")
+                    instanceFollowRedirects = false
+                }
+                val code = conn.responseCode
+                if (code in 300..399) {
+                    val loc = conn.getHeaderField("Location") ?: return null
+                    current = try {
+                        val next = URL(URL(current), loc).toString()
+                        if (next.startsWith("http://")) "https://" + next.removePrefix("http://") else next
+                    } catch (_: Exception) { return null }
+                } else if (code !in 200..299) {
+                    return null
+                } else {
+                    val bytes = conn.inputStream.use { input ->
+                        val buf = java.io.ByteArrayOutputStream()
+                        val chunk = ByteArray(64 * 1024)
+                        while (true) {
+                            val n = input.read(chunk)
+                            if (n < 0) break
+                            buf.write(chunk, 0, n)
+                            if (buf.size() > 5 * 1024 * 1024) return null
+                        }
+                        buf.toByteArray()
+                    }
+                    return String(bytes, Charsets.UTF_8)
+                }
+            } catch (_: Exception) { return null } finally { conn?.disconnect() }
+        }
+        return null
     }
 }
 
