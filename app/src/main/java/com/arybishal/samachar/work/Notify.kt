@@ -29,12 +29,18 @@ import java.util.concurrent.TimeUnit
 object Notify {
     const val CHANNEL_BREAKING = "breaking"
     const val CHANNEL_DIGEST = "digest"
+    const val CHANNEL_EMERGENCY = "emergency"
 
     fun ensureChannels(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
         nm.createNotificationChannel(NotificationChannel(
             CHANNEL_BREAKING, "Breaking समाचार", NotificationManager.IMPORTANCE_HIGH).apply {
             description = "ठूलो / breaking समाचारको सूचना"
+        })
+        nm.createNotificationChannel(NotificationChannel(
+            CHANNEL_EMERGENCY, "आपतकालीन / ठूलो घटना", NotificationManager.IMPORTANCE_HIGH).apply {
+            description = "भूकम्प, दुर्घटना जस्ता ठूला घटनाको सूचना (धेरै portal ले पुष्टि गरेपछि मात्र)"
+            enableVibration(true)
         })
         nm.createNotificationChannel(NotificationChannel(
             CHANNEL_DIGEST, "बिहानको सारांश र राशिफल", NotificationManager.IMPORTANCE_DEFAULT).apply {
@@ -63,7 +69,7 @@ object Notify {
         } else {
             wm.cancelUniqueWork("samachar-breaking")
         }
-        if (prefs.digestPush || prefs.rashifalPush || prefs.ipoAlert) {
+        if (prefs.digestPush || prefs.rashifalPush || prefs.ipoAlert || prefs.docExpiries().isNotEmpty()) {
             val delay = minutesUntilNext7amNepal()
             val req = OneTimeWorkRequest.Builder(DigestWorker::class.java)
                 .setInitialDelay(delay, TimeUnit.MINUTES)
@@ -89,49 +95,85 @@ object Notify {
         return t.hour >= 22 || t.hour < 6
     }
 
-    fun post(context: Context, channel: String, id: Int, title: String, body: String, tag: String) {
+    /** openTarget: "home" | "rashifal" | "sports" | "route:share" |
+     *  "route:expiry" | "article:<id>" — tap opens the relevant page. */
+    fun post(context: Context, channel: String, id: Int, title: String, body: String,
+             tag: String, openTarget: String = "home") {
         ensureChannels(context)
         if (Build.VERSION.SDK_INT >= 33 &&
             ActivityCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
             != PackageManager.PERMISSION_GRANTED) return
         val intent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            putExtra("open_tab", if (channel == CHANNEL_DIGEST) "home" else "home")
+            putExtra("open_target", openTarget)
+            data = android.net.Uri.parse("samachar://open/" + id)
         }
         val pending = PendingIntent.getActivity(context, id, intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val notif = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_stat_samachar)
+            .setLargeIcon(largeIcon(context))
+            .setColor(0xFF0B2C5F.toInt())
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setSubText(tag)
             .setAutoCancel(true)
             .setContentIntent(pending)
-            .setPriority(if (channel == CHANNEL_BREAKING)
-                NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT)
+            .setPriority(if (channel == CHANNEL_DIGEST)
+                NotificationCompat.PRIORITY_DEFAULT else NotificationCompat.PRIORITY_HIGH)
+            .setCategory(if (channel == CHANNEL_EMERGENCY)
+                NotificationCompat.CATEGORY_ALARM else NotificationCompat.CATEGORY_EVENT)
             .build()
         try { NotificationManagerCompat.from(context).notify(id, notif) } catch (_: SecurityException) { }
+    }
+
+    private var cachedLarge: android.graphics.Bitmap? = null
+    private fun largeIcon(context: Context): android.graphics.Bitmap? {
+        cachedLarge?.let { return it }
+        return try {
+            val d = androidx.core.content.ContextCompat.getDrawable(context, R.drawable.ic_notif_large)
+                ?: return null
+            val bmp = android.graphics.Bitmap.createBitmap(192, 192,
+                android.graphics.Bitmap.Config.ARGB_8888)
+            val canvas = android.graphics.Canvas(bmp)
+            d.setBounds(0, 0, canvas.width, canvas.height)
+            d.draw(canvas)
+            cachedLarge = bmp
+            bmp
+        } catch (_: Exception) { null }
     }
 }
 
 class BreakingWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
     override fun doWork(): Result {
         val prefs = Prefs(applicationContext)
-        if (!prefs.breakingPush || Notify.inQuietHours(prefs)) return Result.success()
+        if (!prefs.breakingPush) return Result.success()
+        val quiet = Notify.inQuietHours(prefs)
         val result = runBlocking { Repository.fetchNews(prefs.enabledSources, prefs.allSources()) }
         if (result.items.isEmpty()) return Result.retry()
         prefs.saveCachedNews(result.items)
         val seen = prefs.seenBreakingIds.toMutableSet()
         val cutoff = System.currentTimeMillis() - 3 * 3600_000L
+        val seenTitles = seen.filter { it.startsWith("t:") }.toMutableSet()
         val candidates = result.items.filter { item ->
-            isBreaking(item) && item.publishedAt > cutoff && item.id !in seen &&
-                (item.category in prefs.pushCategories || "मुख्य" in prefs.pushCategories)
-        }.take(2)
+            val emergency = isEmergency(item)
+            (emergency || isBreaking(item)) && item.publishedAt > cutoff &&
+                item.id !in seen && ("t:" + normalizeTitle(item.title).hashCode()) !in seenTitles &&
+                (emergency || !quiet) &&
+                (item.category in prefs.pushCategories || "मुख्य" in prefs.pushCategories || emergency)
+        }.sortedByDescending { if (isEmergency(it)) 1 else 0 }.take(2)
         for (item in candidates) {
-            Notify.post(applicationContext, Notify.CHANNEL_BREAKING, item.id.hashCode(),
-                "🔴 ${item.title}", "${item.sourceName} • ${timeAgoNp(item.publishedAt)}", "BREAKING")
+            val emergency = isEmergency(item)
+            Notify.post(applicationContext,
+                if (emergency) Notify.CHANNEL_EMERGENCY else Notify.CHANNEL_BREAKING,
+                item.id.hashCode(),
+                (if (emergency) "🚨 " else "🔴 ") + item.title,
+                "${item.sourceName} • ${timeAgoNp(item.publishedAt)}",
+                if (emergency) "आपतकालीन" else "BREAKING",
+                openTarget = "article:" + item.id)
             seen.add(item.id)
+            seen.add("t:" + normalizeTitle(item.title).hashCode())
         }
         // also mark current breaking as seen so first run doesn't spam old news
         result.items.filter { isBreaking(it) }.forEach { seen.add(it.id) }
@@ -161,25 +203,79 @@ class DigestWorker(context: Context, params: WorkerParameters) : Worker(context,
                 val text = if (name != null) rashi?.byRashi?.get(name) else null
                 if (name != null && !text.isNullOrBlank()) {
                     Notify.post(applicationContext, Notify.CHANNEL_DIGEST, 7002,
-                        "🔮 आजको राशिफल: $name", text, "राशिफल")
+                        "🔮 आजको राशिफल: $name", text, "राशिफल", openTarget = "rashifal")
                 }
             }
             if (prefs.ipoAlert) {
                 // daily IPO check piggybacks on the 7am worker
                 val detail = runBlocking { ShareData.fetchDetail() }
                 val seen = prefs.seenIpoCompanies.toMutableSet()
-                val fresh = detail.ipos.filter { it.company !in seen }
+                val firstRun = seen.isEmpty()
+                val fresh = if (firstRun) emptyList()
+                    else detail.ipos.filter { it.company !in seen }
                 for (ipo in fresh.take(3)) {
                     Notify.post(applicationContext, Notify.CHANNEL_DIGEST,
                         7100 + (ipo.company.hashCode() and 0xFF),
                         "📈 नयाँ IPO: ${ipo.company}",
                         listOf(ipo.dateRange, ipo.units).filter { it.isNotBlank() }
                             .joinToString(" • ").ifBlank { "शेयर बजार section मा हेर्नुहोस्" },
-                        "IPO")
+                        "IPO", openTarget = "route:share")
                 }
                 detail.ipos.forEach { seen.add(it.company) }
                 prefs.seenIpoCompanies = seen
             }
+            // document expiry reminders (passport/visa/ID) — local data only
+            val today = java.time.LocalDate.now()
+            for (doc in prefs.docExpiries()) {
+                val days = AbroadTools.daysUntil(
+                    java.time.LocalDate.ofEpochDay(doc.expiryEpochDay), today)
+                if (days in listOf(180L, 90L, 60L, 30L, 14L, 7L, 3L, 1L, 0L, -1L)) {
+                    Notify.post(applicationContext, Notify.CHANNEL_DIGEST,
+                        7200 + (doc.name.hashCode() and 0xFF),
+                        if (days < 0) "⚠️ ${doc.name} को म्याद सकियो"
+                        else "🛂 ${doc.name} — ${npNum(days)} दिन बाँकी",
+                        "म्याद सकिने मिति: ${doc.expiryEpochDay.let {
+                            java.time.LocalDate.ofEpochDay(it).toString() }}। समयमै renew गर्नुहोस्।",
+                        "Document reminder", openTarget = "route:expiry")
+                }
+            }
+            // Nepal match: upcoming within 2 days / fresh result, once per match
+            try {
+                val feed = runBlocking { SportsData.fetch() }
+                val seenM = prefs.seenMatchIds.toMutableSet()
+                val firstRunM = seenM.isEmpty()
+                val today = java.time.LocalDate.now()
+                if (!firstRunM) {
+                    for (m in feed.upcoming) {
+                        val d = try { java.time.LocalDate.parse(m.date) } catch (_: Exception) { null }
+                        if (d != null && !d.isBefore(today) && !d.isAfter(today.plusDays(2)) &&
+                            ("up:" + m.id) !in seenM) {
+                            Notify.post(applicationContext, Notify.CHANNEL_DIGEST,
+                                7300 + (m.id.hashCode() and 0xFF),
+                                "⚽ नेपालको खेल आउँदैछ",
+                                "${m.home} vs ${m.away} • ${m.date} ${m.time.take(5)}",
+                                "खेलकुद", openTarget = "sports")
+                            seenM.add("up:" + m.id)
+                        }
+                    }
+                    for (m in feed.results.take(3)) {
+                        val d = try { java.time.LocalDate.parse(m.date) } catch (_: Exception) { null }
+                        if (d != null && !d.isBefore(today.minusDays(2)) && !d.isAfter(today) &&
+                            ("re:" + m.id) !in seenM &&
+                            m.homeScore.isNotBlank() && m.awayScore.isNotBlank()) {
+                            Notify.post(applicationContext, Notify.CHANNEL_DIGEST,
+                                7400 + (m.id.hashCode() and 0xFF),
+                                "⚽ नेपालको नतिजा",
+                                "${m.home} ${m.homeScore} – ${m.awayScore} ${m.away} • ${m.date}",
+                                "खेलकुद", openTarget = "sports")
+                            seenM.add("re:" + m.id)
+                        }
+                    }
+                }
+                feed.upcoming.forEach { seenM.add("up:" + it.id) }
+                feed.results.forEach { seenM.add("re:" + it.id) }
+                prefs.seenMatchIds = seenM
+            } catch (_: Exception) { }
         } finally {
             Notify.scheduleAll(applicationContext, prefs) // reschedule for tomorrow 7am
         }
