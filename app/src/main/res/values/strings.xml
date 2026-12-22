@@ -1,2 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources><string name="app_name">Samachar</string></resources>
+<resources>
+    <string name="app_name">Samachar</string>
+    <string name="widget_news_name">ताजा समाचार</string>
+    <string name="widget_news_desc">होम स्क्रिनमा ताजा समाचार हेर्नुहोस्</string>
+    <string name="widget_patro_name">नेपाली पात्रो</string>
+    <string name="widget_patro_desc">आजको गते, तिथि र बिदा हेर्नुहोस्</string>
+    <string name="widget_rashifal_name">राशिफल</string>
+    <string name="widget_rashifal_desc">आफ्नो राशिको दैनिक राशिफल हेर्नुहोस्</string>
+    <string name="widget_fx_name">विनिमय दर</string>
+    <string name="widget_fx_desc">प्रमुख मुद्राको विनिमय दर हेर्नुहोस्</string>
+    <string name="widget_nepse_name">शेयर बजार</string>
+    <string name="widget_nepse_desc">नेप्से सूचकाङ्क र कारोबार हेर्नुहोस्</string>
+    <string name="widget_tools_name">उपयोगी साधन</string>
+    <string name="widget_tools_desc">रेडियो, खेलकुद, Emergency र रेमिट्यान्स</string>
+    <string name="widget_weather_gold_name">मौसम · सुन</string>
+    <string name="widget_weather_gold_desc">मौसम र सुनको मूल्य हेर्नुहोस्</string>
+</resources>
