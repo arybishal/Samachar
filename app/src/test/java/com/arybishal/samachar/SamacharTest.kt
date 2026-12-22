@@ -1,6 +1,7 @@
 package com.arybishal.samachar
 
 import com.arybishal.samachar.data.*
+import com.arybishal.samachar.ui.RomanNepali
 import com.arybishal.samachar.update.Updater
 import org.junit.Assert.*
 import org.junit.Test
@@ -231,5 +232,117 @@ class SamacharV11Test {
         assertEquals("शुक्ल पक्ष सप्तमी", PatroData.tithiFor(LocalDate.of(2026, 10, 17)))   // Fulpati
         assertEquals("शुक्ल पक्ष दशमी", PatroData.tithiFor(LocalDate.of(2026, 10, 21)))    // Vijaya Dashami
         assertEquals("शुक्ल पक्ष द्वितीया", PatroData.tithiFor(LocalDate.of(2026, 11, 11))) // Bhai Tika
+    }
+
+    // ---- v1.2.0 regression + new feature tests ----
+    @Test fun shareDividendNullDateCrashRegression() {
+        // Live bug: null announceDate sorted first + duplicate LazyColumn keys
+        // crashed the share page on scroll (user report 2026-12-22).
+        val div = """{"symbols":["ZFL","NABIL"],"records":[
+            [0,0.0,5.0,5.0,null,null,"2082/83"],
+            [0,0.0,5.0,5.0,null,null,"2082/83"],
+            [1,10.0,5.0,15.0,"2026-12-01","2026-12-20","2082/83"]]}"""
+        val ds = ShareData.parseDividends(div)
+        assertEquals("NABIL", ds[0].symbol) // dated record first, not null-date
+        assertTrue(ds.none { it.announceDate == "null" })
+        val keys = ds.map { it.symbol + it.announceDate }
+        assertEquals(keys.size, keys.distinct().size)
+    }
+
+    @Test fun articleExtraction() {
+        val html = """<html><head><style>x</style><script>bad()</script></head><body>
+            <nav><p>Menu menu menu menu menu menu menu menu menu</p></nav>
+            <article><p>काठमाडौं — यो समाचारको पहिलो अनुच्छेद हो जसमा मुख्य जानकारी छ र यो पर्याप्त लामो छ।</p>
+            <p>दोस्रो अनुच्छेदमा थप विवरण छ, अधिकारीले भने अनुसार काम अगाडि बढेको छ भन्ने उल्लेख छ।</p>
+            <p>Subscribe to our newsletter for daily updates and offers now</p></article>
+            <footer><p>All rights reserved copyright footer text here ok</p></footer></body></html>"""
+        val paras = ArticleExtract.extract(html)
+        assertEquals(2, paras.size)
+        assertTrue(paras[0].contains("पहिलो अनुच्छेद"))
+        assertTrue(ArticleExtract.extract("").isEmpty())
+        assertTrue(ArticleExtract.extract("<html><body>hi</body></html>").isEmpty())
+    }
+
+    @Test fun safeUrlValidation() {
+        assertTrue(ArticleExtract.isSafePublicUrl("https://www.onlinekhabar.com/news/1"))
+        assertFalse(ArticleExtract.isSafePublicUrl("https://localhost/admin"))
+        assertFalse(ArticleExtract.isSafePublicUrl("http://192.168.1.1/router"))
+        assertFalse(ArticleExtract.isSafePublicUrl("http://10.0.0.5/"))
+        assertFalse(ArticleExtract.isSafePublicUrl("javascript:alert(1)"))
+        assertFalse(ArticleExtract.isSafePublicUrl("file:///etc/passwd"))
+        assertNull(FeedDiscovery.normalizeUrl("192.168.1.1"))
+        assertNull(FeedDiscovery.normalizeUrl("https://user:pass@example.com"))
+    }
+
+    @Test fun abroadCalculators() {
+        val r = AbroadTools.remittance(1000.0, 36.0, 15.0)!!
+        assertEquals(985.0 * 36.0, r.receiveNpr, 0.01)
+        assertNull(AbroadTools.remittance(100.0, 36.0, 100.0))
+        assertEquals(1000.0, AbroadTools.remittanceForTarget(985.0 * 36, 36.0, 15.0)!!, 0.01)
+        val sal = AbroadTools.salary(2600.0, 26.0, 8.0, 16.0, 1.25)!!
+        assertEquals(100.0, sal.daily, 0.01)
+        assertEquals(250.0, sal.overtimePay, 0.01)
+        assertEquals(300.0, AbroadTools.splitEqually(1200.0, 4)!!, 0.01)
+        assertNull(AbroadTools.splitEqually(1200.0, 0))
+    }
+
+    @Test fun savingsGoalMath() {
+        val s = AbroadTools.savingsGoal(240000.0, 20000.0)!!
+        assertEquals(12, s.monthsNeeded)
+        val s2 = AbroadTools.savingsGoal(500000.0, 20000.0, alreadySaved = 100000.0,
+            deadlineMonths = 20)!!
+        assertEquals(20, s2.monthsNeeded)
+        assertEquals(20000.0, s2.monthlyNeededForDeadline!!, 0.01)
+        assertNull(AbroadTools.savingsGoal(100000.0, 0.0))
+        assertEquals(0, AbroadTools.savingsGoal(100.0, 10.0, alreadySaved = 150.0)!!.monthsNeeded)
+    }
+
+    @Test fun expiryAndExpense() {
+        val today = LocalDate.of(2026, 12, 22)
+        assertEquals(30L, AbroadTools.daysUntil(LocalDate.of(2027, 1, 21), today))
+        assertEquals(AbroadTools.ExpiryLevel.URGENT, AbroadTools.expiryLevel(30))
+        assertEquals(AbroadTools.ExpiryLevel.EXPIRED, AbroadTools.expiryLevel(-1))
+        val exps = listOf(
+            AbroadTools.Expense(1, "खाना", 500.0, "खाना", today.toEpochDay()),
+            AbroadTools.Expense(2, "भाडा", 1000.0, "भाडा/बसाइ", today.toEpochDay()),
+            AbroadTools.Expense(3, "पुरानो", 999.0, "खाना", today.minusMonths(1).toEpochDay()),
+        )
+        assertEquals(1500.0, AbroadTools.monthTotal(exps, 2026, 12), 0.01)
+        assertEquals("भाडा/बसाइ", AbroadTools.categoryTotals(exps, 2026, 12)[0].first)
+    }
+
+    @Test fun sportsParseAndTyping() {
+        val raw = """{"results":[{"idEvent":"1","strHomeTeam":"Nepal","strAwayTeam":"Laos",
+            "intHomeScore":"0","intAwayScore":"1","strLeague":"AFC Asian Cup",
+            "dateEvent":"2026-03-31","strTime":"12:00:00"},
+            {"idEvent":"1","strHomeTeam":"Nepal","strAwayTeam":"Laos",
+            "intHomeScore":"0","intAwayScore":"1","strLeague":"AFC Asian Cup",
+            "dateEvent":"2026-03-31","strTime":"12:00:00"}]}"""
+        val ms = SportsData.parseMatches(raw, played = true)
+        assertEquals(1, ms.size) // deduped
+        assertEquals("Nepal", ms[0].home)
+        assertTrue(SportsData.parseMatches(null, true).isEmpty())
+        assertTrue(SportsData.parseMatches("{broken", true).isEmpty())
+        assertEquals("नमस्ते", RomanNepali.convert("namaste"))
+        assertTrue(RomanNepali.convert("mero naam").contains("मेरो"))
+    }
+
+    @Test fun emergencyNeedsMultiPortalConfirmation() {
+        fun item(title: String, dup: Int) = NewsItem(
+            id = "x", title = title, summary = "", body = "", link = "https://e.com",
+            imageUrl = null, sourceId = "s", sourceName = "S", category = "समाज",
+            publishedAt = 0L, dupCount = dup)
+        assertFalse(isEmergency(item("भूकम्पको धक्का महसुस", 1))) // single portal: no alarm
+        assertTrue(isEmergency(item("भूकम्पको धक्का महसुस", 2)))
+        assertTrue(isEmergency(item("ठूलो घटना", 4)))
+        assertFalse(isEmergency(item("मौसम सफा रहने", 2)))
+    }
+
+    @Test fun malformedDataFailsSoft() {
+        assertTrue(ShareData.parseCompanies("{broken").isEmpty())
+        assertTrue(ShareData.parseIpos("not json").isEmpty())
+        assertNull(ShareData.parseMarket("[]", null, null))
+        assertTrue(RadioData.parseStations("[]").isEmpty())
+        assertTrue(Rss.parse("<rss></rss>", SOURCES[0]).isEmpty())
     }
 }
