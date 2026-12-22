@@ -32,6 +32,8 @@ Nepal ka top news portal haru ko samachar eutai Android app ma, **kunai ads bina
 - **Fix haru (v1.2.0)** — share page crash, back ek step matra, scroll position preserve, 120fps performance, patro naya design (Prototype A)
 - **Home-screen widget haru (v1.3.0)** — 7 ota resizable widget (taja samachar, patro, rashifal, binimaya dar, NEPSE, tools, mausam/sun), app kai design, dark true-black, 30-min auto-update
 - **Mobile mulya (v1.3.0)** — Nepal ma phone ko bhau (GadgetByte Nepal srot, daily auto-update), brand/price filter, compare
+- **Offline + Auto-refresh (v1.4.0)** — harek 2 ghanta background auto-update, dekhine samachar ko pura text + photo offline, Offline Pack download/progress/storage, WiFi-only option
+- **Katha/Lekh/Kitab/Dharma (v1.4.0)** — Munamadan, Bhanubhakta Ramayan, Gita, Mahabharat, Durga Saptashati, aajako shloka; download garera offline padhna milne reader (adhyaya, font, bookmark, continue). Sarbajanik kshetra / CC BY-SA path matra, srot+ijajat sahit
 
 ## Sources & credit
 Samachar le kunai samachar afai lekhdaina. Sabai samachar sambandhit portal ko public RSS feed bata aauchha, harek samachar ma **mul srot ko naam** ra **Original link** diinchha. Samachar ko sarbadhi­kar sambandhit portal mai rahanchha.
@@ -44,6 +46,7 @@ Samachar le kunai samachar afai lekhdaina. Sabai samachar sambandhit portal ko p
 - Share bajar data: YONEPSE (NEPSE/Merolagani/ShareSansar bata sankalit, delayed); IPO natija: CDSC official page
 - Patro bida: Griha Mantralaya ko 2083 Rajpatra suchana (Patrobar dataset); tithi ganana garieko (official panchanga sanga kahile kahi ek din farak parna sakchha)
 - Emergency/dutawas number: official srot bata jaanchieko (22 Dec 2026)
+- Kitab/katha/dharma: Nepali Wikibooks + Nepali Wikipedia (CC BY-SA), mul purana kriti sarbajanik kshetra; Shiva Puran/Bhagavata ko purna Nepali khula anuwad verified nabhetiyeko le rakhiako chhaina
 
 ## Tech
 Kotlin + Jetpack Compose, package `com.arybishal.samachar`, minSdk 26.
