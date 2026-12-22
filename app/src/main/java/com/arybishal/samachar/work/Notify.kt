@@ -153,6 +153,12 @@ class BreakingWorker(context: Context, params: WorkerParameters) : Worker(contex
         val result = runBlocking { Repository.fetchNews(prefs.enabledSources, prefs.allSources()) }
         if (result.items.isEmpty()) return Result.retry()
         prefs.saveCachedNews(result.items)
+        prefs.lastFetchAt = System.currentTimeMillis()
+        runBlocking {
+            OfflineLimits.prefetchSet(result.items).take(40).forEach {
+                SyncEngine.ensureBody(applicationContext, it)
+            }
+        }
         val seen = prefs.seenBreakingIds.toMutableSet()
         val cutoff = System.currentTimeMillis() - 3 * 3600_000L
         val seenTitles = seen.filter { it.startsWith("t:") }.toMutableSet()
@@ -192,6 +198,12 @@ class DigestWorker(context: Context, params: WorkerParameters) : Worker(context,
                     .take(5)
                 if (top.isNotEmpty()) {
                     prefs.saveCachedNews(result.items)
+                    prefs.lastFetchAt = System.currentTimeMillis()
+                    runBlocking {
+                        OfflineLimits.prefetchSet(result.items).take(40).forEach {
+                            SyncEngine.ensureBody(applicationContext, it)
+                        }
+                    }
                     val body = top.mapIndexed { i, n -> "${npNum(i + 1)}. ${n.title}" }.joinToString("\n")
                     Notify.post(applicationContext, Notify.CHANNEL_DIGEST, 7001,
                         "☀️ आजका मुख्य समाचार", body, "बिहानको सारांश")
@@ -199,6 +211,7 @@ class DigestWorker(context: Context, params: WorkerParameters) : Worker(context,
             }
             if (prefs.rashifalPush && prefs.myRashi >= 0) {
                 val rashi = runBlocking { Repository.fetchRashifal() }
+                KeyDataCache.saveRashifal(prefs, rashi)
                 val name = Repository.RASHI_NAMES.getOrNull(prefs.myRashi)
                 val text = if (name != null) rashi?.byRashi?.get(name) else null
                 if (name != null && !text.isNullOrBlank()) {
