@@ -22,6 +22,23 @@ class SamacharApp : Application() {
         ImageCache.diskDir = java.io.File(cacheDir, "images")
         Notify.ensureChannels(this)
         Notify.scheduleAll(this, Prefs(this))
+        // v1.3.0 widgets: keep periodic refresh scheduled if any widget placed
+        try {
+            val awm = android.appwidget.AppWidgetManager.getInstance(this)
+            val providers = listOf(
+                com.arybishal.samachar.widget.NewsWidget::class.java,
+                com.arybishal.samachar.widget.PatroWidget::class.java,
+                com.arybishal.samachar.widget.RashifalWidget::class.java,
+                com.arybishal.samachar.widget.FxWidget::class.java,
+                com.arybishal.samachar.widget.NepseWidget::class.java,
+                com.arybishal.samachar.widget.ToolsWidget::class.java,
+                com.arybishal.samachar.widget.WeatherGoldWidget::class.java,
+            )
+            val anyWidget = providers.any {
+                awm.getAppWidgetIds(android.content.ComponentName(this, it)).isNotEmpty()
+            }
+            if (anyWidget) com.arybishal.samachar.work.WidgetUpdateWorker.schedulePeriodic(this)
+        } catch (_: Exception) { }
     }
 }
 
