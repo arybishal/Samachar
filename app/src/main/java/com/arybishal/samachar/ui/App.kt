@@ -104,6 +104,8 @@ class AppState(val prefs: Prefs) {
             target == "home" -> { tab = Tab.HOME; clearRoutes() }
             target == "rashifal" -> { tab = Tab.RASHIFAL; clearRoutes() }
             target == "sports" -> { tab = Tab.SPORTS; clearRoutes() }
+            target == "patro" -> { tab = Tab.PATRO; clearRoutes() }
+            target == "hub" -> { tab = Tab.HUB; clearRoutes() }
             target.startsWith("route:") -> {
                 tab = Tab.HUB; routeStack = listOf(target.removePrefix("route:"))
             }
@@ -184,6 +186,7 @@ fun AppRoot(state: AppState, onRefresh: () -> Unit, onCheckUpdate: (Boolean) -> 
                         "leaders" -> LeadersScreen(state, back)
                         "constitution" -> ConstitutionScreen(state, back)
                         "law" -> LawScreen(state, back)
+                        "phoneprice" -> PhonePriceScreen(state, back)
                         else -> HubScreen(state)
                     }
                 } else when (state.tab) {
