@@ -6,3 +6,6 @@
     public <init>(android.content.Context, androidx.work.WorkerParameters);
 }
 -dontwarn org.json.**
+# v1.3.0 widgets: AppWidgetProvider classes are instantiated by the system
+# from the manifest, so they must not be renamed/removed.
+-keep class com.arybishal.samachar.widget.** { *; }
