@@ -8,6 +8,9 @@ import org.json.JSONObject
 class Prefs(context: Context) {
     private val sp = context.getSharedPreferences("samachar", Context.MODE_PRIVATE)
 
+    var onboardingSeen: Boolean
+        get() = sp.getBoolean("onboardingSeen", false)
+        set(v) = sp.edit().putBoolean("onboardingSeen", v).apply()
     var darkMode: Boolean
         get() = sp.getBoolean("dark", false); set(v) = sp.edit().putBoolean("dark", v).apply()
     var fontScale: Float
@@ -117,6 +120,58 @@ class Prefs(context: Context) {
     var weatherPlace: String
         get() = sp.getString("weatherPlace", "काठमाडौं") ?: "काठमाडौं"
         set(v) = sp.edit().putString("weatherPlace", v).apply()
+    // ---- pardesi tools local data (v1.2.0): expenses / documents / savings ----
+    // Stored ONLY on-device in app-private SharedPreferences; never uploaded.
+    fun expenses(): List<AbroadTools.Expense> {
+        val raw = sp.getString("expenses", "[]") ?: "[]"
+        return try {
+            val arr = JSONArray(raw)
+            (0 until arr.length()).map {
+                val o = arr.getJSONObject(it)
+                AbroadTools.Expense(o.optLong("id"), o.optString("title"),
+                    o.optDouble("amount"), o.optString("category", "अन्य"),
+                    o.optLong("day"))
+            }.sortedByDescending { it.dateEpochDay }
+        } catch (_: Exception) { emptyList() }
+    }
+    fun saveExpenses(list: List<AbroadTools.Expense>) {
+        val arr = JSONArray()
+        list.take(2000).forEach { e -> arr.put(JSONObject().apply {
+            put("id", e.id); put("title", e.title); put("amount", e.amount)
+            put("category", e.category); put("day", e.dateEpochDay)
+        }) }
+        sp.edit().putString("expenses", arr.toString()).apply()
+    }
+    data class DocExpiry(val name: String, val expiryEpochDay: Long)
+    fun docExpiries(): List<DocExpiry> {
+        val raw = sp.getString("docExpiry", "[]") ?: "[]"
+        return try {
+            val arr = JSONArray(raw)
+            (0 until arr.length()).map {
+                val o = arr.getJSONObject(it)
+                DocExpiry(o.optString("name"), o.optLong("day"))
+            }.filter { it.name.isNotBlank() }.sortedBy { it.expiryEpochDay }
+        } catch (_: Exception) { emptyList() }
+    }
+    fun saveDocExpiries(list: List<DocExpiry>) {
+        val arr = JSONArray()
+        list.forEach { d -> arr.put(JSONObject().apply {
+            put("name", d.name); put("day", d.expiryEpochDay)
+        }) }
+        sp.edit().putString("docExpiry", arr.toString()).apply()
+    }
+    var monthlyIncome: Double
+        get() = sp.getString("monthlyIncome", "0")?.toDoubleOrNull() ?: 0.0
+        set(v) = sp.edit().putString("monthlyIncome", v.toString()).apply()
+    var savingsTarget: Double
+        get() = sp.getString("savingsTarget", "0")?.toDoubleOrNull() ?: 0.0
+        set(v) = sp.edit().putString("savingsTarget", v.toString()).apply()
+    var prayerCity: String
+        get() = sp.getString("prayerCity", "Dubai|United Arab Emirates|8") ?: "Dubai|United Arab Emirates|8"
+        set(v) = sp.edit().putString("prayerCity", v).apply()
+    var seenMatchIds: Set<String>
+        get() = sp.getStringSet("seenMatch", emptySet()) ?: emptySet()
+        set(v) = sp.edit().putStringSet("seenMatch", v.take(100).toSet()).apply()
     var seenIpoCompanies: Set<String>
         get() = sp.getStringSet("seenIpo", emptySet()) ?: emptySet()
         set(v) = sp.edit().putStringSet("seenIpo", v).apply()

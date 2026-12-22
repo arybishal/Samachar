@@ -53,6 +53,21 @@ val BREAKING_KEYWORDS = listOf("ब्रेकिङ", "breaking", "ताज�
 fun isBreaking(item: NewsItem): Boolean =
     BREAKING_KEYWORDS.any { item.title.lowercase().contains(it) } || item.dupCount >= 3
 
+/** Genuine emergency (item 24): disaster/accident keywords. To avoid false
+ *  alarms a single portal is NOT enough unless the headline itself carries a
+ *  strong emergency word AND another portal carries the same story
+ *  (dupCount >= 2), or 3+ portals confirm. */
+val EMERGENCY_KEYWORDS = listOf(
+    "भूकम्प", "भुकम्प", "earthquake", "बाढी", "पहिरो", "आगलागी", "विस्फोट",
+    "दुर्घटना", "मृत्यु", "ज्यान गयो", "हवाई दुर्घटना", "विमान दुर्घटना",
+    "बस दुर्घटना", "हत्या", "गोली", "बम", "आतङ्क", "आपतकाल", "उद्धार",
+)
+fun isEmergency(item: NewsItem): Boolean {
+    val t = item.title.lowercase()
+    val kw = EMERGENCY_KEYWORDS.any { t.contains(it) }
+    return (kw && item.dupCount >= 2) || item.dupCount >= 4
+}
+
 private val NP_DIGITS = charArrayOf('०', '१', '२', '३', '४', '५', '६', '७', '८', '९')
 fun npDigits(s: String): String = s.map { if (it.isDigit()) NP_DIGITS[it - '0'] else it }.joinToString("")
 fun npNum(n: Long): String = npDigits(n.toString())

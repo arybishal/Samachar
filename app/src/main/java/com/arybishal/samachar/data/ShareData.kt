@@ -149,7 +149,7 @@ object ShareData {
                 Stock(s.optString("symbol"), s.optString("name"), s.optDouble("ltp"),
                     s.optDouble("change"), s.optDouble("percent_change"),
                     s.optDouble("high"), s.optDouble("low"), s.optDouble("volume"))
-            }.filter { it.symbol.isNotBlank() }.sortedBy { it.symbol }
+            }.filter { it.symbol.isNotBlank() }.distinctBy { it.symbol }.sortedBy { it.symbol }
         } catch (_: Exception) { emptyList() }
     }
 
@@ -181,12 +181,18 @@ object ShareData {
                 out.add(Dividend(
                     symbol = symbols.optString(symIdx),
                     bonus = r.optDouble(1), cash = r.optDouble(2), total = r.optDouble(3),
-                    announceDate = r.optString(4),
+                    announceDate = if (r.isNull(4)) "" else r.optString(4).takeIf { it != "null" } ?: "",
                     bookClose = if (r.isNull(5)) "" else r.optString(5),
                     fiscalYear = r.optString(6),
                 ))
             }
-            out.sortedByDescending { it.announceDate }.take(limit)
+            // Records with missing dates must not sort first ("null" > digits
+            // lexicographically) nor duplicate LazyColumn keys (v1.1.0 crash).
+            out.filter { it.symbol.isNotBlank() }
+                .distinctBy { it.symbol + "|" + it.announceDate + "|" + it.bookClose + "|" + it.total }
+                .sortedWith(compareByDescending<Dividend> { it.announceDate.isNotBlank() }
+                    .thenByDescending { it.announceDate })
+                .take(limit)
         } catch (_: Exception) { emptyList() }
     }
 }

@@ -55,7 +55,7 @@ object RadioData {
                     votes = o.optInt("votes"),
                 ))
             }
-            out.sortedByDescending { it.votes }
+            out.distinctBy { it.uuid }.sortedByDescending { it.votes }
         } catch (_: Exception) { emptyList() }
     }
 

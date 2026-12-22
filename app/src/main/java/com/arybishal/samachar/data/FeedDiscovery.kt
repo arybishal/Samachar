@@ -27,7 +27,11 @@ object FeedDiscovery {
         if (!s.startsWith("http://", true) && !s.startsWith("https://", true)) s = "https://$s"
         return try {
             val uri = URI(s)
-            if (uri.host.isNullOrBlank() || !uri.host.contains('.')) null else s
+            // Security: no credentials-in-URL, no localhost/private hosts
+            if (uri.userInfo != null) return null
+            if (uri.host.isNullOrBlank() || !uri.host.contains('.')) null
+            else if (!ArticleExtract.isSafePublicUrl(s)) null
+            else s.replaceFirst("http://", "https://")
         } catch (_: Exception) { null }
     }
 

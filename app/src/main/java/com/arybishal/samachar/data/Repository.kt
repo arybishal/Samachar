@@ -12,17 +12,27 @@ import java.time.LocalDate
 
 object Net {
     fun get(url: String, timeoutMs: Int = 15000): String? {
+        // Security (v1.2.0): https only (http upgraded), no private hosts.
+        val safeUrl = when {
+            url.startsWith("https://") -> url
+            url.startsWith("http://") -> "https://" + url.removePrefix("http://")
+            else -> return null
+        }
+        if (!ArticleExtract.isSafePublicUrl(safeUrl)) return null
         var conn: HttpURLConnection? = null
         return try {
-            conn = (URL(url).openConnection() as HttpURLConnection).apply {
+            conn = (URL(safeUrl).openConnection() as HttpURLConnection).apply {
                 connectTimeout = timeoutMs; readTimeout = timeoutMs
                 requestMethod = "GET"
-                setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) Samachar/1.1.0 (+https://github.com/arybishal/Samachar)")
+                setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) Samachar/1.2.0 (+https://github.com/arybishal/Samachar)")
                 setRequestProperty("Accept", "application/rss+xml, application/xml, text/html, application/json, */*")
                 instanceFollowRedirects = true
             }
             if (conn.responseCode !in 200..299) null
-            else conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            else {
+                val bytes = conn.inputStream.use { it.readBytes() }
+                if (bytes.size > 5 * 1024 * 1024) null else String(bytes, Charsets.UTF_8)
+            }
         } catch (_: Exception) { null } finally { conn?.disconnect() }
     }
 }
@@ -80,7 +90,7 @@ object Repository {
                     r.optString("sell").toDoubleOrNull() ?: 0.0,
                     cur.optInt("unit", 1), date))
             }
-            out
+            out.distinctBy { it.code }
         } catch (_: Exception) { emptyList() }
     }
 
