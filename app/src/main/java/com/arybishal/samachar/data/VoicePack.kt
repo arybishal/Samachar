@@ -5,6 +5,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import android.os.StatFs
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -29,7 +31,9 @@ import java.security.MessageDigest
  * app-private storage (~95 MB installed). v1.6.0 kept only a whitelist of
  * espeak files; v1.6.1 extracts the complete pack exactly like TechKura's
  * working voice, and an already-downloaded v1.6.0 pack stays valid (no
- * re-download needed) — repair re-downloads only if validation fails.
+ * re-download needed). v1.6.2: commons-io/lang3 bundled (root cause),
+ * .part resume, temp-extract + verify + atomic rename, catch Throwable,
+ * broken/incomplete pack detected as needs-repair, never as installed.
  */
 object VoicePack {
     const val PACK_ID = "ne_NP-google-medium"
@@ -54,9 +58,8 @@ object VoicePack {
     fun tokensFile(context: Context): File = File(dir(context), "tokens.txt")
     fun espeakDir(context: Context): File = File(dir(context), "espeak-ng-data")
 
-    /** Files the engine needs; empty list = pack complete. */
-    fun missingFiles(context: Context): List<String> {
-        val d = dir(context)
+    /** Files the engine needs in [d]; empty list = pack complete. */
+    fun missingIn(d: File): List<String> {
         val required = listOf(
             "$PACK_ID.onnx", "tokens.txt",
             "espeak-ng-data/ne_dict", "espeak-ng-data/phondata",
@@ -72,23 +75,43 @@ object VoicePack {
         return missing
     }
 
+    fun missingFiles(context: Context): List<String> = missingIn(dir(context))
+
     fun isInstalled(context: Context): Boolean = try {
         missingFiles(context).isEmpty()
-    } catch (_: Exception) { false }
+    } catch (_: Throwable) { false }
+
+    /**
+     * v1.6.2: a pack dir/.part left by the broken v1.6.0/v1.6.1 extraction
+     * (missing commons-io/lang3) is NOT installed — it needs one-tap repair.
+     */
+    fun needsRepair(context: Context): Boolean = try {
+        if (isInstalled(context)) false
+        else {
+            val d = dir(context)
+            val hasFiles = d.exists() && d.walkTopDown().any { it.isFile }
+            val part = File(File(context.filesDir, "voice"), "pack.tar.bz2.part")
+            hasFiles || (part.isFile && part.length() > 0)
+        }
+    } catch (_: Throwable) { false }
+
+    /** Resume only a partial archive smaller than the full one. */
+    fun resumeFrom(partBytes: Long, totalBytes: Long): Long =
+        if (partBytes in 1 until totalBytes) partBytes else 0L
 
     /** Pack layout version from the stamp file (1 = v1.6.0 whitelist). */
     fun packVersion(context: Context): Int = try {
         val stamp = File(dir(context), ".installed").readText().trim()
         stamp.substringBefore(':').toIntOrNull() ?: 1
-    } catch (_: Exception) { 0 }
+    } catch (_: Throwable) { 0 }
 
     fun installedBytes(context: Context): Long = try {
         dir(context).walkTopDown().filter { it.isFile }.sumOf { it.length() }
-    } catch (_: Exception) { 0L }
+    } catch (_: Throwable) { 0L }
 
     fun delete(context: Context) {
-        try { File(context.filesDir, "voice").deleteRecursively() } catch (_: Exception) { }
-        installed = false
+        try { File(context.filesDir, "voice").deleteRecursively() } catch (_: Throwable) { }
+        installed = false; needsRepairState = false
     }
 
     /** Only entries inside the pack's top folder are extracted (in full). */
@@ -110,6 +133,7 @@ object VoicePack {
 
     // ---- shared download state (Settings + reader show the same progress) ----
     var installed by mutableStateOf(false)
+    var needsRepairState by mutableStateOf(false)
     var downloading by mutableStateOf(false)
     var progress by mutableFloatStateOf(0f)
     var statusLabel by mutableStateOf("")
@@ -118,7 +142,10 @@ object VoicePack {
     @Volatile private var cancelled = false
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
-    fun refreshInstalled(context: Context) { installed = isInstalled(context) }
+    fun refreshInstalled(context: Context) {
+        installed = isInstalled(context)
+        needsRepairState = !installed && needsRepair(context)
+    }
 
     fun startDownload(context: Context, onDone: (Boolean) -> Unit = {}) {
         if (downloading) return
@@ -130,10 +157,15 @@ object VoicePack {
                 try { downloadAndInstall(app) { f, label ->
                         scope.launch { progress = f; statusLabel = label }
                     }; true
-                } catch (e: Exception) {
+                } catch (e: CancellationException) {
+                    scope.launch { errorLabel = "Download रोकियो — फेरि थिच्दा त्यहीँबाट सुरु हुन्छ" }
+                    false
+                } catch (t: Throwable) {
+                    // v1.6.2: Error (NoClassDefFoundError/OOM) must never
+                    // escape — that is exactly what broke v1.6.0/v1.6.1.
                     scope.launch {
-                        errorLabel = if (cancelled) "Download रोकियो"
-                        else "Download भएन — इन्टरनेट जाँच गरेर फेरि प्रयास गर्नुहोस्"
+                        errorLabel = if (cancelled) "Download रोकियो — फेरि थिच्दा त्यहीँबाट सुरु हुन्छ"
+                        else "Download भएन (${t.javaClass.simpleName}) — इन्टरनेट जाँच गरेर फेरि प्रयास गर्नुहोस्"
                     }
                     false
                 }
@@ -151,57 +183,35 @@ object VoicePack {
         val voiceRoot = File(context.filesDir, "voice").apply { mkdirs() }
         val archive = File(voiceRoot, "pack.tar.bz2.part")
         val tmpDir = File(voiceRoot, "tmp-$PACK_ID")
+        // Free-space guard: remaining download + extracted pack + margin.
+        val free = try { StatFs(voiceRoot.absolutePath).availableBytes }
+            catch (_: Throwable) { Long.MAX_VALUE }
+        val need = (ARCHIVE_BYTES - archive.length()).coerceAtLeast(0) +
+            110L * 1024 * 1024
+        if (free < need) throw IllegalStateException(
+            "storage कम छ — करिब ${OfflineLimits.formatBytes(need)} खाली चाहिन्छ")
         try {
-            // 1) download with progress, https + pinned hosts only
-            var url = URL(DOWNLOAD_URL)
-            var conn: HttpURLConnection? = null
-            var redirects = 0
-            while (true) {
-                if (url.protocol != "https" || url.host !in ALLOWED_REDIRECT_HOSTS)
-                    throw SecurityException("blocked host ${url.host}")
-                conn = (url.openConnection() as HttpURLConnection).apply {
-                    instanceFollowRedirects = false
-                    connectTimeout = 20_000; readTimeout = 30_000
-                    setRequestProperty("User-Agent", "Samachar")
-                }
-                val code = conn.responseCode
-                if (code in 300..399) {
-                    val loc = conn.getHeaderField("Location")
-                        ?: throw IllegalStateException("redirect without location")
-                    conn.disconnect()
-                    if (++redirects > 5) throw IllegalStateException("too many redirects")
-                    url = URL(url, loc)
-                } else if (code == 200) break
-                else throw IllegalStateException("HTTP $code")
-            }
-            val total = conn!!.contentLengthLong
-            if (total > MAX_ARCHIVE_BYTES) throw SecurityException("archive too large")
+            if (archive.length() > ARCHIVE_BYTES) archive.delete()
+            if (archive.length() < ARCHIVE_BYTES) fetchArchive(archive, onProgress)
+            if (archive.length() != ARCHIVE_BYTES) throw IllegalStateException(
+                "download अधुरो (${archive.length()} / $ARCHIVE_BYTES) — फेरि प्रयास गर्नुहोस्")
+            // Verify hash of the whole archive before touching contents.
+            onProgress(0.86f, "जाँच हुँदैछ…")
             val digest = MessageDigest.getInstance("SHA-256")
-            var done = 0L
-            BufferedInputStream(conn.inputStream).use { input ->
-                FileOutputStream(archive).use { out ->
-                    val buf = ByteArray(64 * 1024)
-                    while (true) {
-                        if (cancelled) throw InterruptedException("cancelled")
-                        val n = input.read(buf)
-                        if (n < 0) break
-                        done += n
-                        if (done > MAX_ARCHIVE_BYTES) throw SecurityException("archive too large")
-                        digest.update(buf, 0, n)
-                        out.write(buf, 0, n)
-                        val frac = if (total > 0) done.toFloat() / total else 0f
-                        onProgress(frac * 0.85f,
-                            "Download हुँदैछ… ${OfflineLimits.formatBytes(done)}" +
-                                if (total > 0) " / ${OfflineLimits.formatBytes(total)}" else "")
-                    }
+            BufferedInputStream(archive.inputStream()).use { input ->
+                val buf = ByteArray(64 * 1024)
+                while (true) {
+                    val n = input.read(buf); if (n < 0) break
+                    digest.update(buf, 0, n)
                 }
             }
-            conn.disconnect()
-            // 2) verify hash before touching the archive contents
             val sha = digest.digest().joinToString("") { "%02x".format(it) }
-            if (sha != ARCHIVE_SHA256) throw SecurityException("hash mismatch")
-            onProgress(0.87f, "जाँच भयो, आवाज तयार हुँदैछ…")
-            // 3) extract the full pack, zip-slip guarded, capped
+            if (sha != ARCHIVE_SHA256) {
+                archive.delete() // corrupt: retry must start clean
+                throw SecurityException("hash mismatch")
+            }
+            onProgress(0.88f, "जाँच भयो, आवाज तयार हुँदैछ…")
+            // Extract full pack to temp, zip-slip guarded, capped.
             tmpDir.deleteRecursively(); tmpDir.mkdirs()
             var extracted = 0L; var entries = 0
             TarArchiveInputStream(
@@ -230,23 +240,81 @@ object VoicePack {
                     entry = tar.nextEntry
                 }
             }
-            // 4) verify + atomic-ish swap into place
-            val model = File(tmpDir, "$PACK_ID.onnx")
-            if (!model.isFile || model.length() != MODEL_BYTES ||
-                !File(tmpDir, "tokens.txt").isFile ||
-                !File(tmpDir, "espeak-ng-data/ne_dict").isFile)
-                throw IllegalStateException("pack incomplete")
-            File(tmpDir, ".installed").writeText("2:$ARCHIVE_SHA256")
+            // Verify required files in temp, stamp, atomic rename into place.
+            File(tmpDir, ".installed").writeText("3:$ARCHIVE_SHA256")
+            val missing = missingIn(tmpDir)
+            if (missing.isNotEmpty()) throw IllegalStateException(
+                "pack अधुरो (${missing.first()}) — फेरि download गर्नुहोस्")
             val dest = dir(context)
             dest.deleteRecursively()
             if (!tmpDir.renameTo(dest)) {
                 tmpDir.copyRecursively(dest, overwrite = true)
                 tmpDir.deleteRecursively()
             }
+            if (!isInstalled(context)) throw IllegalStateException(
+                "pack install भएर पनि जाँच मिलेन — फेरि प्रयास गर्नुहोस्")
+            archive.delete()
             onProgress(1f, "नेपाली आवाज तयार भयो")
+        } catch (t: Throwable) {
+            // Keep the .part for resume; only temp extraction is discarded.
+            try { if (tmpDir.exists()) tmpDir.deleteRecursively() } catch (_: Throwable) { }
+            throw t
+        }
+    }
+
+    /** Stream archive to [archive], resuming a .part with HTTP Range. */
+    private fun fetchArchive(archive: File, onProgress: (Float, String) -> Unit) {
+        var resumeFrom = resumeFrom(archive.length(), ARCHIVE_BYTES)
+        var url = URL(DOWNLOAD_URL)
+        var conn: HttpURLConnection? = null
+        var redirects = 0
+        while (true) {
+            if (url.protocol != "https" || url.host !in ALLOWED_REDIRECT_HOSTS)
+                throw SecurityException("blocked host ${url.host}")
+            conn = (url.openConnection() as HttpURLConnection).apply {
+                instanceFollowRedirects = false
+                connectTimeout = 20_000; readTimeout = 60_000
+                setRequestProperty("User-Agent", "Samachar")
+                if (resumeFrom > 0) setRequestProperty("Range", "bytes=$resumeFrom-")
+            }
+            val code = conn.responseCode
+            if (code in 300..399) {
+                val loc = conn.getHeaderField("Location")
+                    ?: throw IllegalStateException("redirect without location")
+                conn.disconnect()
+                if (++redirects > 5) throw IllegalStateException("too many redirects")
+                url = URL(url, loc)
+            } else break
+        }
+        val append = when (conn!!.responseCode) {
+            206 -> resumeFrom > 0
+            200 -> false // server ignored Range: restart cleanly
+            416 -> { archive.delete(); throw IllegalStateException(
+                "download फेरि सुरु भयो — फेरि थिच्नुहोस्") }
+            else -> throw IllegalStateException("HTTP ${conn.responseCode}")
+        }
+        var done = if (append) resumeFrom else 0L
+        try {
+            BufferedInputStream(conn.inputStream).use { input ->
+                FileOutputStream(archive, append).use { out ->
+                    val buf = ByteArray(64 * 1024)
+                    while (true) {
+                        if (cancelled) throw InterruptedException("cancelled")
+                        val n = input.read(buf)
+                        if (n < 0) break
+                        done += n
+                        if (done > MAX_ARCHIVE_BYTES)
+                            throw SecurityException("archive too large")
+                        out.write(buf, 0, n)
+                        onProgress(done.toFloat() / ARCHIVE_BYTES * 0.85f,
+                            "Download हुँदैछ… ${OfflineLimits.formatBytes(done)}" +
+                                " / ${OfflineLimits.formatBytes(ARCHIVE_BYTES)}")
+                    }
+                    out.flush()
+                }
+            }
         } finally {
-            try { archive.delete() } catch (_: Exception) { }
-            try { if (tmpDir.exists()) tmpDir.deleteRecursively() } catch (_: Exception) { }
+            try { conn.disconnect() } catch (_: Throwable) { }
         }
     }
 }
