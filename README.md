@@ -37,6 +37,8 @@ Nepal ka top news portal haru ko samachar eutai Android app ma, **kunai ads bina
 - **Offline count + refresh timing (v1.5.0)** — home ma miti ko chheu ma 📥 kati samachar offline chha; auto-refresh 25/40 min, 1/2 ghanta chhanna milne, charging-ma-matra ra WiFi-ma-matra option; "sabai refresh" manual button progress sahit
 - **Gadgets + Nepal Tech (v1.5.0)** — gadget samachar/review + mobile mulya; TechPana, ICT Frame (Nepali+English), NepaliTelecom, Gadgets in Nepal, Techmandu, TechSansar ko samachar srot anusar, pura article offline sahit. GadgetByte/TechLekh feed nabhayekale website link matra
 
+- **Nepali awaj (v1.6.0)** — samachar kholepachhi mathi nai thulo "▶ समाचार सुन्नुहोस्" button; ekpatak ~77 MB ko Piper Nepali voice pack download garepachhi pura samachar, katha ra kitab phone mai offline Nepali awajma suninchha (play/pause, gati chhanna milne, screen off garda pani notification bata control). Voice pack APK bhitra chhaina — Settings bata download/delete milchha; pack nabhayema phone ko afnai awaj fallback chha
+
 ## Sources & credit
 Samachar le kunai samachar afai lekhdaina. Sabai samachar sambandhit portal ko public RSS feed bata aauchha, harek samachar ma **mul srot ko naam** ra **Original link** diinchha. Samachar ko sarbadhi­kar sambandhit portal mai rahanchha.
 - Rashifal: Khabarhub (jyotish pandit Surya Nath Luitel)
@@ -48,6 +50,7 @@ Samachar le kunai samachar afai lekhdaina. Sabai samachar sambandhit portal ko p
 - Share bajar data: YONEPSE (NEPSE/Merolagani/ShareSansar bata sankalit, delayed); IPO natija: CDSC official page
 - Patro bida: Griha Mantralaya ko 2083 Rajpatra suchana (Patrobar dataset); tithi ganana garieko (official panchanga sanga kahile kahi ek din farak parna sakchha)
 - Emergency/dutawas number: official srot bata jaanchieko (22 Dec 2026)
+- Nepali awaj: Piper `ne_NP-google-medium` voice (CC BY-SA 4.0, dataset OpenSLR-43), sherpa-onnx 1.13.8 runtime (Apache-2.0) bata phone mai chalne; voice pack official sherpa-onnx tts-models release bata SHA-256 jaanch garera download hunchha
 - Kitab/katha/dharma: Nepali Wikibooks + Nepali Wikipedia (CC BY-SA), mul purana kriti sarbajanik kshetra; Shiva Puran/Bhagavata ko purna Nepali khula anuwad verified nabhetiyeko le rakhiako chhaina
 
 ## Tech

@@ -87,3 +87,10 @@ sample notes/labels, hardcoded sample content, seeded saved items, placeholder w
   toggle in Offline settings card; उपयोगी category "💻 ग्याजेट्स / टेक"
   (ग्याजेट्स, नेपाल टेक, मोबाइल मूल्य) — tech screens reuse SubBar, source
   chips, NewsRow, hero-card phone-price banner, source list card.
+
+- v1.6.0 Nepali voice: reader headline muni TOP ma full-width red
+  (radius15, min-height 58) "▶ समाचार सुन्नुहोस् / नेपाली आवाज" button —
+  play/pause/preparing state tyahi button ma; prompt/player bar tyasko
+  muni, source card ra Save/Share tespachhi. Settings ma "नेपाली आवाज"
+  card (download progress/cancel/delete/speed chips/test) ustai card
+  design ma. Library reader ma red "🎙 सुन्नुहोस्" button.

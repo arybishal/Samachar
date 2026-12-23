@@ -6,3 +6,6 @@ keystore/
 *.apk
 *.aab
 .idea/
+app/libs/
+.tts-work/
+tts-test/
