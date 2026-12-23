@@ -207,6 +207,12 @@ class Prefs(context: Context) {
     var seenMatchIds: Set<String>
         get() = sp.getStringSet("seenMatch", emptySet()) ?: emptySet()
         set(v) = sp.edit().putStringSet("seenMatch", v.take(100).toSet()).apply()
+    // v1.6.0 Nepali voice speed (0.8/1.0/1.15/1.3); pack presence is read
+    // from files, not prefs, so a deleted pack never looks installed.
+    var voiceSpeed: Float
+        get() = sp.getFloat("voiceSpeed", 1.0f).let {
+            if (it in listOf(0.8f, 1.0f, 1.15f, 1.3f)) it else 1.0f }
+        set(v) = sp.edit().putFloat("voiceSpeed", v).apply()
     var seenIpoCompanies: Set<String>
         get() = sp.getStringSet("seenIpo", emptySet()) ?: emptySet()
         set(v) = sp.edit().putStringSet("seenIpo", v).apply()
