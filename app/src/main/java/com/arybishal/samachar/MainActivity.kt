@@ -5,10 +5,12 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.*
+import com.arybishal.samachar.data.ArticleBodyStore
 import com.arybishal.samachar.data.KeyDataCache
 import com.arybishal.samachar.data.OfflineLimits
 import com.arybishal.samachar.data.Prefs
 import com.arybishal.samachar.data.SyncEngine
+import com.arybishal.samachar.data.TechData
 import com.arybishal.samachar.ui.AppRoot
 import com.arybishal.samachar.ui.AppState
 import com.arybishal.samachar.ui.ImageCache
@@ -22,10 +24,12 @@ import kotlinx.coroutines.launch
 class SamacharApp : Application() {
     override fun onCreate() {
         super.onCreate()
-        ImageCache.diskDir = java.io.File(cacheDir, "images")
-        Notify.ensureChannels(this)
-        Notify.scheduleAll(this, Prefs(this))
-        AutoRefreshWorker.schedule(this, Prefs(this))
+        // Launch-path audit (AGENTS.md lesson): non-essential startup work
+        // is guarded so a worker/notification failure can never crash launch.
+        try { ImageCache.diskDir = java.io.File(cacheDir, "images") } catch (_: Exception) { }
+        try { Notify.ensureChannels(this) } catch (_: Exception) { }
+        try { Notify.scheduleAll(this, Prefs(this)) } catch (_: Exception) { }
+        try { AutoRefreshWorker.schedule(this, Prefs(this)) } catch (_: Exception) { }
         // v1.3.0 widgets: keep periodic refresh scheduled if any widget placed
         try {
             val awm = android.appwidget.AppWidgetManager.getInstance(this)
@@ -102,9 +106,17 @@ class MainActivity : ComponentActivity() {
                 state.online = isOnline()
                 scope.launch {
                     state.refreshing = true
+                    state.refreshLabel = "सबै update हुँदैछ…"
                     val result = try {
-                        SyncEngine.syncAll(this@MainActivity, prefs)
+                        SyncEngine.syncAll(this@MainActivity, prefs) { _, _, label ->
+                            state.refreshLabel = label
+                        }
                     } catch (_: Exception) { null }
+                    state.refreshLabel = null
+                    if (result != null) {
+                        state.offlineCount = result.offlineCount
+                        if (result.techNews.isNotEmpty()) state.techNews = result.techNews
+                    }
                     if (result != null && result.fetchedFresh) {
                         state.news = result.news
                         state.lastUpdatedAt = prefs.lastFetchAt
@@ -112,7 +124,7 @@ class MainActivity : ComponentActivity() {
                         state.offlineNote = if (result.failedSources.isNotEmpty())
                             "केही स्रोत लोड भएनन्: ${result.failedSources.joinToString(", ")}" else null
                         if (manual) state.toast =
-                            "ताजा समाचार अपडेट भयो • ${npNum(result.bodiesReady)}/${npNum(result.bodiesTotal)} offline तयार"
+                            "सबै अपडेट भयो • 📥 ${npNum(result.offlineCount)} समाचार offline तयार"
                     } else {
                         if (result != null && result.news.isNotEmpty()) state.news = result.news
                         state.online = isOnline()
@@ -150,6 +162,9 @@ class MainActivity : ComponentActivity() {
                 // instant open from cache, then live refresh in background
                 state.lastUpdatedAt = prefs.lastFetchAt
                 state.online = isOnline()
+                try { state.offlineCount = ArticleBodyStore.count(this@MainActivity) }
+                catch (_: Exception) { }
+                try { state.techNews = TechData.loadCache(prefs) } catch (_: Exception) { }
                 loadCachedKeyData()
                 val cached = prefs.cachedNews()
                 if (cached.isNotEmpty()) {
@@ -160,7 +175,7 @@ class MainActivity : ComponentActivity() {
                     else OfflineLimits.offlineLabel(prefs.lastFetchAt)
                 }
                 // refresh on open when stale (2h) or empty; manual always works
-                if (cached.isEmpty() || OfflineLimits.isStale(prefs.lastFetchAt)) {
+                if (cached.isEmpty() || OfflineLimits.isStaleFor(prefs.lastFetchAt, prefs.autoRefreshMinutes)) {
                     refresh(manual = false)
                 } else {
                     state.loading = false
@@ -171,6 +186,8 @@ class MainActivity : ComponentActivity() {
                         OfflineLimits.prefetchSet(cached).forEach {
                             SyncEngine.ensureBody(this@MainActivity, it)
                         }
+                        try { state.offlineCount = ArticleBodyStore.count(this@MainActivity) }
+                        catch (_: Exception) { }
                     }
                 }
                 checkUpdate(manual = false)
@@ -181,7 +198,7 @@ class MainActivity : ComponentActivity() {
                 val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
                     if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
                         state.online = isOnline()
-                        if (OfflineLimits.isStale(prefs.lastFetchAt)) {
+                        if (OfflineLimits.isStaleFor(prefs.lastFetchAt, prefs.autoRefreshMinutes)) {
                             refresh(manual = false)
                         }
                     }
