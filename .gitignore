@@ -6,6 +6,6 @@ keystore/
 *.apk
 *.aab
 .idea/
-app/libs/
+# app/libs jars are committed (sherpa classes + commons trio)
 .tts-work/
 tts-test/
