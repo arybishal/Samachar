@@ -120,6 +120,20 @@ fun NepaliVoiceCard(state: AppState) {
                 }
             }
         }
+        if (NepaliVoicePlayer.errorLabel != null && !VoicePack.downloading) {
+            Spacer(Modifier.height(10.dp))
+            Text(NepaliVoicePlayer.errorLabel!!, fontFamily = Mukta,
+                fontWeight = FontWeight.Bold, fontSize = 13.sp,
+                color = SamacharColors.Red)
+            Spacer(Modifier.height(8.dp))
+            VoiceButton("🔧 आवाज pack मर्मत (फेरि download)", p.soft, p.blue2) {
+                NepaliVoicePlayer.releaseEngine()
+                VoicePack.startDownload(context) { ok ->
+                    state.toast = if (ok) "मर्मत भयो — आवाज जाँच्नुहोस् थिच्नुहोस्"
+                    else "मर्मत भएन, इन्टरनेट जाँच गर्नुहोस्"
+                }
+            }
+        }
         if (VoicePack.installed) {
             Spacer(Modifier.height(14.dp))
             Text("आवाजको गति", fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,

@@ -712,9 +712,14 @@ fun ArticleScreen(state: AppState, item: NewsItem, onClose: () -> Unit) {
                         Column {
                             Text(item.title, fontFamily = SerifDevanagari, fontWeight = FontWeight.ExtraBold,
                                 fontSize = 26.sp, lineHeight = 37.sp, color = p.ink)
-                            if (item.summary.isNotBlank() && item.body.isNotBlank()) {
+                            // v1.6.1: decode entities (cached items may hold
+                            // literal &nbsp;) and hide a mismatched summary
+                            val cleanSummary = Rss.decodeEntities(item.summary)
+                                .replace(Regex("\\s+"), " ").trim()
+                            if (cleanSummary.isNotBlank() && item.body.isNotBlank() &&
+                                summaryBelongs(item.title, cleanSummary, item.body)) {
                                 Spacer(Modifier.height(10.dp))
-                                Text(item.summary.take(280), fontFamily = Mukta, fontSize = 17.sp,
+                                Text(cleanSummary.take(280), fontFamily = Mukta, fontSize = 17.sp,
                                     lineHeight = 28.9.sp, color = p.muted)
                             }
                         }
