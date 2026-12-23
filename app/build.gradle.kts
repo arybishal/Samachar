@@ -22,8 +22,8 @@ android {
         applicationId = appId
         minSdk = 26
         targetSdk = 35
-        versionCode = 8
-        versionName = "1.6.1"
+        versionCode = 9
+        versionName = "1.6.2"
         // v1.6.1: sherpa-onnx 1.12.23 native libs (arm64 phones + x86_64
         // emulators), same proven stack as TechKura. The 1.13.8 static-link
         // AAR used in v1.6.0 failed to start the voice on the user's phone.
@@ -77,8 +77,15 @@ dependencies {
     // + native libs in jniLibs (arm64-v8a + x86_64, extracted from the
     // official AAR) — identical files to TechKura's working voice.
     implementation(files("libs/sherpa-onnx-1.12.23-classes.jar"))
-    // tar.bz2 extraction of the optional voice pack (Apache-2.0)
-    implementation("org.apache.commons:commons-compress:1.27.1")
+    // tar.bz2 extraction of the optional voice pack (Apache-2.0).
+    // v1.6.2 ROOT-CAUSE FIX: commons-compress needs commons-io +
+    // commons-lang3 at RUNTIME; v1.6.0/v1.6.1 dex had compress but zero
+    // io/lang3 classes, so BZip2 extraction died with NoClassDefFoundError
+    // and the pack never installed. Bundle TechKura's proven trio as
+    // byte-identical jars (hashes in README) instead of Maven.
+    implementation(files("libs/commons-compress-1.26.2.jar"))
+    implementation(files("libs/commons-io-2.16.1.jar"))
+    implementation(files("libs/commons-lang3-3.14.0.jar"))
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303") // real org.json for JVM unit tests (android.jar stub throws)
 }
