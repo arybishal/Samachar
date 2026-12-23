@@ -15,13 +15,16 @@ import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
 
 /**
- * v1.4.0 auto-refresh: every 2 hours in background (WorkManager periodic,
- * battery-friendly — no exact alarms, no foreground service). Refreshes
- * news + full bodies + rashifal/exchange/gold/weather/NEPSE/sports and
- * phone prices (daily TTL) into the offline cache.
- * WiFi-only option maps to NetworkType.UNMETERED. The Offline Pack WiFi
- * auto-sync option uses the same worker with an unmetered constraint and
- * also stamps the pack time after a successful sync.
+ * Auto-refresh in background (WorkManager periodic, battery-friendly —
+ * no exact alarms, no foreground service). v1.4.0: every 2 hours.
+ * v1.5.0: user timing 25/40/60/120 minutes, optional charging-only
+ * (Constraints.setRequiresCharging) and WiFi-only (UNMETERED), in any
+ * combination the user picks in Settings. Each run refreshes news +
+ * Nepal tech/gadgets + full bodies + rashifal/exchange/gold/weather/
+ * NEPSE/sports and phone prices (daily TTL) into the offline cache, so
+ * everything shown stays readable offline within the existing caps.
+ * The Offline Pack WiFi auto-sync option uses the same worker with an
+ * unmetered constraint and stamps the pack time after a successful sync.
  */
 class AutoRefreshWorker(context: Context, params: WorkerParameters) :
     Worker(context, params) {
@@ -56,16 +59,18 @@ class AutoRefreshWorker(context: Context, params: WorkerParameters) :
                 return
             }
             val wifiOnly = prefs.wifiOnlyRefresh || prefs.offlinePackWifiSync
+            val minutes = OfflineLimits.validInterval(prefs.autoRefreshMinutes)
             val req = PeriodicWorkRequest.Builder(
                 AutoRefreshWorker::class.java,
-                OfflineLimits.AUTO_REFRESH_HOURS, TimeUnit.HOURS)
+                minutes.toLong(), TimeUnit.MINUTES)
                 .setConstraints(Constraints.Builder()
                     .setRequiredNetworkType(networkType(wifiOnly))
+                    .setRequiresCharging(prefs.chargingOnlyRefresh)
                     .setRequiresBatteryNotLow(true)
                     .build())
                 .build()
-            // KEEP on app start (don't reset the 2h clock); REPLACE when the
-            // user toggles a setting so WiFi-only takes effect immediately.
+            // KEEP on app start (don't reset the clock); REPLACE when the
+            // user changes timing/WiFi/charging so it takes effect at once.
             wm.enqueueUniquePeriodicWork(NAME,
                 if (replace) ExistingPeriodicWorkPolicy.REPLACE
                 else ExistingPeriodicWorkPolicy.KEEP, req)

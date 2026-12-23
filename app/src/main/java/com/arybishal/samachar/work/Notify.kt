@@ -30,6 +30,7 @@ object Notify {
     const val CHANNEL_BREAKING = "breaking"
     const val CHANNEL_DIGEST = "digest"
     const val CHANNEL_EMERGENCY = "emergency"
+    const val CHANNEL_HEADLINES = "headlines"
 
     fun ensureChannels(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
@@ -45,6 +46,10 @@ object Notify {
         nm.createNotificationChannel(NotificationChannel(
             CHANNEL_DIGEST, "बिहानको सारांश र राशिफल", NotificationManager.IMPORTANCE_DEFAULT).apply {
             description = "बिहान ७ बजे मुख्य समाचार र राशिफल"
+        })
+        nm.createNotificationChannel(NotificationChannel(
+            CHANNEL_HEADLINES, "मुख्य समाचार (२–३ घण्टा)", NotificationManager.IMPORTANCE_DEFAULT).apply {
+            description = "हरेक २ वा ३ घण्टामा १० मुख्य समाचारको शीर्षक"
         })
     }
 
@@ -68,6 +73,17 @@ object Notify {
             wm.enqueueUniquePeriodicWork("samachar-breaking", ExistingPeriodicWorkPolicy.KEEP, req)
         } else {
             wm.cancelUniqueWork("samachar-breaking")
+        }
+        // v1.5.0: headline notification every 2/3 hours (user setting)
+        if (prefs.headlinePush) {
+            val req = PeriodicWorkRequest.Builder(
+                HeadlineWorker::class.java, prefs.headlineIntervalHours.toLong(), TimeUnit.HOURS)
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                .build()
+            wm.enqueueUniquePeriodicWork("samachar-headlines",
+                ExistingPeriodicWorkPolicy.REPLACE, req)
+        } else {
+            wm.cancelUniqueWork("samachar-headlines")
         }
         if (prefs.digestPush || prefs.rashifalPush || prefs.ipoAlert || prefs.docExpiries().isNotEmpty()) {
             val delay = minutesUntilNext7amNepal()
@@ -124,6 +140,45 @@ object Notify {
                 NotificationCompat.PRIORITY_DEFAULT else NotificationCompat.PRIORITY_HIGH)
             .setCategory(if (channel == CHANNEL_EMERGENCY)
                 NotificationCompat.CATEGORY_ALARM else NotificationCompat.CATEGORY_EVENT)
+            .build()
+        try { NotificationManagerCompat.from(context).notify(id, notif) } catch (_: SecurityException) { }
+    }
+
+    /** v1.5.0: expandable notification listing 10 headlines (InboxStyle).
+     *  Tap opens the headline list page; each title there opens its article.
+     *  (Android allows only one tap target per notification body.) */
+    fun postHeadlines(context: Context, items: List<NewsItem>) {
+        ensureChannels(context)
+        if (items.isEmpty()) return
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ActivityCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
+            != PackageManager.PERMISSION_GRANTED) return
+        val id = 7500
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra("open_target", "headlines")
+            data = android.net.Uri.parse("samachar://open/headlines")
+        }
+        val pending = PendingIntent.getActivity(context, id, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val style = NotificationCompat.InboxStyle()
+            .setBigContentTitle("📰 मुख्य समाचार (${npNum(items.size)} शीर्षक)")
+            .setSummaryText("Samachar • tap गरेर पढ्नुहोस्")
+        items.forEachIndexed { i, n ->
+            style.addLine("${npNum(i + 1)}. ${n.title} — ${n.sourceName}")
+        }
+        val notif = NotificationCompat.Builder(context, CHANNEL_HEADLINES)
+            .setSmallIcon(R.drawable.ic_stat_samachar)
+            .setLargeIcon(largeIcon(context))
+            .setColor(0xFF0B2C5F.toInt())
+            .setContentTitle("📰 मुख्य समाचार")
+            .setContentText(items.first().title)
+            .setStyle(style)
+            .setSubText("मुख्य समाचार")
+            .setAutoCancel(true)
+            .setContentIntent(pending)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setCategory(NotificationCompat.CATEGORY_EVENT)
             .build()
         try { NotificationManagerCompat.from(context).notify(id, notif) } catch (_: SecurityException) { }
     }
@@ -292,6 +347,52 @@ class DigestWorker(context: Context, params: WorkerParameters) : Worker(context,
         } finally {
             Notify.scheduleAll(applicationContext, prefs) // reschedule for tomorrow 7am
         }
+        return Result.success()
+    }
+}
+
+/** Pure headline selection (unit-tested): newest/most-covered first,
+ *  dedup by id + normalized title, already-notified pushed to the back.
+ *  Returns 10 when available; empty when fewer than 3 fresh (no spam). */
+fun pickHeadlines(items: List<NewsItem>, seenIds: Set<String>, count: Int = 10): List<NewsItem> {
+    val seenTitles = seenIds.filter { it.startsWith("t:") }.toSet()
+    val sorted = items.sortedWith(
+        compareByDescending<NewsItem> { it.dupCount }.thenByDescending { it.publishedAt })
+    val fresh = sorted.filter {
+        it.id !in seenIds && ("t:" + normalizeTitle(it.title).hashCode()) !in seenTitles
+    }
+    if (fresh.size < 3) return emptyList()
+    val picked = fresh.take(count).toMutableList()
+    if (picked.size < count) {
+        for (item in sorted) {
+            if (picked.size >= count) break
+            if (picked.none { it.id == item.id }) picked.add(item)
+        }
+    }
+    return picked
+}
+
+/** v1.5.0: every 2/3 hours post 10 headlines; respects quiet hours,
+ *  dedups against previously notified, saves ids for the tap list page. */
+class HeadlineWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
+    override fun doWork(): Result {
+        val prefs = Prefs(applicationContext)
+        if (!prefs.headlinePush) return Result.success()
+        if (Notify.inQuietHours(prefs)) return Result.success()
+        val result = runBlocking { Repository.fetchNews(prefs.enabledSources, prefs.allSources()) }
+        if (result.items.isEmpty()) return Result.retry()
+        prefs.saveCachedNews(result.items)
+        prefs.lastFetchAt = System.currentTimeMillis()
+        val picked = pickHeadlines(result.items, prefs.seenHeadlineIds)
+        if (picked.isEmpty()) return Result.success() // nothing fresh: no spam
+        prefs.lastHeadlineIds = picked.map { it.id }
+        val seen = prefs.seenHeadlineIds.toMutableSet()
+        picked.forEach {
+            seen.add(it.id)
+            seen.add("t:" + normalizeTitle(it.title).hashCode())
+        }
+        prefs.seenHeadlineIds = seen
+        Notify.postHeadlines(applicationContext, picked)
         return Result.success()
     }
 }
