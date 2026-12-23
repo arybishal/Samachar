@@ -1,6 +1,8 @@
 package com.arybishal.samachar
 
+import com.arybishal.samachar.data.Rss
 import com.arybishal.samachar.data.TtsText
+import com.arybishal.samachar.data.summaryBelongs
 import com.arybishal.samachar.data.VoicePack
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -53,19 +55,34 @@ class VoiceTest {
         assertTrue(out.contains("World Cup"))
     }
 
-    @Test fun voicePackWhitelist() {
-        assertTrue(VoicePack.isAllowedEntry(
+    @Test fun voicePackEntryFullExtraction() {
+        // v1.6.1 extracts the complete pack (like TechKura), not a whitelist
+        assertTrue(VoicePack.isPackEntry(
             "vits-piper-ne_NP-google-medium/ne_NP-google-medium.onnx"))
-        assertTrue(VoicePack.isAllowedEntry(
+        assertTrue(VoicePack.isPackEntry(
             "vits-piper-ne_NP-google-medium/espeak-ng-data/ne_dict"))
-        assertTrue(VoicePack.isAllowedEntry(
-            "vits-piper-ne_NP-google-medium/espeak-ng-data/lang/inc/ne"))
-        // huge unrelated dictionaries and anything outside the pack are dropped
-        assertFalse(VoicePack.isAllowedEntry(
+        assertTrue(VoicePack.isPackEntry(
             "vits-piper-ne_NP-google-medium/espeak-ng-data/ru_dict"))
-        assertFalse(VoicePack.isAllowedEntry("evil.sh"))
-        assertFalse(VoicePack.isAllowedEntry(
+        assertFalse(VoicePack.isPackEntry("evil.sh"))
+        assertFalse(VoicePack.isPackEntry(
             "vits-piper-ne_NP-google-medium/../../evil"))
+    }
+
+    @Test fun doubleEncodedEntitiesDecoded() {
+        assertEquals("ठेक्का लगाउने", Rss.decodeEntities("ठेक्का&amp;nbsp;लगाउने"))
+        assertEquals("a b", Rss.decodeEntities("a&nbsp;b"))
+        assertEquals("a & b", Rss.decodeEntities("a &amp; b"))
+    }
+
+    @Test fun mismatchedSummaryHidden() {
+        val title = "संसद् बहिष्कार गरेका प्रधानमन्त्री शाह रात छिप्पिँदै जाँदा फेसबुकमा झुल्किए"
+        val wrong = "प्रधानमन्त्री तथा मन्त्रिपरिषद्को कार्यालयको तीव्र दबाबमा रद्द गरिएको " +
+            "सुनकोशी मरिण डाइभर्सन बहुउद्देश्यीय आयोजनाको नयाँ ठेक्का लगाउने तयारी भएको छ।"
+        val body = "काठमाडौं– प्रतिनिधिसभाको विशेष अधिवेशनको पहिलो दिन बैठक बहिष्कार " +
+            "गरेका प्रधानमन्त्री बालेन शाह रात छिप्पिँदै जाँदा फेसबुकमा झुल्किएका छन्।"
+        assertFalse(summaryBelongs(title, wrong, body))
+        assertTrue(summaryBelongs(title,
+            "प्रधानमन्त्री शाह संसद् बहिष्कार गरेर राति फेसबुकमा झुल्किएका छन्।", body))
     }
 
     @Test fun voicePackZipSlipGuard() {
