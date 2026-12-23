@@ -80,3 +80,10 @@ sample notes/labels, hardcoded sample content, seeded saved items, placeholder w
   soft radius14 tiles, blue patro card, true-black dark variants. RemoteViews.
 - v1.3.0 मोबाइल मूल्य in उपयोगी (📱 मोबाइल category): GadgetByte Nepal price
   list, daily auto-refresh cache, source+date labelled unofficial.
+- v1.4.0 offline/auto-refresh (2h worker, Offline Pack, library कथा/लेख/
+  किताब/धर्म reader). v1.5.0: home dateline beside BS date a soft pill
+  chip "📥 X समाचार offline" (tap → Offline screen), AD date + updated
+  label below; refresh timing chips २५/४० मिनेट, १/२ घण्टा + charging-only
+  toggle in Offline settings card; उपयोगी category "💻 ग्याजेट्स / टेक"
+  (ग्याजेट्स, नेपाल टेक, मोबाइल मूल्य) — tech screens reuse SubBar, source
+  chips, NewsRow, hero-card phone-price banner, source list card.

@@ -34,6 +34,8 @@ Nepal ka top news portal haru ko samachar eutai Android app ma, **kunai ads bina
 - **Mobile mulya (v1.3.0)** — Nepal ma phone ko bhau (GadgetByte Nepal srot, daily auto-update), brand/price filter, compare
 - **Offline + Auto-refresh (v1.4.0)** — harek 2 ghanta background auto-update, dekhine samachar ko pura text + photo offline, Offline Pack download/progress/storage, WiFi-only option
 - **Katha/Lekh/Kitab/Dharma (v1.4.0)** — Munamadan, Bhanubhakta Ramayan, Gita, Mahabharat, Durga Saptashati, aajako shloka; download garera offline padhna milne reader (adhyaya, font, bookmark, continue). Sarbajanik kshetra / CC BY-SA path matra, srot+ijajat sahit
+- **Offline count + refresh timing (v1.5.0)** — home ma miti ko chheu ma 📥 kati samachar offline chha; auto-refresh 25/40 min, 1/2 ghanta chhanna milne, charging-ma-matra ra WiFi-ma-matra option; "sabai refresh" manual button progress sahit
+- **Gadgets + Nepal Tech (v1.5.0)** — gadget samachar/review + mobile mulya; TechPana, ICT Frame (Nepali+English), NepaliTelecom, Gadgets in Nepal, Techmandu, TechSansar ko samachar srot anusar, pura article offline sahit. GadgetByte/TechLekh feed nabhayekale website link matra
 
 ## Sources & credit
 Samachar le kunai samachar afai lekhdaina. Sabai samachar sambandhit portal ko public RSS feed bata aauchha, harek samachar ma **mul srot ko naam** ra **Original link** diinchha. Samachar ko sarbadhi­kar sambandhit portal mai rahanchha.
