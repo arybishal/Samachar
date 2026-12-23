@@ -130,11 +130,11 @@ fun dedupe(items: List<NewsItem>): List<NewsItem> {
         }
         if (dupIdx >= 0) {
             val k = kept[dupIdx]
+            // v1.6.1: never merge summary/body from another portal's item —
+            // that put a different story's summary under the headline.
             kept[dupIdx] = k.copy(
                 dupCount = k.dupCount + 1,
                 imageUrl = k.imageUrl ?: item.imageUrl,
-                body = if (k.body.length >= item.body.length) k.body else item.body,
-                summary = if (k.summary.length >= item.summary.length) k.summary else item.summary,
             )
         } else {
             kept.add(item); keptTokens.add(tokens)
@@ -150,4 +150,25 @@ fun topStory(items: List<NewsItem>): NewsItem? {
         val ageH = if (item.publishedAt > 0) (now - item.publishedAt) / 3600000.0 else 48.0
         item.dupCount * 10 + (if (item.imageUrl != null) 3 else 0) - ageH.coerceIn(0.0, 48.0) * 0.15
     }
+}
+
+/**
+ * Does [summary] belong to this article? Guards the reader against a
+ * mismatched summary (wrong story text under the headline): the summary
+ * must share meaningful words with the title or the body.
+ */
+fun summaryBelongs(title: String, summary: String, body: String): Boolean {
+    val clean = Rss.decodeEntities(summary).trim()
+    if (clean.length < 20) return false
+    // keep Devanagari combining marks (\p{M}) or words shatter into letters
+    fun tokens(t: String) = Rss.decodeEntities(t).lowercase()
+        .replace(Regex("[^\\p{L}\\p{M}\\p{N} ]"), " ")
+        .split(Regex("\\s+")).filter { it.length > 2 }.toSet()
+    val sumTokens = tokens(clean)
+    if (sumTokens.isEmpty()) return false
+    val hay = tokens(title) + tokens(body.take(2000))
+    if (hay.isEmpty()) return true
+    val shared = sumTokens.intersect(hay).size
+    val ratio = shared.toDouble() / sumTokens.size
+    return ratio >= 0.34 || (shared >= 2 && ratio >= 0.2)
 }

@@ -48,9 +48,8 @@ object TtsText {
     fun clean(raw: String): String {
         var t = raw
         // markup / entities left over from extraction
-        t = t.replace(Regex("<[^>]+>"), " ")
-            .replace("&nbsp;", " ").replace("&amp;", " र ")
-            .replace("&quot;", " ").replace("&#39;", " ").replace("&apos;", " ")
+        t = Rss.decodeEntities(t.replace(Regex("<[^>]+>"), " "))
+            .replace("&", " र ")
         // URLs and emails are not spoken
         t = t.replace(Regex("https?://\\S+"), " ")
             .replace(Regex("www\\.\\S+"), " ")

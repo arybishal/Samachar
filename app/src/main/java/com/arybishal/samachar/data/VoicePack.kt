@@ -25,10 +25,11 @@ import java.security.MessageDigest
  * dataset OpenSLR-43). The 74 MB model is NOT bundled in the APK; the user
  * downloads it once from the official sherpa-onnx tts-models release.
  * Download is https-only from a pinned GitHub URL, SHA-256 verified before
- * extraction, size-capped, extracted with a whitelist + zip-slip guard into
- * app-private storage. Only the files espeak-ng needs for Nepali are kept
- * (verified on desktop: identical audio vs the full espeak data), so the
- * installed pack is ~75 MB instead of ~95 MB.
+ * extraction, size-capped, extracted in full with a zip-slip guard into
+ * app-private storage (~95 MB installed). v1.6.0 kept only a whitelist of
+ * espeak files; v1.6.1 extracts the complete pack exactly like TechKura's
+ * working voice, and an already-downloaded v1.6.0 pack stays valid (no
+ * re-download needed) — repair re-downloads only if validation fails.
  */
 object VoicePack {
     const val PACK_ID = "ne_NP-google-medium"
@@ -40,7 +41,7 @@ object VoicePack {
         "73c1e093451867779ec2b55cc3666de2db058019a2e7760e8c8f294a42caca2a"
     const val ARCHIVE_BYTES = 80_242_801L // verified live asset size 2026-12-23
     private const val MAX_ARCHIVE_BYTES = 95L * 1024 * 1024
-    private const val MAX_EXTRACTED_BYTES = 110L * 1024 * 1024
+    private const val MAX_EXTRACTED_BYTES = 130L * 1024 * 1024
     private const val MAX_ENTRIES = 4000
     private const val MODEL_BYTES = 76_766_558L
     private val ALLOWED_REDIRECT_HOSTS = setOf(
@@ -53,13 +54,33 @@ object VoicePack {
     fun tokensFile(context: Context): File = File(dir(context), "tokens.txt")
     fun espeakDir(context: Context): File = File(dir(context), "espeak-ng-data")
 
+    /** Files the engine needs; empty list = pack complete. */
+    fun missingFiles(context: Context): List<String> {
+        val d = dir(context)
+        val required = listOf(
+            "$PACK_ID.onnx", "tokens.txt",
+            "espeak-ng-data/ne_dict", "espeak-ng-data/phondata",
+            "espeak-ng-data/phonindex", "espeak-ng-data/phontab",
+            "espeak-ng-data/intonations",
+        )
+        val missing = required.filter { rel ->
+            val f = File(d, rel)
+            !f.isFile || f.length() == 0L ||
+                (rel.endsWith(".onnx") && f.length() != MODEL_BYTES)
+        }.toMutableList()
+        if (!File(d, ".installed").isFile) missing += ".installed"
+        return missing
+    }
+
     fun isInstalled(context: Context): Boolean = try {
-        val m = modelFile(context)
-        m.isFile && m.length() == MODEL_BYTES &&
-            tokensFile(context).isFile &&
-            File(espeakDir(context), "ne_dict").isFile &&
-            File(dir(context), ".installed").isFile
+        missingFiles(context).isEmpty()
     } catch (_: Exception) { false }
+
+    /** Pack layout version from the stamp file (1 = v1.6.0 whitelist). */
+    fun packVersion(context: Context): Int = try {
+        val stamp = File(dir(context), ".installed").readText().trim()
+        stamp.substringBefore(':').toIntOrNull() ?: 1
+    } catch (_: Exception) { 0 }
 
     fun installedBytes(context: Context): Long = try {
         dir(context).walkTopDown().filter { it.isFile }.sumOf { it.length() }
@@ -70,23 +91,11 @@ object VoicePack {
         installed = false
     }
 
-    /** Whitelist: model + tokens + the espeak files Nepali/English/Hindi need. */
-    fun isAllowedEntry(name: String): Boolean {
+    /** Only entries inside the pack's top folder are extracted (in full). */
+    fun isPackEntry(name: String): Boolean {
+        if (!name.startsWith("vits-piper-$PACK_ID/")) return false
         val rel = name.removePrefix("vits-piper-$PACK_ID/")
-        if (rel == name && !name.startsWith("vits-piper-$PACK_ID/")) return false
-        return when {
-            rel == "$PACK_ID.onnx" || rel == "tokens.txt" || rel == "MODEL_CARD" -> true
-            rel.startsWith("espeak-ng-data/voices/") -> true
-            rel.startsWith("espeak-ng-data/lang/") -> true
-            rel in setOf(
-                "espeak-ng-data/phondata", "espeak-ng-data/phonindex",
-                "espeak-ng-data/phontab", "espeak-ng-data/phondata-manifest",
-                "espeak-ng-data/intonations",
-                "espeak-ng-data/ne_dict", "espeak-ng-data/en_dict",
-                "espeak-ng-data/hi_dict",
-            ) -> true
-            else -> false
-        }
+        return rel.isNotBlank() && !rel.contains("..")
     }
 
     /** Zip-slip guard: resolved child must stay inside [base]. */
@@ -192,7 +201,7 @@ object VoicePack {
             val sha = digest.digest().joinToString("") { "%02x".format(it) }
             if (sha != ARCHIVE_SHA256) throw SecurityException("hash mismatch")
             onProgress(0.87f, "जाँच भयो, आवाज तयार हुँदैछ…")
-            // 3) extract whitelisted entries only, zip-slip guarded, capped
+            // 3) extract the full pack, zip-slip guarded, capped
             tmpDir.deleteRecursively(); tmpDir.mkdirs()
             var extracted = 0L; var entries = 0
             TarArchiveInputStream(
@@ -202,7 +211,7 @@ object VoicePack {
                 while (entry != null) {
                     if (cancelled) throw InterruptedException("cancelled")
                     if (++entries > MAX_ENTRIES) throw SecurityException("too many entries")
-                    if (!entry.isDirectory && isAllowedEntry(entry.name)) {
+                    if (!entry.isDirectory && isPackEntry(entry.name)) {
                         val child = safeChild(tmpDir, entry.name)
                             ?: throw SecurityException("unsafe path ${entry.name}")
                         child.parentFile?.mkdirs()
@@ -227,7 +236,7 @@ object VoicePack {
                 !File(tmpDir, "tokens.txt").isFile ||
                 !File(tmpDir, "espeak-ng-data/ne_dict").isFile)
                 throw IllegalStateException("pack incomplete")
-            File(tmpDir, ".installed").writeText(ARCHIVE_SHA256)
+            File(tmpDir, ".installed").writeText("2:$ARCHIVE_SHA256")
             val dest = dir(context)
             dest.deleteRecursively()
             if (!tmpDir.renameTo(dest)) {

@@ -226,8 +226,10 @@ fun newsToJson(n: NewsItem): JSONObject = JSONObject().apply {
 }
 
 fun newsFromJson(o: JSONObject): NewsItem = NewsItem(
-    id = o.optString("id"), title = o.optString("title"), summary = o.optString("summary"),
-    body = o.optString("body"),
+    // decode entities so old cached items don't show literal &nbsp;
+    id = o.optString("id"), title = Rss.decodeEntities(o.optString("title")),
+    summary = Rss.decodeEntities(o.optString("summary")),
+    body = Rss.decodeEntities(o.optString("body")),
     imageUrl = if (o.isNull("image")) null else o.optString("image").ifBlank { null },
     link = o.optString("link"), sourceId = o.optString("sourceId"), sourceName = o.optString("sourceName"),
     category = o.optString("category", "समाज"), publishedAt = o.optLong("publishedAt"),

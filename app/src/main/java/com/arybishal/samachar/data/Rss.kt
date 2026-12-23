@@ -84,18 +84,26 @@ object Rss {
     }
 
     fun decodeEntities(s: String): String {
+        // Repeat until stable: feeds double-encode entities
+        // (&amp;nbsp; -> &nbsp; -> space), which v1.6.0 showed literally.
         var out = s
-            .replace("&nbsp;", " ").replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">")
-            .replace("&quot;", "\"").replace("&apos;", "'").replace("&#039;", "'").replace("&rsquo;", "’")
-            .replace("&lsquo;", "‘").replace("&rdquo;", "”").replace("&ldquo;", "“")
-            .replace("&hellip;", "…").replace("&mdash;", "—").replace("&ndash;", "–")
-        out = Regex("&#(\\d+);").replace(out) { m ->
-            val code = m.groupValues[1].toIntOrNull()
-            if (code != null && code in 32..0x10FFFF) String(Character.toChars(code)) else ""
-        }
-        out = Regex("&#x([0-9a-fA-F]+);").replace(out) { m ->
-            val code = m.groupValues[1].toIntOrNull(16)
-            if (code != null && code in 32..0x10FFFF) String(Character.toChars(code)) else ""
+        repeat(3) {
+            val before = out
+            out = out
+                .replace("&nbsp;", " ").replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">")
+                .replace("&quot;", "\"").replace("&apos;", "'").replace("&#039;", "'").replace("&rsquo;", "’")
+                .replace("&lsquo;", "‘").replace("&rdquo;", "”").replace("&ldquo;", "“")
+                .replace("&hellip;", "…").replace("&mdash;", "—").replace("&ndash;", "–")
+                .replace("&zwnj;", "").replace("&zwj;", "")
+            out = Regex("&#(\\d+);").replace(out) { m ->
+                val code = m.groupValues[1].toIntOrNull()
+                if (code != null && code in 32..0x10FFFF) String(Character.toChars(code)) else ""
+            }
+            out = Regex("&#x([0-9a-fA-F]+);").replace(out) { m ->
+                val code = m.groupValues[1].toIntOrNull(16)
+                if (code != null && code in 32..0x10FFFF) String(Character.toChars(code)) else ""
+            }
+            if (out == before) return out
         }
         return out
     }
