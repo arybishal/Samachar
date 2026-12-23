@@ -25,7 +25,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * v1.6.0: local Nepali voice playback (Piper via sherpa-onnx 1.13.8).
+ * v1.6.1: local Nepali voice playback (Piper via sherpa-onnx 1.12.23,
+ * same native stack as TechKura's working voice; v1.6.0's 1.13.8
+ * static-link AAR failed to start on the user's phone).
  * Sentence-by-sentence synthesis on a background thread, streamed to an
  * AudioTrack. The native library is touched ONLY here, inside try/catch
  * (Throwable) — an unsupported ABI or load failure can never crash launch;
@@ -43,6 +45,9 @@ object NepaliVoicePlayer {
     var sentenceCount by mutableIntStateOf(0)
     var speed by mutableFloatStateOf(1.0f)
     var errorLabel by mutableStateOf<String?>(null)
+    /** Short diagnostic shown in UI so a screenshot identifies the stage:
+     *  E1 native load, E2 engine create, E3 generate, E4 audio, E5 pack. */
+    var errorDetail by mutableStateOf<String?>(null)
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var job: Job? = null
@@ -63,6 +68,7 @@ object NepaliVoicePlayer {
         activeId = id; this.title = title
         sentenceCount = sentences.size; sentenceIndex = 0
         playing = true; paused = false; preparing = true; errorLabel = null
+        errorDetail = null
         stopRequested = false; pauseRequested = false
         try {
             ContextCompat.startForegroundService(
@@ -73,7 +79,8 @@ object NepaliVoicePlayer {
             val ok = withContext(Dispatchers.Default) { runPlayback(app, sentences) }
             if (mySession == session) {
                 if (!ok && !stopRequested) {
-                    errorLabel = "नेपाली आवाज चल्न सकेन — फोनको आवाज प्रयोग गर्नुहोस्"
+                    errorLabel = "नेपाली आवाज चल्न सकेन — फोनको आवाज प्रयोग गर्नुहोस्" +
+                        (errorDetail?.let { "\nकारण: $it" } ?: "")
                 }
                 finish()
             }
@@ -122,6 +129,19 @@ object NepaliVoicePlayer {
     /** Lazily load the model once; guarded so native failure = fallback, not crash. */
     private fun ensureTts(context: Context): OfflineTts? {
         tts?.let { return it }
+        val missing = VoicePack.missingFiles(context)
+        if (missing.isNotEmpty()) {
+            errorDetail = "E5 आवाज pack अधुरो (${missing.first()}) — Settings बाट मर्मत गर्नुहोस्"
+            return null
+        }
+        // Stage E1: native library load, separated so the screenshot
+        // diagnostic can tell load failure from engine-create failure.
+        try {
+            System.loadLibrary("sherpa-onnx-jni")
+        } catch (e: Throwable) {
+            errorDetail = "E1 native load: ${e.javaClass.simpleName}"
+            return null
+        }
         return try {
             val config = OfflineTtsConfig(
                 model = OfflineTtsModelConfig(
@@ -134,9 +154,12 @@ object NepaliVoicePlayer {
                     debug = false,
                     provider = "cpu",
                 ),
+                maxNumSentences = 1,
             )
             OfflineTts(assetManager = null, config = config).also { tts = it }
-        } catch (_: Throwable) {
+        } catch (e: Throwable) {
+            errorDetail = "E2 engine: ${e.javaClass.simpleName}" +
+                (e.message?.take(60)?.let { " $it" } ?: "")
             null
         }
     }
@@ -159,10 +182,18 @@ object NepaliVoicePlayer {
                         .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
                         .setEncoding(AudioFormat.ENCODING_PCM_FLOAT)
                         .build())
-                .setBufferSizeInBytes(maxOf(minBuf, sampleRate)) // ~0.25s float mono
+                // generous buffer like TechKura's working player
+                .setBufferSizeInBytes(maxOf(minBuf, 8192 * 4))
                 .setTransferMode(AudioTrack.MODE_STREAM)
                 .build()
-        } catch (_: Throwable) { return false }
+        } catch (e: Throwable) {
+            errorDetail = "E4 audio: ${e.javaClass.simpleName}"; return false
+        }
+        if (audioTrack.state != AudioTrack.STATE_INITIALIZED) {
+            errorDetail = "E4 audio state ${audioTrack.state}"
+            try { audioTrack.release() } catch (_: Exception) { }
+            return false
+        }
         track = audioTrack
         try {
             audioTrack.play()
@@ -175,7 +206,10 @@ object NepaliVoicePlayer {
                 refreshNotification()
                 val audio = try {
                     engine.generate(sentence, sid = 0, speed = speed)
-                } catch (_: Throwable) { return false }
+                } catch (e: Throwable) {
+                    errorDetail = "E3 generate: ${e.javaClass.simpleName}"
+                    return false
+                }
                 withContext(Dispatchers.Main) { preparing = false }
                 val samples = audio.samples
                 if (samples.isEmpty()) continue
@@ -184,10 +218,12 @@ object NepaliVoicePlayer {
                     if (stopRequested) return true
                     while (pauseRequested && !stopRequested) delay(120)
                     if (stopRequested) return true
-                    val chunk = minOf(4096, samples.size - offset)
+                    val chunk = minOf(8192, samples.size - offset)
                     val written = audioTrack.write(
                         samples, offset, chunk, AudioTrack.WRITE_BLOCKING)
-                    if (written < 0) return false
+                    if (written < 0) {
+                        errorDetail = "E4 audio write $written"; return false
+                    }
                     offset += written
                 }
                 // short natural pause between sentences
