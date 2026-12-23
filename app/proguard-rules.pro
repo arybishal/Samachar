@@ -14,3 +14,7 @@
 # whole API package must keep its names under R8.
 -keep class com.k2fsa.sherpa.onnx.** { *; }
 -dontwarn com.k2fsa.sherpa.onnx.**
+# v1.6.1 voice pack extraction (same keep rules as TechKura's working voice)
+-keep class org.apache.commons.compress.archivers.tar.** { *; }
+-keep class org.apache.commons.compress.compressors.bzip2.** { *; }
+-dontwarn org.apache.commons.compress.**
