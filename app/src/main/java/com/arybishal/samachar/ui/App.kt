@@ -40,6 +40,7 @@ import com.arybishal.samachar.BuildConfig
 import com.arybishal.samachar.data.*
 import com.arybishal.samachar.update.UpdateInfo
 import com.arybishal.samachar.update.Updater
+import com.arybishal.samachar.voice.NepaliVoicePlayer
 import com.arybishal.samachar.work.Notify
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -632,6 +633,12 @@ fun ArticleScreen(state: AppState, item: NewsItem, onClose: () -> Unit) {
     val fontSize = state.fontScale
     var saved by remember(item.id) { mutableStateOf(state.bookmarks.any { it.id == item.id }) }
     var speaking by remember { mutableStateOf(false) }
+    // v1.6.0 local Nepali voice
+    var showVoicePrompt by remember(item.id) { mutableStateOf(false) }
+    LaunchedEffect(item.id) {
+        VoicePack.refreshInstalled(context)
+        NepaliVoicePlayer.speed = state.prefs.voiceSpeed
+    }
     val tts = remember {
         var engine: TextToSpeech? = null
         engine = TextToSpeech(context.applicationContext) { status ->
@@ -712,6 +719,63 @@ fun ArticleScreen(state: AppState, item: NewsItem, onClose: () -> Unit) {
                             }
                         }
                     }
+                    Spacer(Modifier.height(16.dp))
+                    // v1.6.0: TOP prominent listen button — whole article in
+                    // the downloaded Nepali voice, play/pause state right here.
+                    Row(Modifier.fillMaxWidth().heightIn(min = 58.dp)
+                        .clip(RoundedCornerShape(15.dp)).background(SamacharColors.Red)
+                        .clickable {
+                            when {
+                                NepaliVoicePlayer.activeId == item.id ->
+                                    NepaliVoicePlayer.togglePause()
+                                speaking -> { tts?.stop(); speaking = false }
+                                VoicePack.isInstalled(context) -> {
+                                    showVoicePrompt = false
+                                    NepaliVoicePlayer.play(context, item.id, item.title,
+                                        TtsText.sentences(item.title, paragraphs))
+                                }
+                                else -> showVoicePrompt = true
+                            }
+                        }
+                        .padding(horizontal = 18.dp, vertical = 14.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Text(when {
+                                NepaliVoicePlayer.activeId == item.id &&
+                                    NepaliVoicePlayer.paused -> "▶  फेरि सुन्नुहोस्"
+                                NepaliVoicePlayer.activeId == item.id &&
+                                    NepaliVoicePlayer.preparing -> "⏳  आवाज तयार हुँदैछ…"
+                                NepaliVoicePlayer.activeId == item.id -> "⏸  रोक्नुहोस्"
+                                speaking -> "⏸  रोक्नुहोस्"
+                                else -> "▶  समाचार सुन्नुहोस्"
+                            },
+                            fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
+                            fontSize = 18.sp, color = Color.White)
+                        Spacer(Modifier.width(9.dp))
+                        Text("नेपाली आवाज", fontFamily = Mukta,
+                            fontWeight = FontWeight.Bold, fontSize = 13.sp,
+                            color = Color.White.copy(alpha = 0.85f))
+                    }
+                    if (showVoicePrompt && !VoicePack.installed) {
+                        Spacer(Modifier.height(13.dp))
+                        VoicePromptCard(state) {
+                            showVoicePrompt = false
+                            val text = item.title + "। " + paragraphs.joinToString(" ")
+                            tts?.speak(text.take(3500), TextToSpeech.QUEUE_FLUSH, null, item.id)
+                            speaking = true
+                        }
+                    }
+                    if (NepaliVoicePlayer.activeId == item.id) {
+                        Spacer(Modifier.height(13.dp))
+                        VoicePlayerBar(state, item.id)
+                    }
+                    if (NepaliVoicePlayer.errorLabel != null &&
+                        NepaliVoicePlayer.activeId == null) {
+                        Spacer(Modifier.height(10.dp))
+                        Text(NepaliVoicePlayer.errorLabel!!, fontFamily = Mukta,
+                            fontWeight = FontWeight.Bold, fontSize = 13.sp,
+                            color = SamacharColors.Red)
+                    }
                     Spacer(Modifier.height(14.dp))
                     // source card
                     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(p.soft)
@@ -738,18 +802,8 @@ fun ArticleScreen(state: AppState, item: NewsItem, onClose: () -> Unit) {
                         }
                     }
                     Spacer(Modifier.height(14.dp))
-                    // actions
+                    // save / share actions (listen is the top button above)
                     Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                        ActionButton(Modifier.weight(1.25f),
-                            if (speaking) "रोक्नुहोस्" else "सुन्नुहोस्", IconKind.LISTEN,
-                            SamacharColors.Red, Color.White) {
-                            if (speaking) { tts?.stop(); speaking = false }
-                            else {
-                                val text = item.title + "। " + paragraphs.joinToString(" ")
-                                tts?.speak(text.take(3500), TextToSpeech.QUEUE_FLUSH, null, item.id)
-                                speaking = true
-                            }
-                        }
                         ActionButton(Modifier.weight(1f), if (saved) "सुरक्षित भयो" else "सुरक्षित",
                             IconKind.BOOKMARK,
                             if (saved) SamacharColors.Blue else p.soft,

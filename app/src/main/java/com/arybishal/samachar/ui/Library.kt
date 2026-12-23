@@ -28,6 +28,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.arybishal.samachar.data.*
+import com.arybishal.samachar.voice.NepaliVoicePlayer
 import com.arybishal.samachar.work.AutoRefreshWorker
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -232,6 +233,11 @@ fun LibraryReader(state: AppState, item: LibraryData.Item, onBack: () -> Unit) {
     var downloading by remember(item.id) { mutableStateOf(false) }
     var progress by remember(item.id) { mutableStateOf("") }
     var showChapters by remember(item.id) { mutableStateOf(false) }
+    var showVoicePrompt by remember(item.id) { mutableStateOf(false) }
+    LaunchedEffect(item.id) {
+        VoicePack.refreshInstalled(context)
+        NepaliVoicePlayer.speed = state.prefs.voiceSpeed
+    }
     val listState = rememberLazyListState(
         initialFirstVisibleItemIndex = LibraryData.readingPos(state.prefs, item.id).itemIndex)
 
@@ -304,6 +310,29 @@ fun LibraryReader(state: AppState, item: LibraryData.Item, onBack: () -> Unit) {
                 }
                 Spacer(Modifier.height(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SmallButton(
+                        when {
+                            NepaliVoicePlayer.activeId == "lib:" + item.id &&
+                                NepaliVoicePlayer.paused -> "▶ फेरि सुन्नुहोस्"
+                            NepaliVoicePlayer.activeId == "lib:" + item.id -> "⏸ रोक्नुहोस्"
+                            else -> "🎙 सुन्नुहोस्"
+                        },
+                        SamacharColors.Red, Color.White) {
+                        when {
+                            NepaliVoicePlayer.activeId == "lib:" + item.id ->
+                                NepaliVoicePlayer.togglePause()
+                            VoicePack.isInstalled(context) && paragraphs.isNotEmpty() -> {
+                                showVoicePrompt = false
+                                NepaliVoicePlayer.play(context, "lib:" + item.id,
+                                    item.title,
+                                    TtsText.sentences(
+                                        item.title + "। " + (ref?.title ?: ""), paragraphs))
+                            }
+                            paragraphs.isEmpty() ->
+                                state.toast = "पहिला अध्याय लोड हुन दिनुहोस्"
+                            else -> showVoicePrompt = true
+                        }
+                    }
                     SmallButton("☰ अध्यायहरू (${npNum(refs.size)})", p.soft, p.blue2) {
                         showChapters = !showChapters
                     }
@@ -334,6 +363,17 @@ fun LibraryReader(state: AppState, item: LibraryData.Item, onBack: () -> Unit) {
                             downloaded = null; state.toast = "Download हटाइयो"
                         }
                     }
+                }
+                if (showVoicePrompt && !VoicePack.installed) {
+                    Spacer(Modifier.height(12.dp))
+                    VoicePromptCard(state) {
+                        showVoicePrompt = false
+                        state.toast = "किताबका लागि नेपाली आवाज download गर्नुहोस्"
+                    }
+                }
+                if (NepaliVoicePlayer.activeId == "lib:" + item.id) {
+                    Spacer(Modifier.height(12.dp))
+                    VoicePlayerBar(state, "lib:" + item.id)
                 }
                 if (showChapters) {
                     Spacer(Modifier.height(12.dp))

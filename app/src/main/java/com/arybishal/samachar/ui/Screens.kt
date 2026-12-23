@@ -502,6 +502,10 @@ fun SettingsScreen(state: AppState, onCheckUpdate: (Boolean) -> Unit, onRefresh:
                     }
                 }
                 Spacer(Modifier.height(22.dp))
+                SectionHead("नेपाली आवाज")
+                Spacer(Modifier.height(12.dp))
+                NepaliVoiceCard(state)
+                Spacer(Modifier.height(22.dp))
                 SectionHead("Offline तथा Auto-refresh")
                 Spacer(Modifier.height(6.dp))
                 Text("समाचार छानेको समयमा (२५ मिनेट–२ घण्टा) आफैं update भएर offline download बस्छ; " +
@@ -566,7 +570,7 @@ fun SettingsScreen(state: AppState, onCheckUpdate: (Boolean) -> Unit, onRefresh:
                         Text("Samachar — नेपालका शीर्ष समाचार पोर्टलका समाचार एउटै app मा, विज्ञापनरहित।",
                             fontFamily = Mukta, fontSize = 14.sp, lineHeight = 21.sp, color = p.ink)
                         Spacer(Modifier.height(6.dp))
-                        Text("समाचारको सर्वाधिकार सम्बन्धित पोर्टलमै रहन्छ। राशिफल: खबरहब। विनिमय दर: नेपाल राष्ट्र बैंक। मौसम: Open-Meteo। सुनको भाउ: Hamro Patro।",
+                        Text("समाचारको सर्वाधिकार सम्बन्धित पोर्टलमै रहन्छ। राशिफल: खबरहब। विनिमय दर: नेपाल राष्ट्र बैंक। मौसम: Open-Meteo। सुनको भाउ: Hamro Patro। नेपाली आवाज: Piper ne_NP-google-medium (CC BY-SA 4.0, OpenSLR-43), sherpa-onnx।",
                             fontFamily = Mukta, fontSize = 12.5.sp, lineHeight = 18.sp, color = p.muted)
                     }
                 }
