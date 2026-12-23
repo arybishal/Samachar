@@ -50,7 +50,7 @@ Samachar le kunai samachar afai lekhdaina. Sabai samachar sambandhit portal ko p
 - Share bajar data: YONEPSE (NEPSE/Merolagani/ShareSansar bata sankalit, delayed); IPO natija: CDSC official page
 - Patro bida: Griha Mantralaya ko 2083 Rajpatra suchana (Patrobar dataset); tithi ganana garieko (official panchanga sanga kahile kahi ek din farak parna sakchha)
 - Emergency/dutawas number: official srot bata jaanchieko (22 Dec 2026)
-- Nepali awaj: Piper `ne_NP-google-medium` voice (CC BY-SA 4.0, dataset OpenSLR-43), sherpa-onnx 1.13.8 runtime (Apache-2.0) bata phone mai chalne; voice pack official sherpa-onnx tts-models release bata SHA-256 jaanch garera download hunchha
+- Nepali awaj: Piper `ne_NP-google-medium` voice (CC BY-SA 4.0, dataset OpenSLR-43), sherpa-onnx 1.12.23 runtime (Apache-2.0) bata phone mai chalne; voice pack official sherpa-onnx tts-models release bata SHA-256 jaanch garera download hunchha
 - Kitab/katha/dharma: Nepali Wikibooks + Nepali Wikipedia (CC BY-SA), mul purana kriti sarbajanik kshetra; Shiva Puran/Bhagavata ko purna Nepali khula anuwad verified nabhetiyeko le rakhiako chhaina
 
 ## Tech
