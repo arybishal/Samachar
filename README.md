@@ -51,6 +51,7 @@ Samachar le kunai samachar afai lekhdaina. Sabai samachar sambandhit portal ko p
 - Patro bida: Griha Mantralaya ko 2083 Rajpatra suchana (Patrobar dataset); tithi ganana garieko (official panchanga sanga kahile kahi ek din farak parna sakchha)
 - Emergency/dutawas number: official srot bata jaanchieko (22 Dec 2026)
 - Nepali awaj: Piper `ne_NP-google-medium` voice (CC BY-SA 4.0, dataset OpenSLR-43), sherpa-onnx 1.12.23 runtime (Apache-2.0) bata phone mai chalne; voice pack official sherpa-onnx tts-models release bata SHA-256 jaanch garera download hunchha
+- Voice pack extraction: Apache Commons Compress 1.26.2 + Commons IO 2.16.1 + Commons Lang3 3.14.0 (Apache-2.0), jars in `app/libs/` (v1.6.2 root-cause fix: compress alone crashed extraction with NoClassDefFoundError). Jar SHA-256: compress `9168a03141d8fc7eda21a2360d83cc0412bcbb1d6204d992bd48c2573cb3c6b8`, io `f41f7baacd716896447ace9758621f62c1c6b0a91d89acee488da26fc477c84f`, lang3 `7b96bf3ee68949abb5bc465559ac270e0551596fa34523fddf890ec418dde13c`
 - Kitab/katha/dharma: Nepali Wikibooks + Nepali Wikipedia (CC BY-SA), mul purana kriti sarbajanik kshetra; Shiva Puran/Bhagavata ko purna Nepali khula anuwad verified nabhetiyeko le rakhiako chhaina
 
 ## Tech
