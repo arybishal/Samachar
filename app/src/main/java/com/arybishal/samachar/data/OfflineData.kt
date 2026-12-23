@@ -38,8 +38,28 @@ object OfflineLimits {
     const val AUTO_REFRESH_HOURS = 2L
     const val STALE_MS = 2L * 60 * 60 * 1000
 
+    /** v1.5.0 user timing options (minutes). WorkManager periodic minimum
+     *  is 15 min, so 25 is safely above it. Default stays 120 (2 hours). */
+    val REFRESH_INTERVALS_MIN = listOf(25, 40, 60, 120)
+    const val DEFAULT_REFRESH_MIN = 120
+
+    fun validInterval(minutes: Int): Int =
+        if (minutes in REFRESH_INTERVALS_MIN) minutes else DEFAULT_REFRESH_MIN
+
+    fun intervalLabelNp(minutes: Int): String = when (validInterval(minutes)) {
+        25 -> "२५ मिनेट"
+        40 -> "४० मिनेट"
+        60 -> "१ घण्टा"
+        else -> "२ घण्टा"
+    }
+
     fun isStale(lastAt: Long, now: Long = System.currentTimeMillis()): Boolean =
         lastAt <= 0 || now - lastAt >= STALE_MS
+
+    /** Stale against the user's chosen interval (app-open refresh). */
+    fun isStaleFor(lastAt: Long, intervalMinutes: Int,
+                   now: Long = System.currentTimeMillis()): Boolean =
+        lastAt <= 0 || now - lastAt >= validInterval(intervalMinutes) * 60_000L
 
     /** Items whose full body must be readable offline: everything shown. */
     fun prefetchSet(items: List<NewsItem>): List<NewsItem> {
@@ -288,6 +308,8 @@ data class SyncResult(
     val bodiesReady: Int,
     val bodiesTotal: Int,
     val fetchedFresh: Boolean = false,
+    val techNews: List<NewsItem> = emptyList(),
+    val offlineCount: Int = 0,
 )
 
 /**
@@ -319,6 +341,7 @@ object SyncEngine {
         val nepse = async { ShareData.fetchMarket() }
         val sports = async { SportsData.fetch() }
         val phone = async { PhoneData.phonesDaily(prefs) } // daily TTL inside
+        val tech = async { TechData.fetch() } // v1.5.0 Nepal tech + gadgets
         KeyDataCache.saveFx(prefs, fx.await())
         KeyDataCache.saveWeather(prefs, weather.await())
         KeyDataCache.saveGold(prefs, gold.await())
@@ -329,10 +352,16 @@ object SyncEngine {
             KeyDataCache.saveSports(prefs, feed)
         }
         phone.await()
+        val (techFresh, _) = tech.await()
+        val techItems = if (techFresh.isNotEmpty()) {
+            TechData.saveCache(prefs, techFresh); techFresh
+        } else TechData.loadCache(prefs)
 
         var ready = 0
+        // news prefetch set + latest tech/gadget items, same body store/caps
         val targets = if (prefetchBodies && prefs.offlineCache)
-            OfflineLimits.prefetchSet(items) else emptyList()
+            (OfflineLimits.prefetchSet(items) + techItems.take(60))
+                .distinctBy { it.id } else emptyList()
         if (targets.isNotEmpty()) {
             val done = java.util.concurrent.atomic.AtomicInteger(0)
             val semaphore = Semaphore(OfflineLimits.PREFETCH_CONCURRENCY)
@@ -348,10 +377,12 @@ object SyncEngine {
                 }
             }.awaitAll().count { it }.also { ready = it }
         }
-        withContext(Dispatchers.IO) {
+        val offlineCount = withContext(Dispatchers.IO) {
             ArticleBodyStore.prune(context, prefs.bookmarks().map { it.id }.toSet())
+            ArticleBodyStore.count(context)
         }
-        SyncResult(items, result.failedSources, ready, targets.size, result.items.isNotEmpty())
+        SyncResult(items, result.failedSources, ready, targets.size,
+            result.items.isNotEmpty(), techItems, offlineCount)
     }
 
     /** Store the full body for one item; true when readable offline. */

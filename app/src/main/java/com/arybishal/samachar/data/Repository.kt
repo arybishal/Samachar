@@ -27,7 +27,7 @@ object Net {
                 conn = (URL(current).openConnection() as HttpURLConnection).apply {
                     connectTimeout = timeoutMs; readTimeout = timeoutMs
                     requestMethod = "GET"
-                    setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) Samachar/1.4.0 (+https://github.com/arybishal/Samachar)")
+                    setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) Samachar/1.5.0 (+https://github.com/arybishal/Samachar)")
                     setRequestProperty("Accept", "application/rss+xml, application/xml, text/html, application/json, */*")
                     instanceFollowRedirects = false
                 }

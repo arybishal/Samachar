@@ -34,6 +34,14 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("wifiOnlyRefresh", false); set(v) = sp.edit().putBoolean("wifiOnlyRefresh", v).apply()
     var offlinePackWifiSync: Boolean
         get() = sp.getBoolean("offlinePackWifi", false); set(v) = sp.edit().putBoolean("offlinePackWifi", v).apply()
+    // v1.5.0 refresh timing: 25/40/60/120 minutes (default 2h, old installs
+    // have no key so they keep the v1.4.0 behaviour until user changes it)
+    var autoRefreshMinutes: Int
+        get() = OfflineLimits.validInterval(sp.getInt("autoRefreshMinutes", 120))
+        set(v) = sp.edit().putInt("autoRefreshMinutes", OfflineLimits.validInterval(v)).apply()
+    var chargingOnlyRefresh: Boolean
+        get() = sp.getBoolean("chargingOnlyRefresh", false)
+        set(v) = sp.edit().putBoolean("chargingOnlyRefresh", v).apply()
     var offlinePackAt: Long
         get() = sp.getLong("offlinePackAt", 0); set(v) = sp.edit().putLong("offlinePackAt", v).apply()
     var lastAutoRefreshAt: Long
@@ -49,6 +57,19 @@ class Prefs(context: Context) {
     var seenBreakingIds: Set<String>
         get() = sp.getStringSet("seenBreaking", emptySet()) ?: emptySet()
         set(v) = sp.edit().putStringSet("seenBreaking", v.take(200).toSet()).apply()
+    // v1.5.0 headline notification: every 2 or 3 hours, 10 titles (InboxStyle)
+    var headlinePush: Boolean
+        get() = sp.getBoolean("headlinePush", true); set(v) = sp.edit().putBoolean("headlinePush", v).apply()
+    var headlineIntervalHours: Int
+        get() = sp.getInt("headlineHours", 2).let { if (it == 3) 3 else 2 }
+        set(v) = sp.edit().putInt("headlineHours", if (v == 3) 3 else 2).apply()
+    var seenHeadlineIds: Set<String>
+        get() = sp.getStringSet("seenHeadlines", emptySet()) ?: emptySet()
+        set(v) = sp.edit().putStringSet("seenHeadlines", v.take(300).toSet()).apply()
+    /** ids of the last headline notification, in shown order (tap -> list) */
+    var lastHeadlineIds: List<String>
+        get() = (sp.getString("lastHeadlines", "") ?: "").split("\n").filter { it.isNotBlank() }
+        set(v) = sp.edit().putString("lastHeadlines", v.joinToString("\n")).apply()
 
     // ---- bookmarks (full item JSON so Saved works offline) ----
     fun bookmarks(): List<NewsItem> {
