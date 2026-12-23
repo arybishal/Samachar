@@ -66,9 +66,13 @@ fun NepaliVoiceCard(state: AppState) {
                 Text("नेपाली आवाज", fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
                     fontSize = 16.sp, color = p.ink)
                 Text(
-                    if (VoicePack.installed)
-                        "✓ तयार छ • ${OfflineLimits.formatBytes(VoicePack.installedBytes(context))} • इन्टरनेट बिना चल्छ"
-                    else "समाचार स्पष्ट नेपाली आवाजमा सुन्नुहोस्, इन्टरनेट बिना",
+                    when {
+                        VoicePack.installed ->
+                            "✓ तयार छ • ${OfflineLimits.formatBytes(VoicePack.installedBytes(context))} • इन्टरनेट बिना चल्छ"
+                        VoicePack.needsRepairState ->
+                            "⚠ आवाज pack अधुरो छ — मर्मत गरेपछि चल्छ"
+                        else -> "समाचार स्पष्ट नेपाली आवाजमा सुन्नुहोस्, इन्टरनेट बिना"
+                    },
                     fontFamily = Mukta, fontSize = 12.5.sp, color = p.muted)
             }
         }
@@ -111,7 +115,9 @@ fun NepaliVoiceCard(state: AppState) {
                     }
                 }
                 else -> VoiceButton(
-                    "⬇ नेपाली आवाज download (${OfflineLimits.formatBytes(VoicePack.ARCHIVE_BYTES)})",
+                    if (VoicePack.needsRepairState)
+                        "🔧 आवाज pack मर्मत गर्नुहोस् (फेरि download)"
+                    else "⬇ नेपाली आवाज download (${OfflineLimits.formatBytes(VoicePack.ARCHIVE_BYTES)})",
                     SamacharColors.Blue, Color.White) {
                     VoicePack.startDownload(context) { ok ->
                         state.toast = if (ok) "नेपाली आवाज तयार भयो — अब सुन्नुहोस् थिच्नुहोस्"
@@ -164,7 +170,7 @@ fun VoicePromptCard(state: AppState, onUseSystemVoice: () -> Unit) {
     LaunchedEffect(Unit) { VoicePack.refreshInstalled(context) }
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(p.soft)
         .padding(14.dp)) {
-        Text("🎙 स्पष्ट नेपाली आवाजमा सुन्ने हो?", fontFamily = Mukta,
+        Text(if (VoicePack.needsRepairState) "⚠ आवाज pack अधुरो छ" else "🎙 स्पष्ट नेपाली आवाजमा सुन्ने हो?", fontFamily = Mukta,
             fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, color = p.ink)
         Spacer(Modifier.height(5.dp))
         Text("एकपटक ${OfflineLimits.formatBytes(VoicePack.ARCHIVE_BYTES)} को नेपाली आवाज " +
@@ -187,7 +193,9 @@ fun VoicePromptCard(state: AppState, onUseSystemVoice: () -> Unit) {
             if (VoicePack.downloading) {
                 VoiceButton("रोक्नुहोस्", p.card, p.ink) { VoicePack.cancelDownload() }
             } else {
-                VoiceButton("⬇ नेपाली आवाज download", SamacharColors.Blue, Color.White) {
+                VoiceButton(
+                    if (VoicePack.needsRepairState) "🔧 मर्मत गर्नुहोस्" else "⬇ नेपाली आवाज download",
+                    SamacharColors.Blue, Color.White) {
                     VoicePack.startDownload(context) { ok ->
                         state.toast = if (ok) "नेपाली आवाज तयार भयो — सुन्नुहोस् थिच्नुहोस्"
                         else "Download भएन, इन्टरनेट जाँच गर्नुहोस्"
