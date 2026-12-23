@@ -93,4 +93,23 @@ class VoiceTest {
             "vits-piper-ne_NP-google-medium/espeak-ng-data/ne_dict")
         assertTrue(ok!!.path.endsWith("espeak-ng-data/ne_dict"))
     }
+
+    @Test fun resumeOnlyPartialArchive() {
+        assertEquals(0L, VoicePack.resumeFrom(0, 100))
+        assertEquals(40L, VoicePack.resumeFrom(40, 100))
+        assertEquals(0L, VoicePack.resumeFrom(100, 100))
+        assertEquals(0L, VoicePack.resumeFrom(150, 100))
+    }
+
+    @Test fun incompletePackIsNotInstalled() {
+        val dir = createTempDir("voicepack")
+        try {
+            // Broken v1.6.0/v1.6.1 leftover: some files, no marker/model.
+            File(dir, "tokens.txt").writeText("x")
+            val missing = VoicePack.missingIn(dir)
+            assertTrue(missing.contains(".installed"))
+            assertTrue(missing.any { it.endsWith(".onnx") })
+            assertTrue(missing.isNotEmpty())
+        } finally { dir.deleteRecursively() }
+    }
 }
