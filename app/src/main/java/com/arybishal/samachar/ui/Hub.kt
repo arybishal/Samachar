@@ -48,7 +48,9 @@ fun hubCategories(state: AppState): List<HubCategory> = listOf(
         HubTile(IconKind.CHART, "EMI Calculator", "ऋणको मासिक किस्ता") { state.navigate("emi") },
         HubTile(IconKind.GLOBE, "परदेश", "विनिमय दर र समाचार") { state.navigate("pardesh") },
     )),
-    HubCategory("📱 मोबाइल", listOf(
+    HubCategory("💻 ग्याजेट्स / टेक", listOf(
+        HubTile(IconKind.PHONE, "ग्याजेट्स", "gadget समाचार/review, offline") { state.navigate("gadgets") },
+        HubTile(IconKind.GLOBE, "नेपाल टेक", "TechPana, ICT Frame, NepaliTelecom…") { state.navigate("nepaltech") },
         HubTile(IconKind.PHONE, "मोबाइल मूल्य", "नेपालमा phone को भाउ, daily update") { state.navigate("phoneprice") },
     )),
     HubCategory("🛂 Document / Visa / श्रम", listOf(

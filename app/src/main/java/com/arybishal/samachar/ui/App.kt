@@ -21,6 +21,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -107,6 +108,7 @@ class AppState(val prefs: Prefs) {
             target == "sports" -> { tab = Tab.SPORTS; clearRoutes() }
             target == "patro" -> { tab = Tab.PATRO; clearRoutes() }
             target == "hub" -> { tab = Tab.HUB; clearRoutes() }
+            target == "headlines" -> { tab = Tab.HOME; routeStack = listOf("headlines") }
             target.startsWith("route:") -> {
                 tab = Tab.HUB; routeStack = listOf(target.removePrefix("route:"))
             }
@@ -121,6 +123,10 @@ class AppState(val prefs: Prefs) {
     }
     var nepse by mutableStateOf<ShareData.Market?>(null)
     var nepseLoading by mutableStateOf(true)
+    // v1.5.0: Nepal tech/gadgets + live offline count + refresh progress
+    var techNews by mutableStateOf<List<NewsItem>>(emptyList())
+    var offlineCount by mutableStateOf(0)
+    var refreshLabel by mutableStateOf<String?>(null)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -198,7 +204,10 @@ fun AppRoot(state: AppState, onRefresh: () -> Unit, onCheckUpdate: (Boolean) -> 
                         "constitution" -> ConstitutionScreen(state, back)
                         "law" -> LawScreen(state, back)
                         "phoneprice" -> PhonePriceScreen(state, back)
+                        "gadgets" -> GadgetsScreen(state, back, onRefresh)
+                        "nepaltech" -> NepalTechScreen(state, back, onRefresh)
                         "offline" -> OfflineScreen(state, back, onRefresh)
+                        "headlines" -> HeadlinesScreen(state, back)
                         "library" -> LibraryScreen(state, "सबै", back)
                         "library-katha" -> LibraryScreen(state, LibraryData.CAT_KATHA, back)
                         "library-lekh" -> LibraryScreen(state, LibraryData.CAT_LEKH, back)
@@ -351,14 +360,29 @@ fun HomeScreen(state: AppState, onRefresh: () -> Unit) {
 
     Column(Modifier.fillMaxSize()) {
         AppBar(state, "समाचार", "SAMACHAR")
-        // dateline
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp)) {
-            Text("${weekdayNp()}, ${bs.formatNp()} वि.सं.", fontFamily = Mukta,
-                fontWeight = FontWeight.Bold, fontSize = 13.5.sp, color = p.blue2)
-            Spacer(Modifier.weight(1f))
+        // dateline + offline count chip (v1.5.0 user request: date ko side
+        // ma kati ota news offline chha dekhine; tap -> Offline screen)
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("${weekdayNp()}, ${bs.formatNp()} वि.सं.", fontFamily = Mukta,
+                    fontWeight = FontWeight.Bold, fontSize = 13.5.sp, color = p.blue2)
+                Spacer(Modifier.width(9.dp))
+                Row(Modifier.clip(RoundedCornerShape(999.dp)).background(p.soft)
+                    .clickable { state.navigate("offline") }
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Text("📥 ${npNum(state.offlineCount)} समाचार offline",
+                        fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
+                        fontSize = 12.sp, color = p.blue2)
+                }
+            }
             Text(adDateLine() + if (state.lastUpdatedAt > 0)
                 "  •  ${OfflineLimits.updatedLabel(state.lastUpdatedAt)}" else "",
-                fontFamily = Mukta, fontSize = 13.5.sp, color = p.muted)
+                fontFamily = Mukta, fontSize = 12.5.sp, color = p.muted)
+            if (state.refreshing && state.refreshLabel != null) {
+                Text(state.refreshLabel!!, fontFamily = Mukta, fontSize = 12.sp,
+                    color = SamacharColors.Red)
+            }
         }
         // breaking strip
         if (breaking != null) {
@@ -575,6 +599,32 @@ fun PardeshBanner(state: AppState, aedRate: Double?, onClick: () -> Unit) {
 }
 
 // ================= Article reader =================
+/** v1.5.0: list behind the headline notification — the exact 10 titles
+ *  shown, each tap opens its article. Falls back to latest news. */
+@Composable
+fun HeadlinesScreen(state: AppState, onBack: () -> Unit) {
+    val p = LocalPalette.current
+    val ids = remember { state.prefs.lastHeadlineIds }
+    val pool = state.news.ifEmpty { state.prefs.cachedNews() }
+    val items = ids.mapNotNull { id -> pool.firstOrNull { it.id == id } }
+        .ifEmpty { pool.take(10) }
+    Column(Modifier.fillMaxSize()) {
+        SubBar("मुख्य समाचार", "HEADLINES", onBack)
+        LazyColumn(state = state.listState("headlines"),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 26.dp)) {
+            item {
+                Text("सूचनामा देखाइएका ${npNum(items.size)} शीर्षक — tap गरेर पूरा समाचार पढ्नुहोस्",
+                    fontFamily = Mukta, fontSize = 13.5.sp, color = p.muted)
+                Spacer(Modifier.height(10.dp))
+            }
+            items(items.withIndex().toList(), key = { it.index.toString() + "_" + it.value.id }) { (_, item) ->
+                NewsRow(item) { state.openArticle(item) }
+                Box(Modifier.fillMaxWidth().height(1.dp).background(p.line))
+            }
+        }
+    }
+}
+
 @Composable
 fun ArticleScreen(state: AppState, item: NewsItem, onClose: () -> Unit) {
     val p = LocalPalette.current
@@ -650,12 +700,17 @@ fun ArticleScreen(state: AppState, item: NewsItem, onClose: () -> Unit) {
                 Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 18.dp)) {
                     RedChip(item.category)
                     Spacer(Modifier.height(11.dp))
-                    Text(item.title, fontFamily = SerifDevanagari, fontWeight = FontWeight.ExtraBold,
-                        fontSize = 26.sp, lineHeight = 37.sp, color = p.ink)
-                    if (item.summary.isNotBlank() && item.body.isNotBlank()) {
-                        Spacer(Modifier.height(10.dp))
-                        Text(item.summary.take(280), fontFamily = Mukta, fontSize = 17.sp,
-                            lineHeight = 28.9.sp, color = p.muted)
+                    // v1.5.0: long-press select + copy headline/summary
+                    SelectionContainer {
+                        Column {
+                            Text(item.title, fontFamily = SerifDevanagari, fontWeight = FontWeight.ExtraBold,
+                                fontSize = 26.sp, lineHeight = 37.sp, color = p.ink)
+                            if (item.summary.isNotBlank() && item.body.isNotBlank()) {
+                                Spacer(Modifier.height(10.dp))
+                                Text(item.summary.take(280), fontFamily = Mukta, fontSize = 17.sp,
+                                    lineHeight = 28.9.sp, color = p.muted)
+                            }
+                        }
                     }
                     Spacer(Modifier.height(14.dp))
                     // source card
@@ -720,10 +775,15 @@ fun ArticleScreen(state: AppState, item: NewsItem, onClose: () -> Unit) {
                         }
                         Spacer(Modifier.height(13.dp))
                     }
-                    paragraphs.forEach { para ->
-                        Text(para, fontFamily = Mukta, fontSize = fontSize.sp,
-                            lineHeight = (fontSize * 1.85f).sp, color = p.ink)
-                        Spacer(Modifier.height(13.dp))
+                    // v1.5.0: long-press select + copy across body paragraphs
+                    SelectionContainer {
+                        Column {
+                            paragraphs.forEach { para ->
+                                Text(para, fontFamily = Mukta, fontSize = fontSize.sp,
+                                    lineHeight = (fontSize * 1.85f).sp, color = p.ink)
+                                Spacer(Modifier.height(13.dp))
+                            }
+                        }
                     }
                     if (!hasFullBody && !extracting) {
                         Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp))

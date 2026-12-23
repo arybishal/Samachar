@@ -356,6 +356,8 @@ fun SettingsScreen(state: AppState, onCheckUpdate: (Boolean) -> Unit, onRefresh:
     val context = LocalContext.current
     var breaking by remember { mutableStateOf(state.prefs.breakingPush) }
     var digest by remember { mutableStateOf(state.prefs.digestPush) }
+    var headlines by remember { mutableStateOf(state.prefs.headlinePush) }
+    var headlineHours by remember { mutableStateOf(state.prefs.headlineIntervalHours) }
     var quiet by remember { mutableStateOf(state.prefs.quietHours) }
     var offline by remember { mutableStateOf(state.prefs.offlineCache) }
     var pushCats by remember { mutableStateOf(state.prefs.pushCategories) }
@@ -384,6 +386,30 @@ fun SettingsScreen(state: AppState, onCheckUpdate: (Boolean) -> Unit, onRefresh:
                             digest = it; state.prefs.digestPush = it
                             Notify.scheduleAll(context, state.prefs)
                             state.toast = if (it) "बिहानको सारांश खोलियो" else "बिहानको सारांश बन्द गरियो"
+                        }
+                    }
+                    DividerLine()
+                    SettingRow(IconKind.BELL, "मुख्य समाचार सूचना",
+                        "हरेक ${npNum(headlineHours)} घण्टामा १० शीर्षक एउटै सूचनामा") {
+                        SamacharSwitch(headlines) {
+                            headlines = it; state.prefs.headlinePush = it
+                            if (it) Notify.requestPermissionHint(context)
+                            Notify.scheduleAll(context, state.prefs)
+                            state.toast = if (it) "मुख्य समाचार सूचना खोलियो" else "मुख्य समाचार सूचना बन्द गरियो"
+                        }
+                    }
+                    if (headlines) {
+                        Column(Modifier.padding(horizontal = 15.dp, vertical = 4.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                listOf(2, 3).forEach { h ->
+                                    CategoryChip("हरेक ${npNum(h)} घण्टा", headlineHours == h) {
+                                        headlineHours = h; state.prefs.headlineIntervalHours = h
+                                        Notify.scheduleAll(context, state.prefs)
+                                        state.toast = "हरेक ${npNum(h)} घण्टामा मुख्य समाचार सूचना आउँछ"
+                                    }
+                                }
+                            }
+                            Spacer(Modifier.height(8.dp))
                         }
                     }
                     DividerLine()
@@ -478,7 +504,8 @@ fun SettingsScreen(state: AppState, onCheckUpdate: (Boolean) -> Unit, onRefresh:
                 Spacer(Modifier.height(22.dp))
                 SectionHead("Offline तथा Auto-refresh")
                 Spacer(Modifier.height(6.dp))
-                Text("समाचार आफैं २ घण्टामा update हुन्छ र पूरा text offline पढ्न मिल्छ।",
+                Text("समाचार छानेको समयमा (२५ मिनेट–२ घण्टा) आफैं update भएर offline download बस्छ; " +
+                    "📥 ${npNum(state.offlineCount)} समाचार अहिले offline छ।",
                     fontFamily = Mukta, fontSize = 13.sp, color = p.muted)
                 Spacer(Modifier.height(12.dp))
                 OfflinePackCard(state)

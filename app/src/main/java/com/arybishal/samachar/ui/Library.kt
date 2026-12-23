@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
@@ -71,12 +72,16 @@ fun LibraryScreen(state: AppState, initialCategory: String, onBack: () -> Unit) 
                         Text("🪔 आजको श्लोक", fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
                             fontSize = 13.sp, color = Color.White.copy(alpha = 0.85f))
                         Spacer(Modifier.height(8.dp))
-                        Text(shloka.verse, fontFamily = SerifDevanagari,
-                            fontWeight = FontWeight.Bold, fontSize = 17.sp, lineHeight = 27.sp,
-                            color = Color.White)
-                        Spacer(Modifier.height(8.dp))
-                        Text(shloka.meaning, fontFamily = Mukta, fontSize = 14.5.sp,
-                            lineHeight = 23.sp, color = Color.White.copy(alpha = 0.92f))
+                        SelectionContainer {
+                            Column {
+                                Text(shloka.verse, fontFamily = SerifDevanagari,
+                                    fontWeight = FontWeight.Bold, fontSize = 17.sp, lineHeight = 27.sp,
+                                    color = Color.White)
+                                Spacer(Modifier.height(8.dp))
+                                Text(shloka.meaning, fontFamily = Mukta, fontSize = 14.5.sp,
+                                    lineHeight = 23.sp, color = Color.White.copy(alpha = 0.92f))
+                            }
+                        }
                         Spacer(Modifier.height(6.dp))
                         Text(shloka.ref + " • मूल श्लोक सार्वजनिक क्षेत्र",
                             fontFamily = Mukta, fontSize = 12.sp,
@@ -287,11 +292,16 @@ fun LibraryReader(state: AppState, item: LibraryData.Item, onBack: () -> Unit) {
         LazyColumn(state = listState, modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 30.dp)) {
             item {
-                Text(item.title, fontFamily = SerifDevanagari, fontWeight = FontWeight.ExtraBold,
-                    fontSize = 25.sp, lineHeight = 36.sp, color = p.ink)
-                Spacer(Modifier.height(6.dp))
-                Text("${item.author} • ${item.category} / ${item.subCategory}",
-                    fontFamily = Mukta, fontSize = 13.5.sp, color = p.muted)
+                // v1.5.0: long-press select + copy in library reader
+                SelectionContainer {
+                    Column {
+                        Text(item.title, fontFamily = SerifDevanagari, fontWeight = FontWeight.ExtraBold,
+                            fontSize = 25.sp, lineHeight = 36.sp, color = p.ink)
+                        Spacer(Modifier.height(6.dp))
+                        Text("${item.author} • ${item.category} / ${item.subCategory}",
+                            fontFamily = Mukta, fontSize = 13.5.sp, color = p.muted)
+                    }
+                }
                 Spacer(Modifier.height(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     SmallButton("☰ अध्यायहरू (${npNum(refs.size)})", p.soft, p.blue2) {
@@ -367,8 +377,11 @@ fun LibraryReader(state: AppState, item: LibraryData.Item, onBack: () -> Unit) {
                 }
             }
             items(paragraphs.withIndex().toList(), key = { it.index }) { (_, para) ->
-                Text(para, fontFamily = Mukta, fontSize = state.fontScale.sp,
-                    lineHeight = (state.fontScale * 1.85f).sp, color = p.ink)
+                // v1.5.0: long-press select + copy (per paragraph in lazy list)
+                SelectionContainer {
+                    Text(para, fontFamily = Mukta, fontSize = state.fontScale.sp,
+                        lineHeight = (state.fontScale * 1.85f).sp, color = p.ink)
+                }
                 Spacer(Modifier.height(13.dp))
             }
             item {
@@ -460,6 +473,8 @@ fun OfflinePackCard(state: AppState) {
                             progress = 0.8f + if (t > 0) d.toFloat() / t * 0.2f else 0.2f
                         }
                         state.prefs.offlinePackAt = System.currentTimeMillis()
+                        state.offlineCount = result.offlineCount
+                        if (result.techNews.isNotEmpty()) state.techNews = result.techNews
                         busy = false; tick++
                         state.toast = "Offline Pack तयार भयो — " +
                             "${npNum(result.bodiesReady)}/${npNum(result.bodiesTotal)} समाचार पूरा पढ्न मिल्छ"
@@ -513,19 +528,53 @@ fun OfflineSettingsCard(state: AppState, onRefresh: () -> Unit = {}) {
     var auto by remember { mutableStateOf(state.prefs.autoRefresh) }
     var wifiOnly by remember { mutableStateOf(state.prefs.wifiOnlyRefresh) }
     var packWifi by remember { mutableStateOf(state.prefs.offlinePackWifiSync) }
+    var intervalMin by remember { mutableStateOf(state.prefs.autoRefreshMinutes) }
+    var chargingOnly by remember { mutableStateOf(state.prefs.chargingOnlyRefresh) }
     var tick by remember { mutableStateOf(0) }
     val usage = remember(tick) { StorageInfo.usage(context) }
 
     Column(Modifier.fillMaxWidth().border(1.5.dp, p.line, RoundedCornerShape(18.dp))
         .clip(RoundedCornerShape(18.dp)).background(p.card)) {
-        SettingRow(IconKind.REFRESH, "Auto-refresh (२ घण्टामा)",
+        SettingRow(IconKind.REFRESH,
+            "Auto-refresh (${OfflineLimits.intervalLabelNp(intervalMin)}मा)",
             if (state.prefs.lastAutoRefreshAt > 0)
-                "अन्तिम: ${timeAgoNp(state.prefs.lastAutoRefreshAt)} • background मा आफैं"
+                "अन्तिम: ${timeAgoNp(state.prefs.lastAutoRefreshAt)} • background मा आफैं offline download"
             else "समाचार + पूरा text background मा आफैं update") {
             SamacharSwitch(auto) {
                 auto = it; state.prefs.autoRefresh = it
                 AutoRefreshWorker.schedule(context, state.prefs, replace = true)
                 state.toast = if (it) "Auto-refresh खोलियो" else "Auto-refresh बन्द गरियो"
+            }
+        }
+        DividerLine()
+        Column(Modifier.padding(horizontal = 15.dp, vertical = 13.dp)) {
+            Text("कति-कतिमा auto-refresh गर्ने?", fontFamily = Mukta,
+                fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, color = p.ink)
+            Spacer(Modifier.height(4.dp))
+            Text("छानेको समयमा समाचार आफैं refresh भएर offline download बस्छ। " +
+                "Charging मा जोडेको बेला मात्र गर्ने हो भने तलको option खोल्नुहोस्।",
+                fontFamily = Mukta, fontSize = 12.5.sp, lineHeight = 19.sp, color = p.muted)
+            Spacer(Modifier.height(10.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OfflineLimits.REFRESH_INTERVALS_MIN.forEach { mins ->
+                    CategoryChip(OfflineLimits.intervalLabelNp(mins), intervalMin == mins) {
+                        intervalMin = mins; state.prefs.autoRefreshMinutes = mins
+                        if (!auto) { auto = true; state.prefs.autoRefresh = true }
+                        AutoRefreshWorker.schedule(context, state.prefs, replace = true)
+                        state.toast = "Auto-refresh: ${OfflineLimits.intervalLabelNp(mins)}मा"
+                    }
+                }
+            }
+        }
+        DividerLine()
+        SettingRow(IconKind.SHIELD, "Charging मा मात्र auto-refresh",
+            "फोन charge मा जोडेको बेला मात्र आफैं update हुने") {
+            SamacharSwitch(chargingOnly) {
+                chargingOnly = it; state.prefs.chargingOnlyRefresh = it
+                AutoRefreshWorker.schedule(context, state.prefs, replace = true)
+                state.toast = if (it) "Charging मा मात्र refresh हुन्छ"
+                    else "Charging बिना पनि refresh हुन्छ"
             }
         }
         DividerLine()
@@ -545,9 +594,11 @@ fun OfflineSettingsCard(state: AppState, onRefresh: () -> Unit = {}) {
             }
         }
         DividerLine()
-        SettingRow(IconKind.REFRESH, "अहिले refresh गर्नुहोस्",
-            OfflineLimits.updatedLabel(state.lastUpdatedAt)) {
-            SmallButton(if (state.refreshing) "हुँदैछ…" else "रिफ्रेस", p.soft, p.blue2) {
+        SettingRow(IconKind.REFRESH, "अहिले सबै refresh गर्नुहोस्",
+            (if (state.refreshing && state.refreshLabel != null) state.refreshLabel!!
+            else OfflineLimits.updatedLabel(state.lastUpdatedAt)) +
+                " • 📥 ${npNum(state.offlineCount)} समाचार offline") {
+            SmallButton(if (state.refreshing) "हुँदैछ…" else "सबै रिफ्रेस", p.soft, p.blue2) {
                 onRefresh()
             }
         }
