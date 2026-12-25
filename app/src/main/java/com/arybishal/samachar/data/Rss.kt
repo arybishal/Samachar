@@ -17,8 +17,10 @@ object Rss {
             val link = cleanText(tag(block, "link"))?.trim() ?: continue
             val descRaw = tag(block, "description") ?: ""
             val contentRaw = tag(block, "content:encoded") ?: ""
-            val summary = htmlToText(descRaw).take(600)
             val body = htmlToText(contentRaw)
+            // feeds with empty description (TechPana): summary from body
+            val summary = htmlToText(descRaw).take(600)
+                .ifBlank { body.replace(Regex("\\s+"), " ").take(300) }
             val categories = Regex("<category[^>]*>(.*?)</category>", RegexOption.DOT_MATCHES_ALL)
                 .findAll(block).map { cleanText(it.groupValues[1]) ?: "" }.filter { it.isNotBlank() }.toList()
             val image = extractImage(block, descRaw, contentRaw)

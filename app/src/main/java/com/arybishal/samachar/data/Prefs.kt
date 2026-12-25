@@ -24,7 +24,8 @@ class Prefs(context: Context) {
     var digestPush: Boolean
         get() = sp.getBoolean("digestPush", true); set(v) = sp.edit().putBoolean("digestPush", v).apply()
     var quietHours: Boolean
-        get() = sp.getBoolean("quiet", false); set(v) = sp.edit().putBoolean("quiet", v).apply()
+        // v1.7.0: default ON (only affects installs that never toggled it)
+        get() = sp.getBoolean("quiet", true); set(v) = sp.edit().putBoolean("quiet", v).apply()
     var offlineCache: Boolean
         get() = sp.getBoolean("offline", true); set(v) = sp.edit().putBoolean("offline", v).apply()
     // v1.4.0 offline + auto-refresh
@@ -70,6 +71,53 @@ class Prefs(context: Context) {
     var lastHeadlineIds: List<String>
         get() = (sp.getString("lastHeadlines", "") ?: "").split("\n").filter { it.isNotBlank() }
         set(v) = sp.edit().putString("lastHeadlines", v.joinToString("\n")).apply()
+
+    // ---- v1.7.0 unified notification history (no repeats, daily cap) ----
+    /** Max individual news notifications per day; 0 = no cap. */
+    var notifyDailyCap: Int
+        get() = NotifyHistory.validDailyCap(
+            sp.getInt("notifyDailyCap", NotifyHistory.DEFAULT_DAILY_CAP))
+        set(v) = sp.edit().putInt("notifyDailyCap", NotifyHistory.validDailyCap(v)).apply()
+
+    /**
+     * One history for breaking + digest + morning. First read seeds it
+     * from the old per-type seen-sets so nothing already notified before
+     * the update comes back.
+     */
+    fun notifiedHistory(now: Long = System.currentTimeMillis()): LinkedHashMap<String, Long> {
+        val raw = sp.getString("notifiedHistory", null)
+        if (raw != null) return NotifyHistory.prune(NotifyHistory.parse(raw), now)
+        val seeded = LinkedHashMap<String, Long>()
+        for (id in seenBreakingIds + seenHeadlineIds) {
+            when {
+                id.startsWith("t:") -> { /* old title hashCode: not reusable */ }
+                id.isNotBlank() -> seeded["i:$id"] = now
+            }
+        }
+        val pruned = NotifyHistory.prune(seeded, now)
+        saveNotifiedHistory(pruned)
+        return pruned
+    }
+    fun saveNotifiedHistory(history: Map<String, Long>) {
+        sp.edit().putString("notifiedHistory", NotifyHistory.serialize(history)).apply()
+    }
+    /** Record + persist in one step; call only for actually-posted news. */
+    fun markNotified(items: List<NewsItem>, now: Long = System.currentTimeMillis()) {
+        if (items.isEmpty()) return
+        saveNotifiedHistory(NotifyHistory.record(notifiedHistory(now), items, now))
+        addNotifySentToday(items.size, now)
+    }
+    fun notifySentToday(now: Long = System.currentTimeMillis()): Int =
+        if (sp.getString("notifyDay", "") == NotifyHistory.dayKey(now))
+            sp.getInt("notifySentToday", 0) else 0
+    fun addNotifySentToday(count: Int, now: Long = System.currentTimeMillis()) {
+        val today = notifySentToday(now)
+        sp.edit().putString("notifyDay", NotifyHistory.dayKey(now))
+            .putInt("notifySentToday", today + count).apply()
+    }
+    /** How many more news notifications may be sent today. */
+    fun notifyRemainingToday(now: Long = System.currentTimeMillis()): Int =
+        NotifyHistory.remainingToday(notifyDailyCap, notifySentToday(now))
 
     // ---- bookmarks (full item JSON so Saved works offline) ----
     fun bookmarks(): List<NewsItem> {

@@ -385,20 +385,31 @@ object SyncEngine {
             result.items.isNotEmpty(), techItems, offlineCount)
     }
 
-    /** Store the full body for one item; true when readable offline. */
+    /**
+     * Store the FULL body for one item; true only when a full-quality
+     * body is readable offline. v1.7.0: a short stored description no
+     * longer counts as done — it is re-extracted and replaced when the
+     * live extraction is longer.
+     */
     suspend fun ensureBody(context: Context, item: NewsItem): Boolean {
-        if (ArticleBodyStore.has(context, item)) return true
+        val stored = ArticleBodyStore.read(context, item)
+        if (ArticleExtract.isFullBody(stored, item.summary)) return true
         val feedParas = item.body.split(Regex("\\n{2,}"))
             .map { it.trim() }.filter { it.length > 2 }
-        if (item.body.length >= 600 && feedParas.isNotEmpty()) {
+        if (ArticleExtract.isFullBody(feedParas, item.summary) &&
+            ArticleExtract.chars(feedParas) > ArticleExtract.chars(stored)) {
             ArticleBodyStore.write(context, item, feedParas)
-            return ArticleBodyStore.has(context, item)
+            return true
         }
         if (item.link.isBlank()) return false
         val extracted = try { ArticleExtract.fetchParagraphs(item.link) }
             catch (_: Exception) { emptyList() }
-        if (extracted.isNotEmpty()) ArticleBodyStore.write(context, item, extracted)
-        return ArticleBodyStore.has(context, item)
+        val best = listOf(stored, feedParas, extracted)
+            .maxByOrNull { ArticleExtract.chars(it) } ?: emptyList()
+        if (ArticleExtract.chars(best) > ArticleExtract.chars(stored)) {
+            ArticleBodyStore.write(context, item, best)
+        }
+        return ArticleExtract.isFullBody(best, item.summary)
     }
 }
 

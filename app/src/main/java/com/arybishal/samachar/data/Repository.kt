@@ -29,6 +29,7 @@ object Net {
                     requestMethod = "GET"
                     setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) Samachar/1.5.0 (+https://github.com/arybishal/Samachar)")
                     setRequestProperty("Accept", "application/rss+xml, application/xml, text/html, application/json, */*")
+                    setRequestProperty("Accept-Encoding", "gzip")
                     instanceFollowRedirects = false
                 }
                 val code = conn.responseCode
@@ -41,7 +42,12 @@ object Net {
                 } else if (code !in 200..299) {
                     return null
                 } else {
-                    val bytes = conn.inputStream.use { input ->
+                    // v1.7.0: decompress explicitly — some portals
+                    // (TechPana) serve gzip bodies that otherwise parse
+                    // as garbage with zero paragraphs.
+                    val rawStream = if (conn.contentEncoding?.contains("gzip", true) == true)
+                        java.util.zip.GZIPInputStream(conn.inputStream) else conn.inputStream
+                    val bytes = rawStream.use { input ->
                         val buf = java.io.ByteArrayOutputStream()
                         val chunk = ByteArray(64 * 1024)
                         while (true) {
