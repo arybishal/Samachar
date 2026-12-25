@@ -24,6 +24,7 @@ Nepal ka top news portal haru ko samachar eutai Android app ma, **kunai ads bina
 - **Mausam/sun-chaandi/dar (v1.1.0)** — jilla/sahar mausam, sun-chaandi bhau, sabai binimaya dar detail
 - **True black dark mode (v1.1.0)** ra font size fix — list ra reader duwai ma turuntai lagu
 - **खेलकुद tab (v1.2.0)** — card tab hataera Nepal football fixture/result, khel samachar (Hamrokhelkud + portal), cricket live official link (fake score chhaina)
+- **Pura samachar + suchana fix (v1.7.0)** — Setopati/NepaliTelecom/TechPana lagayat sabai portal ko pura samachar app mai (JSON-LD + container scoring extraction, offline pani pura); suchana 5 samachar matra, pura shirshak, ekchoti aayeko samachar feri kahilyai aaundaina, dinma sima Settings ma
 - **Pura samachar app mai (v1.2.0)** — original page bata full body reader mai, srot credit + Original link sadhai
 - **Pardesi tools (v1.2.0)** — remittance, talab/overtime, kharcha tracker, bachat yojana, bhada baadne, document myad reminder, vishwa ghadi, namaj samaya, flight status link, Nepali typing
 - **Category-wise upayogi hub (v1.2.0)** — sabai tools category ma, search sahit
