@@ -600,7 +600,7 @@ fun PardeshBanner(state: AppState, aedRate: Double?, onClick: () -> Unit) {
 }
 
 // ================= Article reader =================
-/** v1.5.0: list behind the headline notification — the exact 10 titles
+/** List behind the headline notification — the exact 5 titles
  *  shown, each tap opens its article. Falls back to latest news. */
 @Composable
 fun HeadlinesScreen(state: AppState, onBack: () -> Unit) {
@@ -608,7 +608,7 @@ fun HeadlinesScreen(state: AppState, onBack: () -> Unit) {
     val ids = remember { state.prefs.lastHeadlineIds }
     val pool = state.news.ifEmpty { state.prefs.cachedNews() }
     val items = ids.mapNotNull { id -> pool.firstOrNull { it.id == id } }
-        .ifEmpty { pool.take(10) }
+        .ifEmpty { pool.take(5) }
     Column(Modifier.fillMaxSize()) {
         SubBar("मुख्य समाचार", "HEADLINES", onBack)
         LazyColumn(state = state.listState("headlines"),
@@ -631,6 +631,7 @@ fun ArticleScreen(state: AppState, item: NewsItem, onClose: () -> Unit) {
     val p = LocalPalette.current
     val context = LocalContext.current
     val fontSize = state.fontScale
+    val scope = rememberCoroutineScope()
     var saved by remember(item.id) { mutableStateOf(state.bookmarks.any { it.id == item.id }) }
     var speaking by remember { mutableStateOf(false) }
     // v1.6.0 local Nepali voice
@@ -665,23 +666,39 @@ fun ArticleScreen(state: AppState, item: NewsItem, onClose: () -> Unit) {
     // fetch + extract the original page body on-device; fail soft to summary.
     var extracted by remember(item.id) { mutableStateOf<List<String>>(emptyList()) }
     var extracting by remember(item.id) { mutableStateOf(false) }
+    var extractTried by remember(item.id) { mutableStateOf(false) }
+    // v1.7.0: a stored/feed text counts as full only by quality — a short
+    // stored description no longer blocks live full-article extraction.
+    suspend fun loadFull(force: Boolean) {
+        if (item.link.isBlank() || extracting) return
+        extracting = true
+        val fresh = try { ArticleExtract.fetchParagraphs(item.link, force) }
+                    catch (_: Exception) { emptyList() }
+        if (ArticleExtract.chars(fresh) > ArticleExtract.chars(extracted)) {
+            extracted = fresh
+            ArticleBodyStore.write(context, item, fresh)
+        }
+        extractTried = true
+        extracting = false
+    }
     LaunchedEffect(item.id) {
-        // v1.4.0: offline full body first (prefetched), then live extraction
         val stored = ArticleBodyStore.read(context, item)
-        if (stored.isNotEmpty()) {
-            extracted = stored
-        } else if (item.body.length < 600 && item.link.isNotBlank()) {
-            extracting = true
-            extracted = try { ArticleExtract.fetchParagraphs(item.link) }
-                        catch (_: Exception) { emptyList() }
-            if (extracted.isNotEmpty()) ArticleBodyStore.write(context, item, extracted)
-            extracting = false
+        if (stored.isNotEmpty()) extracted = stored
+        val best = maxOf(ArticleExtract.chars(stored),
+            feedParagraphs.sumOf { it.length })
+        if (!ArticleExtract.isFullBody(
+                if (ArticleExtract.chars(stored) >= feedParagraphs.sumOf { it.length })
+                    stored else feedParagraphs, item.summary)) {
+            loadFull(false)
+        } else if (best < 1200) {
+            // medium feed body may still be a padded description: verify
+            loadFull(false)
         }
     }
     val paragraphs = if (extracted.isNotEmpty() &&
         extracted.sumOf { it.length } > feedParagraphs.sumOf { it.length })
         extracted else feedParagraphs
-    val hasFullBody = item.body.length >= 600 || extracted.isNotEmpty()
+    val hasFullBody = ArticleExtract.isFullBody(paragraphs, item.summary)
 
     Column(Modifier.fillMaxSize().background(p.bg)) {
         // reader top bar
@@ -845,11 +862,23 @@ fun ArticleScreen(state: AppState, item: NewsItem, onClose: () -> Unit) {
                         }
                     }
                     if (!hasFullBody && !extracting) {
-                        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp))
-                            .background(SamacharColors.Blue).clickable { openOriginal(context, item.link) }
-                            .padding(vertical = 14.dp), contentAlignment = Alignment.Center) {
-                            Text("पूरा समाचार ${item.sourceName} मा पढ्नुहोस्", fontFamily = Mukta,
-                                fontWeight = FontWeight.ExtraBold, fontSize = 15.5.sp, color = Color.White)
+                        // v1.7.0: description-only is labelled honestly,
+                        // with in-app retry before sending user outside.
+                        Text(if (extractTried)
+                                "अहिले विवरण मात्र देखिएको छ — पूरा समाचार लोड गर्न फेरि प्रयास गर्नुहोस्।"
+                             else "पूरा समाचार लोड हुँदैछ…",
+                            fontFamily = Mukta, fontWeight = FontWeight.Bold,
+                            fontSize = 13.5.sp, color = SamacharColors.Red)
+                        Spacer(Modifier.height(10.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                            ActionButton(Modifier.weight(1f), "पूरा समाचार लोड गर्नुहोस्",
+                                IconKind.REFRESH, SamacharColors.Red, Color.White) {
+                                scope.launch { loadFull(true) }
+                            }
+                            ActionButton(Modifier.weight(1f), "Original मा पढ्नुहोस्",
+                                IconKind.EXTERNAL, SamacharColors.Blue, Color.White) {
+                                openOriginal(context, item.link)
+                            }
                         }
                         Spacer(Modifier.height(14.dp))
                     }

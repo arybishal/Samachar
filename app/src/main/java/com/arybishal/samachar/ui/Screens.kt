@@ -358,6 +358,7 @@ fun SettingsScreen(state: AppState, onCheckUpdate: (Boolean) -> Unit, onRefresh:
     var digest by remember { mutableStateOf(state.prefs.digestPush) }
     var headlines by remember { mutableStateOf(state.prefs.headlinePush) }
     var headlineHours by remember { mutableStateOf(state.prefs.headlineIntervalHours) }
+    var dailyCap by remember { mutableStateOf(state.prefs.notifyDailyCap) }
     var quiet by remember { mutableStateOf(state.prefs.quietHours) }
     var offline by remember { mutableStateOf(state.prefs.offlineCache) }
     var pushCats by remember { mutableStateOf(state.prefs.pushCategories) }
@@ -390,7 +391,7 @@ fun SettingsScreen(state: AppState, onCheckUpdate: (Boolean) -> Unit, onRefresh:
                     }
                     DividerLine()
                     SettingRow(IconKind.BELL, "मुख्य समाचार सूचना",
-                        "हरेक ${npNum(headlineHours)} घण्टामा १० शीर्षक एउटै सूचनामा") {
+                        "हरेक ${npNum(headlineHours)} घण्टामा ५ समाचार, पूरा शीर्षक सहित") {
                         SamacharSwitch(headlines) {
                             headlines = it; state.prefs.headlinePush = it
                             if (it) Notify.requestPermissionHint(context)
@@ -410,6 +411,27 @@ fun SettingsScreen(state: AppState, onCheckUpdate: (Boolean) -> Unit, onRefresh:
                                 }
                             }
                             Spacer(Modifier.height(8.dp))
+                        }
+                    }
+                    DividerLine()
+                    Column(Modifier.padding(horizontal = 15.dp, vertical = 13.dp)) {
+                        Text("दिनमा बढीमा कति समाचार सूचना?", fontFamily = Mukta,
+                            fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, color = p.ink)
+                        Spacer(Modifier.height(4.dp))
+                        Text("एकचोटि सूचना आएको समाचार फेरि कहिल्यै आउँदैन — नयाँ समाचार मात्र।",
+                            fontFamily = Mukta, fontSize = 12.5.sp, color = p.muted)
+                        Spacer(Modifier.height(10.dp))
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            NotifyHistory.DAILY_CAP_OPTIONS.forEach { cap ->
+                                CategoryChip(
+                                    if (cap == 0) "सीमा छैन" else "दिनमा ${npNum(cap)}",
+                                    dailyCap == cap) {
+                                    dailyCap = cap; state.prefs.notifyDailyCap = cap
+                                    state.toast = if (cap == 0) "दैनिक सीमा हटाइयो"
+                                        else "दिनमा बढीमा ${npNum(cap)} समाचार सूचना"
+                                }
+                            }
                         }
                     }
                     DividerLine()
