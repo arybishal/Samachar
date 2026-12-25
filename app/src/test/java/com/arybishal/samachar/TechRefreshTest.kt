@@ -2,6 +2,7 @@ package com.arybishal.samachar
 
 import com.arybishal.samachar.data.NewsItem
 import com.arybishal.samachar.data.OfflineLimits
+import com.arybishal.samachar.data.NotifyHistory
 import com.arybishal.samachar.data.TechData
 import com.arybishal.samachar.work.pickHeadlines
 import org.junit.Assert.assertEquals
@@ -80,20 +81,23 @@ class TechRefreshTest {
         assertEquals("ग्याजेट्स", t.category)
     }
 
-    @Test fun headlinesPickTenFresh() {
-        val items = (1..15).map { item("h$it", "शीर्षक $it", at = it * 1000L) }
-        val picked = pickHeadlines(items, emptySet())
-        assertEquals(10, picked.size)
+    @Test fun headlinesPickFiveFresh() {
+        // v1.7.0 user order: exactly 5 news, not 10
+        val words = listOf("Budget passed parliament","Cricket team wins match","Monsoon rain floods valley","School opens new library","Highway expansion begins soon","Hospital adds emergency ward","Election commission announces dates","Trade fair attracts visitors","Film festival screens classics","Farmers harvest paddy crop","Tourists flock mountain trails","Solar plant generates power","Bus service routes expanded","Vaccination drive reaches villages","Students win science award","Smartphone launch draws crowd","Football league final tonight","Cabinet reshuffle expected tomorrow","Stock market index rises","Cultural parade celebrates heritage")
+        val items = words.take(15).mapIndexed { i, w -> item("h${i + 1}", w, at = (i + 1) * 1000L) }
+        val picked = pickHeadlines(items, emptyMap())
+        assertEquals(5, picked.size)
         assertEquals("h15", picked.first().id) // newest first
     }
 
-    @Test fun headlinesDedupAndNoSpam() {
-        val items = (1..12).map { item("h$it", "शीर्षक $it", at = it * 1000L) }
-        val seen = (1..12).map { "h$it" }.toSet()
-        assertTrue(pickHeadlines(items, seen).isEmpty()) // <3 fresh: skip
-        val seenSome = (4..12).map { "h$it" }.toSet()
-        val picked = pickHeadlines(items, seenSome)
-        assertEquals(10, picked.size) // 3 fresh + fill to 10
-        assertEquals(listOf("h3", "h2", "h1"), picked.take(3).map { it.id })
+    @Test fun headlinesNeverRepeatNotified() {
+        val words = listOf("Budget passed parliament","Cricket team wins match","Monsoon rain floods valley","School opens new library","Highway expansion begins soon","Hospital adds emergency ward","Election commission announces dates","Trade fair attracts visitors","Film festival screens classics","Farmers harvest paddy crop","Tourists flock mountain trails","Solar plant generates power","Bus service routes expanded","Vaccination drive reaches villages","Students win science award","Smartphone launch draws crowd","Football league final tonight","Cabinet reshuffle expected tomorrow","Stock market index rises","Cultural parade celebrates heritage")
+        val items = words.take(12).mapIndexed { i, w -> item("h${i + 1}", w, at = (i + 1) * 1000L) }
+        val allSeen = NotifyHistory.record(emptyMap(), items, 1000L)
+        assertTrue(pickHeadlines(items, allSeen).isEmpty()) // nothing new: send nothing
+        val someSeen = NotifyHistory.record(emptyMap(), items.drop(3), 1000L)
+        val picked = pickHeadlines(items, someSeen)
+        // only the 3 fresh ones — NEVER filled up with repeats
+        assertEquals(listOf("h3", "h2", "h1"), picked.map { it.id })
     }
 }
