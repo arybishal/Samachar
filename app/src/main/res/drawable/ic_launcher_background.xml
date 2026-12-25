@@ -1,3 +1,11 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#EEF3FA" android:pathData="M0,0 h108 v108 h-108 z"/>
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Samachar icon Option 1 "स Headline" (user pick 2026-12-25, Space
+     samachar-icon-options): navy #0B2C5F, huge white serif स (glyph
+     outline from bundled Noto Serif Devanagari ExtraBold, font-size 63
+     at x47/y79 on 108 canvas), shirorekha ending in red breaking bar
+     (x59 y34 w25 h6.5 rx3.25, #C8102E). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#0B2C5F" android:pathData="M0,0 h108 v108 h-108 z"/>
 </vector>
