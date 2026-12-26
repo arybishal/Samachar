@@ -132,7 +132,7 @@ fun HubScreen(state: AppState) {
                 }
                 Spacer(Modifier.height(14.dp))
                 // search across all tools
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp)).background(p.soft)
+                Row(Modifier.fillMaxWidth().glassTint(RoundedCornerShape(13.dp), GlassTokens.ChipAlpha, base = p.soft)
                     .padding(horizontal = 14.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     SIcon(IconKind.SEARCH, p.muted, 19.dp)
@@ -183,10 +183,10 @@ fun HubGrid(tiles: List<HubTile>) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             row.forEach { t ->
                 Column(Modifier.weight(1f).heightIn(min = 96.dp)
-                    .border(1.5.dp, p.line, RoundedCornerShape(18.dp))
-                    .clip(RoundedCornerShape(18.dp)).background(p.card)
+                    
+                    .glassTint(RoundedCornerShape(18.dp), GlassTokens.CardAlpha)
                     .clickable { t.onClick() }.padding(14.dp)) {
-                    Box(Modifier.size(42.dp).clip(RoundedCornerShape(12.dp)).background(p.soft),
+                    Box(Modifier.size(42.dp).glassTint(RoundedCornerShape(12.dp), GlassTokens.ChipAlpha, base = p.soft),
                         contentAlignment = Alignment.Center) {
                         SIcon(t.icon, p.blue2, 23.dp)
                     }
@@ -211,7 +211,7 @@ fun ToolInput(label: String, value: String, onChange: (String) -> Unit,
     Column(modifier) {
         Text(label, fontFamily = Mukta, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = p.muted)
         Spacer(Modifier.height(5.dp))
-        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp)).background(p.soft)
+        Box(Modifier.fillMaxWidth().glassTint(RoundedCornerShape(13.dp), GlassTokens.ChipAlpha, base = p.soft)
             .padding(horizontal = 14.dp, vertical = 13.dp)) {
             BasicTextField(value = value, onValueChange = onChange, singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = keyboard),
@@ -277,7 +277,7 @@ fun ConverterScreen(state: AppState, onBack: () -> Unit) {
         SubBar("मिति Converter", "DATE CONVERTER", onBack)
         LazyColumn(state = state.listState("converter"), contentPadding = PaddingValues(16.dp)) {
             item {
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp)).background(p.soft)
+                Row(Modifier.fillMaxWidth().glassTint(RoundedCornerShape(13.dp), GlassTokens.ChipAlpha, base = p.soft)
                     .padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     listOf(true to "BS → AD", false to "AD → BS").forEach { (mode, label) ->
                         val active = modeBsToAd == mode
@@ -335,7 +335,7 @@ fun AgeScreen(state: AppState, onBack: () -> Unit) {
         SubBar("उमेर Calculator", "AGE CALCULATOR", onBack)
         LazyColumn(state = state.listState("age"), contentPadding = PaddingValues(16.dp)) {
             item {
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp)).background(p.soft)
+                Row(Modifier.fillMaxWidth().glassTint(RoundedCornerShape(13.dp), GlassTokens.ChipAlpha, base = p.soft)
                     .padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     listOf(true to "जन्ममिति BS मा", false to "जन्ममिति AD मा").forEach { (mode, label) ->
                         val active = bsMode == mode
@@ -390,7 +390,7 @@ fun LandScreen(state: AppState, onBack: () -> Unit) {
         SubBar("जग्गा नाप Converter", "LAND CONVERTER", onBack)
         LazyColumn(state = state.listState("land"), contentPadding = PaddingValues(16.dp)) {
             item {
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp)).background(p.soft)
+                Row(Modifier.fillMaxWidth().glassTint(RoundedCornerShape(13.dp), GlassTokens.ChipAlpha, base = p.soft)
                     .padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     listOf(true to "पहाड (रोपनी)", false to "तराई (बिघा)").forEach { (mode, label) ->
                         val active = hill == mode
@@ -518,7 +518,7 @@ fun PreetiScreen(state: AppState, onBack: () -> Unit) {
                         Text("Copy गर्नुहोस्", fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
                             color = Color.White)
                     }
-                    Box(Modifier.weight(1f).clip(RoundedCornerShape(13.dp)).background(p.soft)
+                    Box(Modifier.weight(1f).glassTint(RoundedCornerShape(13.dp), GlassTokens.ChipAlpha, base = p.soft)
                         .clickable { input = "" }.padding(vertical = 13.dp),
                         contentAlignment = Alignment.Center) {
                         Text("Clear", fontFamily = Mukta, fontWeight = FontWeight.ExtraBold, color = p.ink)
@@ -544,8 +544,8 @@ fun EmergencyScreen(state: AppState, onBack: () -> Unit) {
                 }
                 items(entries) { e ->
                     Row(Modifier.fillMaxWidth().padding(bottom = 9.dp)
-                        .border(1.5.dp, p.line, RoundedCornerShape(16.dp))
-                        .clip(RoundedCornerShape(16.dp)).background(p.card)
+                        
+                        .glassTint(RoundedCornerShape(16.dp), GlassTokens.CardAlpha)
                         .clickable {
                             try {
                                 context.startActivity(Intent(Intent.ACTION_DIAL,
@@ -665,7 +665,7 @@ fun GoldFxScreen(state: AppState, onBack: () -> Unit, onRefresh: () -> Unit = {}
                     Text(OfflineLimits.updatedLabel(KeyDataCache.at(state.prefs, "gold")),
                         fontFamily = Mukta, fontSize = 12.5.sp, color = p.muted,
                         modifier = Modifier.weight(1f))
-                    Box(Modifier.clip(RoundedCornerShape(999.dp)).background(p.soft)
+                    Box(Modifier.glassTint(RoundedCornerShape(999.dp), GlassTokens.ChipAlpha, base = p.soft)
                         .clickable { onRefresh() }
                         .padding(horizontal = 12.dp, vertical = 6.dp)) {
                         Text(if (state.refreshing) "रिफ्रेस हुँदैछ…" else "रिफ्रेस",
@@ -692,10 +692,10 @@ fun GoldFxScreen(state: AppState, onBack: () -> Unit, onRefresh: () -> Unit = {}
             }
             items(state.fx, key = { it.code }) { fx ->
                 Row(Modifier.fillMaxWidth().padding(bottom = 9.dp)
-                    .border(1.5.dp, p.line, RoundedCornerShape(16.dp))
-                    .clip(RoundedCornerShape(16.dp)).background(p.card).padding(13.dp),
+                    
+                    .glassTint(RoundedCornerShape(16.dp), GlassTokens.CardAlpha).padding(13.dp),
                     verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(42.dp).clip(RoundedCornerShape(12.dp)).background(p.soft),
+                    Box(Modifier.size(42.dp).glassTint(RoundedCornerShape(12.dp), GlassTokens.ChipAlpha, base = p.soft),
                         contentAlignment = Alignment.Center) {
                         Text(fx.code.take(2), fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
                             fontSize = 14.sp, color = p.blue2)

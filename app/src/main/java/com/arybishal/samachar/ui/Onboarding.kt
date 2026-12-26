@@ -88,7 +88,7 @@ fun OnboardingScreen(onDone: () -> Unit) {
                         fontSize = 10.sp, letterSpacing = 3.sp, color = SamacharColors.Red)
                 }
                 if (page < SLIDES.lastIndex) {
-                    Box(Modifier.clip(RoundedCornerShape(999.dp)).background(p.soft)
+                    Box(Modifier.glassTint(RoundedCornerShape(999.dp), GlassTokens.ChipAlpha, base = p.soft)
                         .clickable { onDone() }
                         .padding(horizontal = 16.dp, vertical = 8.dp)) {
                         Text("छोड्नुहोस्", fontFamily = Mukta, fontWeight = FontWeight.Bold,

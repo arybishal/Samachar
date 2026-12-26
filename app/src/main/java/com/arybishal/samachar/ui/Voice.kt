@@ -54,10 +54,10 @@ fun NepaliVoiceCard(state: AppState) {
         VoicePack.refreshInstalled(context)
         NepaliVoicePlayer.speed = state.prefs.voiceSpeed
     }
-    Column(Modifier.fillMaxWidth().border(1.5.dp, p.line, RoundedCornerShape(18.dp))
-        .clip(RoundedCornerShape(18.dp)).background(p.card).padding(15.dp)) {
+    Column(Modifier.fillMaxWidth()
+        .glassTint(RoundedCornerShape(18.dp), GlassTokens.CardAlpha).padding(15.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(42.dp).clip(RoundedCornerShape(12.dp)).background(p.soft),
+            Box(Modifier.size(42.dp).glassTint(RoundedCornerShape(12.dp), GlassTokens.ChipAlpha, base = p.soft),
                 contentAlignment = Alignment.Center) {
                 SIcon(IconKind.LISTEN, p.blue2, 21.dp)
             }
@@ -168,7 +168,7 @@ fun VoicePromptCard(state: AppState, onUseSystemVoice: () -> Unit) {
     val p = LocalPalette.current
     val context = LocalContext.current
     LaunchedEffect(Unit) { VoicePack.refreshInstalled(context) }
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(p.soft)
+    Column(Modifier.fillMaxWidth().glassTint(RoundedCornerShape(14.dp), GlassTokens.ChipAlpha, base = p.soft)
         .padding(14.dp)) {
         Text(if (VoicePack.needsRepairState) "⚠ आवाज pack अधुरो छ" else "🎙 स्पष्ट नेपाली आवाजमा सुन्ने हो?", fontFamily = Mukta,
             fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, color = p.ink)
@@ -212,7 +212,7 @@ fun VoicePromptCard(state: AppState, onUseSystemVoice: () -> Unit) {
 fun VoicePlayerBar(state: AppState, forId: String) {
     if (NepaliVoicePlayer.activeId != forId) return
     val p = LocalPalette.current
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(p.soft)
+    Column(Modifier.fillMaxWidth().glassTint(RoundedCornerShape(14.dp), GlassTokens.ChipAlpha, base = p.soft)
         .padding(13.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (NepaliVoicePlayer.preparing) {

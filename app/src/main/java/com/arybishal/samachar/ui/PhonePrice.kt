@@ -150,7 +150,7 @@ fun PhonePriceScreen(state: AppState, back: () -> Unit) {
                     Text("${npNum(visible.size)} मोडल देखाइएको छ",
                         fontFamily = Mukta, fontSize = 13.sp, color = p.muted,
                         modifier = Modifier.weight(1f))
-                    Box(Modifier.clip(RoundedCornerShape(999.dp)).background(p.soft)
+                    Box(Modifier.glassTint(RoundedCornerShape(999.dp), GlassTokens.ChipAlpha, base = p.soft)
                         .clickable { sortAsc = !sortAsc }
                         .padding(horizontal = 13.dp, vertical = 7.dp)) {
                         Text(if (sortAsc) "मूल्य: सस्तो → महँगो" else "मूल्य: महँगो → सस्तो",
@@ -223,12 +223,12 @@ fun PhonePriceScreen(state: AppState, back: () -> Unit) {
             item {
                 Spacer(Modifier.height(8.dp))
                 Column(Modifier.fillMaxWidth()
-                    .border(1.5.dp, p.line, RoundedCornerShape(16.dp))
-                    .clip(RoundedCornerShape(16.dp)).background(p.card).padding(14.dp)) {
+                    
+                    .glassTint(RoundedCornerShape(16.dp), GlassTokens.CardAlpha).padding(14.dp)) {
                     Text(PhoneData.SOURCE_NOTE, fontFamily = Mukta, fontSize = 13.sp,
                         lineHeight = 20.sp, color = p.muted)
                     Spacer(Modifier.height(10.dp))
-                    Box(Modifier.clip(RoundedCornerShape(999.dp)).background(p.soft)
+                    Box(Modifier.glassTint(RoundedCornerShape(999.dp), GlassTokens.ChipAlpha, base = p.soft)
                         .clickable { openOriginal(context, PhoneData.SOURCE_URL) }
                         .padding(horizontal = 13.dp, vertical = 7.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -251,7 +251,7 @@ private fun PhoneCard(phone: Phone, selected: Boolean, onCompare: () -> Unit, on
     Column(Modifier.fillMaxWidth().padding(bottom = 10.dp)
         .border(if (selected) 2.dp else 1.5.dp,
             if (selected) SamacharColors.Red else p.line, RoundedCornerShape(16.dp))
-        .clip(RoundedCornerShape(16.dp)).background(p.card).padding(14.dp)) {
+        .glassTint(RoundedCornerShape(16.dp), GlassTokens.CardAlpha).padding(14.dp)) {
         Row(verticalAlignment = Alignment.Top) {
             // No per-model photo on the source page: brand-initial tile
             // (NewsImage placeholder), never a fake product photo.
@@ -286,7 +286,7 @@ private fun PhoneCard(phone: Phone, selected: Boolean, onCompare: () -> Unit, on
                         fontSize = 13.sp, color = if (selected) Color.White else p.blue2)
                 }
             }
-            Box(Modifier.clip(RoundedCornerShape(999.dp)).background(p.soft)
+            Box(Modifier.glassTint(RoundedCornerShape(999.dp), GlassTokens.ChipAlpha, base = p.soft)
                 .clickable { onSource() }
                 .padding(horizontal = 13.dp, vertical = 7.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -304,15 +304,15 @@ private fun PhoneCard(phone: Phone, selected: Boolean, onCompare: () -> Unit, on
 private fun CompareCard(a: Phone, b: Phone, onClear: () -> Unit) {
     val p = LocalPalette.current
     Column(Modifier.fillMaxWidth().padding(bottom = 10.dp)
-        .border(1.5.dp, p.line, RoundedCornerShape(18.dp))
-        .clip(RoundedCornerShape(18.dp)).background(p.card).padding(14.dp)) {
+        
+        .glassTint(RoundedCornerShape(18.dp), GlassTokens.CardAlpha).padding(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(width = 4.dp, height = 19.dp)
                 .clip(RoundedCornerShape(2.dp)).background(SamacharColors.Red))
             Spacer(Modifier.width(8.dp))
             Text("तुलना", fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
                 fontSize = 17.sp, color = p.ink, modifier = Modifier.weight(1f))
-            Box(Modifier.clip(RoundedCornerShape(999.dp)).background(p.soft)
+            Box(Modifier.glassTint(RoundedCornerShape(999.dp), GlassTokens.ChipAlpha, base = p.soft)
                 .clickable { onClear() }.padding(horizontal = 12.dp, vertical = 6.dp)) {
                 Text("हटाउनुहोस्", fontFamily = Mukta, fontWeight = FontWeight.Bold,
                     fontSize = 12.5.sp, color = p.blue2)

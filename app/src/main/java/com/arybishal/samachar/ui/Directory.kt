@@ -57,7 +57,7 @@ fun mapTo(context: android.content.Context, query: String) {
 @Composable
 fun DirectorySearch(query: String, hint: String, onChange: (String) -> Unit) {
     val p = LocalPalette.current
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp)).background(p.soft)
+    Row(Modifier.fillMaxWidth().glassTint(RoundedCornerShape(13.dp), GlassTokens.ChipAlpha, base = p.soft)
         .padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         SIcon(IconKind.SEARCH, p.muted, 19.dp)
         Spacer(Modifier.width(9.dp))
@@ -77,8 +77,8 @@ fun DirEntryCard(e: DirectoryData.Entry) {
     val p = LocalPalette.current
     val context = LocalContext.current
     Column(Modifier.fillMaxWidth().padding(bottom = 10.dp)
-        .border(1.5.dp, p.line, RoundedCornerShape(16.dp))
-        .clip(RoundedCornerShape(16.dp)).background(p.card).padding(14.dp)) {
+        
+        .glassTint(RoundedCornerShape(16.dp), GlassTokens.CardAlpha).padding(14.dp)) {
         Row(verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f)) {
                 Text(e.name, fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
@@ -109,7 +109,7 @@ fun DirEntryCard(e: DirectoryData.Entry) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 actions.forEach { (label, act) ->
-                    Box(Modifier.clip(RoundedCornerShape(999.dp)).background(p.soft)
+                    Box(Modifier.glassTint(RoundedCornerShape(999.dp), GlassTokens.ChipAlpha, base = p.soft)
                         .clickable { act() }.padding(horizontal = 13.dp, vertical = 7.dp)) {
                         Text(label, fontFamily = Mukta, fontWeight = FontWeight.Bold,
                             fontSize = 13.sp, color = p.blue2, maxLines = 1,
@@ -125,8 +125,8 @@ fun DirEntryCard(e: DirectoryData.Entry) {
 fun InfoCard(title: String, body: String) {
     val p = LocalPalette.current
     Column(Modifier.fillMaxWidth().padding(bottom = 10.dp)
-        .border(1.5.dp, p.line, RoundedCornerShape(16.dp))
-        .clip(RoundedCornerShape(16.dp)).background(p.card).padding(14.dp)) {
+        
+        .glassTint(RoundedCornerShape(16.dp), GlassTokens.CardAlpha).padding(14.dp)) {
         Text(title, fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
             fontSize = 15.5.sp, color = p.ink)
         Spacer(Modifier.height(5.dp))
@@ -285,7 +285,6 @@ fun ShramScreen(state: AppState, onBack: () -> Unit) {
                     fontFamily = Mukta, fontSize = 13.5.sp, color = p.muted)
                 else -> news.forEach { item ->
                     NewsRow(item) { state.openArticle(item) }
-                    Box(Modifier.fillMaxWidth().height(1.dp).background(p.line))
                 }
             }
             Spacer(Modifier.height(16.dp))

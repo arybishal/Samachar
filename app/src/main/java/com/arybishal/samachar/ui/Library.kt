@@ -97,7 +97,7 @@ fun LibraryScreen(state: AppState, initialCategory: String, onBack: () -> Unit) 
                     }
                 }
                 Spacer(Modifier.height(12.dp))
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp)).background(p.soft)
+                Row(Modifier.fillMaxWidth().glassTint(RoundedCornerShape(13.dp), GlassTokens.ChipAlpha, base = p.soft)
                     .padding(horizontal = 14.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     SIcon(IconKind.SEARCH, p.muted, 19.dp)
@@ -131,11 +131,11 @@ fun LibraryScreen(state: AppState, initialCategory: String, onBack: () -> Unit) 
                 val size = LibraryData.downloadSize(context, item.id)
                 val pos = LibraryData.readingPos(state.prefs, item.id)
                 Column(Modifier.fillMaxWidth().padding(bottom = 11.dp)
-                    .border(1.5.dp, p.line, RoundedCornerShape(18.dp))
-                    .clip(RoundedCornerShape(18.dp)).background(p.card)
+                    
+                    .glassTint(RoundedCornerShape(18.dp), GlassTokens.CardAlpha)
                     .clickable { openId = item.id }.padding(15.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(46.dp).clip(RoundedCornerShape(13.dp)).background(p.soft),
+                        Box(Modifier.size(46.dp).glassTint(RoundedCornerShape(13.dp), GlassTokens.ChipAlpha, base = p.soft),
                             contentAlignment = Alignment.Center) {
                             Text(item.title.take(1), fontFamily = SerifDevanagari,
                                 fontWeight = FontWeight.ExtraBold, fontSize = 20.sp, color = p.blue2)
@@ -265,7 +265,7 @@ fun LibraryReader(state: AppState, item: LibraryData.Item, onBack: () -> Unit) {
     val paragraphs = chapter?.paragraphs ?: onlineParas
 
     Column(Modifier.fillMaxSize().background(p.bg)) {
-        Row(Modifier.fillMaxWidth().background(p.card).statusBarsPadding()
+        Row(Modifier.fillMaxWidth().glassTint(RoundedCornerShape(0.dp), GlassTokens.PanelAlpha).statusBarsPadding()
             .padding(horizontal = 14.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButtonBox(IconKind.BACK, onClick = onBack)
             Spacer(Modifier.width(10.dp))
@@ -436,7 +436,7 @@ fun LibraryReader(state: AppState, item: LibraryData.Item, onBack: () -> Unit) {
                     }
                 }
                 Spacer(Modifier.height(20.dp))
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(p.soft)
+                Column(Modifier.fillMaxWidth().glassTint(RoundedCornerShape(14.dp), GlassTokens.ChipAlpha, base = p.soft)
                     .padding(14.dp)) {
                     Text("स्रोत: ${item.sourceName}", fontFamily = Mukta,
                         fontWeight = FontWeight.ExtraBold, fontSize = 13.5.sp, color = p.ink)
@@ -465,10 +465,10 @@ fun OfflinePackCard(state: AppState) {
     val usage = remember(tick, busy) { StorageInfo.usage(context) }
     var job by remember { mutableStateOf<Job?>(null) }
 
-    Column(Modifier.fillMaxWidth().border(1.5.dp, p.line, RoundedCornerShape(18.dp))
-        .clip(RoundedCornerShape(18.dp)).background(p.card).padding(15.dp)) {
+    Column(Modifier.fillMaxWidth()
+        .glassTint(RoundedCornerShape(18.dp), GlassTokens.CardAlpha).padding(15.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(42.dp).clip(RoundedCornerShape(12.dp)).background(p.soft),
+            Box(Modifier.size(42.dp).glassTint(RoundedCornerShape(12.dp), GlassTokens.ChipAlpha, base = p.soft),
                 contentAlignment = Alignment.Center) {
                 SIcon(IconKind.DOC, p.blue2, 21.dp)
             }
@@ -573,8 +573,8 @@ fun OfflineSettingsCard(state: AppState, onRefresh: () -> Unit = {}) {
     var tick by remember { mutableStateOf(0) }
     val usage = remember(tick) { StorageInfo.usage(context) }
 
-    Column(Modifier.fillMaxWidth().border(1.5.dp, p.line, RoundedCornerShape(18.dp))
-        .clip(RoundedCornerShape(18.dp)).background(p.card)) {
+    Column(Modifier.fillMaxWidth()
+        .glassTint(RoundedCornerShape(18.dp), GlassTokens.CardAlpha)) {
         SettingRow(IconKind.REFRESH,
             "Auto-refresh (${OfflineLimits.intervalLabelNp(intervalMin)}मा)",
             if (state.prefs.lastAutoRefreshAt > 0)

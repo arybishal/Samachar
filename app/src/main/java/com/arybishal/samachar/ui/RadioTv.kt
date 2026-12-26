@@ -116,7 +116,7 @@ fun RadioScreen(state: AppState, onBack: () -> Unit) {
         SubBar("रेडियो", "RADIO NEPAL", onBack)
         Text("📻 Live radio का लागि इन्टरनेट चाहिन्छ — offline बज्दैन।", fontFamily = Mukta, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = SamacharColors.Red, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp)).background(p.soft)
+            Row(Modifier.fillMaxWidth().glassTint(RoundedCornerShape(13.dp), GlassTokens.ChipAlpha, base = p.soft)
                 .padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 SIcon(IconKind.SEARCH, p.muted, 19.dp)
                 Spacer(Modifier.width(9.dp))
@@ -169,7 +169,7 @@ fun RadioScreen(state: AppState, onBack: () -> Unit) {
                         Row(Modifier.fillMaxWidth().padding(bottom = 9.dp)
                             .border(1.5.dp, if (active) SamacharColors.Red else p.line,
                                 RoundedCornerShape(16.dp))
-                            .clip(RoundedCornerShape(16.dp)).background(p.card)
+                            .glassTint(RoundedCornerShape(16.dp), GlassTokens.CardAlpha)
                             .clickable { play(st) }.padding(13.dp),
                             verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.size(46.dp).clip(RoundedCornerShape(13.dp))
@@ -196,7 +196,7 @@ fun RadioScreen(state: AppState, onBack: () -> Unit) {
                                     color = if (active) SamacharColors.Red else p.muted,
                                     maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
-                            Box(Modifier.size(38.dp).clip(CircleShape).background(p.soft).clickable {
+                            Box(Modifier.size(38.dp).glassTint(CircleShape, GlassTokens.ChipAlpha, base = p.soft).clickable {
                                 favs = if (st.uuid in favs) favs - st.uuid else favs + st.uuid
                                 state.prefs.radioFavs = favs
                             }, contentAlignment = Alignment.Center) {
@@ -251,8 +251,8 @@ fun TvScreen(state: AppState, onBack: () -> Unit) {
             }
             items(TvData.CHANNELS, key = { it.name }) { ch ->
                 Row(Modifier.fillMaxWidth().padding(bottom = 10.dp)
-                    .border(1.5.dp, p.line, RoundedCornerShape(18.dp))
-                    .clip(RoundedCornerShape(18.dp)).background(p.card)
+                    
+                    .glassTint(RoundedCornerShape(18.dp), GlassTokens.CardAlpha)
                     .clickable { openOriginal(context, ch.url) }.padding(15.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(50.dp).clip(RoundedCornerShape(14.dp)).background(p.heroCard),
