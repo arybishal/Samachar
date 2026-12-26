@@ -15,6 +15,12 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("dark", false); set(v) = sp.edit().putBoolean("dark", v).apply()
     var fontScale: Float
         get() = sp.getFloat("font", 17.5f); set(v) = sp.edit().putFloat("font", v).apply()
+    // v1.9.0 Liquid Glass: on/off kill-switch + intensity 0.4..1.6 (defaults on/1.0)
+    var glassEnabled: Boolean
+        get() = sp.getBoolean("glassEnabled", true); set(v) = sp.edit().putBoolean("glassEnabled", v).apply()
+    var glassIntensity: Float
+        get() = sp.getFloat("glassIntensity", 1f).coerceIn(0.4f, 1.6f)
+        set(v) = sp.edit().putFloat("glassIntensity", v.coerceIn(0.4f, 1.6f)).apply()
     var myRashi: Int
         get() = sp.getInt("myRashi", -1); set(v) = sp.edit().putInt("myRashi", v).apply()
     var rashifalPush: Boolean
