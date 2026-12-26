@@ -94,3 +94,10 @@ sample notes/labels, hardcoded sample content, seeded saved items, placeholder w
   muni, source card ra Save/Share tespachhi. Settings ma "नेपाली आवाज"
   card (download progress/cancel/delete/speed chips/test) ustai card
   design ma. Library reader ma red "🎙 सुन्नुहोस्" button.
+
+- v1.8.0 khelkud: cricket first — next-match hero card (heroCard radius20,
+  red countdown pill, front bell icon 42dp radius13 top-right, reminder
+  state red), upcoming match cards, recent-5 results with jit/haar badge,
+  football upcoming/results, honest empty cards, live red border+badge.
+  Match card: title/format blue2, teams left scores right, result bold,
+  date (AD+BS+Nepal time) muted. Front icons only, no buried options.
