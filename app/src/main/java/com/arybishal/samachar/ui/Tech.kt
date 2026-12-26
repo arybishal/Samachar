@@ -76,7 +76,7 @@ private fun TechListScreen(state: AppState, gadgetsOnly: Boolean,
                         Text(OfflineLimits.updatedLabel(TechData.cacheAt(state.prefs)),
                             fontFamily = Mukta, fontSize = 12.5.sp, color = p.muted)
                         Spacer(Modifier.weight(1f))
-                        Box(Modifier.clip(RoundedCornerShape(999.dp)).background(p.soft)
+                        Box(Modifier.glassTint(RoundedCornerShape(999.dp), GlassTokens.ChipAlpha, base = p.soft)
                             .clickable { onRefresh() }
                             .padding(horizontal = 12.dp, vertical = 6.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -144,15 +144,14 @@ private fun TechListScreen(state: AppState, gadgetsOnly: Boolean,
                 items(shown.withIndex().toList(),
                     key = { it.index.toString() + "_" + it.value.id }) { (_, item) ->
                     NewsRow(item) { state.openArticle(item) }
-                    Box(Modifier.fillMaxWidth().height(1.dp).background(p.line))
                 }
                 item {
                     Spacer(Modifier.height(20.dp))
                     SectionHead("स्रोतहरू")
                     Spacer(Modifier.height(10.dp))
                     Column(Modifier.fillMaxWidth()
-                        .border(1.5.dp, p.line, RoundedCornerShape(18.dp))
-                        .clip(RoundedCornerShape(18.dp)).background(p.card)
+                        
+                        .glassTint(RoundedCornerShape(18.dp), GlassTokens.CardAlpha)
                         .padding(horizontal = 15.dp, vertical = 6.dp)) {
                         TechData.SOURCES.forEach { src ->
                             val count = state.techNews.count { it.sourceId == src.id }

@@ -206,7 +206,7 @@ class MainActivity : ComponentActivity() {
                 lifecycleOwner.lifecycle.addObserver(observer)
                 onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
             }
-            SamacharTheme(dark = state.dark, fontScale = state.fontScale) {
+            SamacharTheme(dark = state.dark, fontScale = state.fontScale, glass = com.arybishal.samachar.ui.GlassConfig(state.glassEnabled, state.glassIntensity)) {
                 AppRoot(state, onRefresh = { refresh(manual = true) }, onCheckUpdate = { checkUpdate(it) })
             }
         }

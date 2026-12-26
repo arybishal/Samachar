@@ -131,7 +131,7 @@ fun ShareScreen(state: AppState, onBack: () -> Unit, onRefresh: () -> Unit = {})
                     Text(OfflineLimits.updatedLabel(KeyDataCache.at(state.prefs, "nepse")) +
                         " • delayed data", fontFamily = Mukta, fontSize = 12.5.sp,
                         color = p.muted, modifier = Modifier.weight(1f))
-                    Box(Modifier.clip(RoundedCornerShape(999.dp)).background(p.soft)
+                    Box(Modifier.glassTint(RoundedCornerShape(999.dp), GlassTokens.ChipAlpha, base = p.soft)
                         .clickable { reloadKey++; onRefresh() }
                         .padding(horizontal = 12.dp, vertical = 6.dp)) {
                         Text(if (refreshing) "रिफ्रेस हुँदैछ…" else "रिफ्रेस",
@@ -142,7 +142,7 @@ fun ShareScreen(state: AppState, onBack: () -> Unit, onRefresh: () -> Unit = {})
                 Spacer(Modifier.height(14.dp))
 
                 // company search
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp)).background(p.soft)
+                Row(Modifier.fillMaxWidth().glassTint(RoundedCornerShape(13.dp), GlassTokens.ChipAlpha, base = p.soft)
                     .padding(horizontal = 14.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     SIcon(IconKind.SEARCH, p.muted, 19.dp)
@@ -226,7 +226,7 @@ fun ShareScreen(state: AppState, onBack: () -> Unit, onRefresh: () -> Unit = {})
                 item {
                     SectionHead("IPO — आउँदै गरेको / खुला")
                     Spacer(Modifier.height(10.dp))
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(p.soft)
+                    Row(Modifier.fillMaxWidth().glassTint(RoundedCornerShape(14.dp), GlassTokens.ChipAlpha, base = p.soft)
                         .padding(horizontal = 14.dp, vertical = 11.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         SIcon(IconKind.BELL, p.blue2, 20.dp)
@@ -253,8 +253,8 @@ fun ShareScreen(state: AppState, onBack: () -> Unit, onRefresh: () -> Unit = {})
                 }
                 items(ipos.withIndex().toList(), key = { "ipo_" + it.index + "_" + it.value.company }) { (idx, ipo) ->
                     Column(Modifier.fillMaxWidth().padding(bottom = 10.dp)
-                        .border(1.5.dp, p.line, RoundedCornerShape(16.dp))
-                        .clip(RoundedCornerShape(16.dp)).background(p.card)
+                        
+                        .glassTint(RoundedCornerShape(16.dp), GlassTokens.CardAlpha)
                         .clickable { if (ipo.url.isNotBlank()) openOriginal(context, ipo.url) }
                         .padding(14.dp)) {
                         Text(ipo.company, fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
@@ -298,8 +298,8 @@ fun ShareScreen(state: AppState, onBack: () -> Unit, onRefresh: () -> Unit = {})
                         Spacer(Modifier.height(10.dp)) }
                     items(dividends.withIndex().toList(), key = { "d_" + it.index + "_" + it.value.symbol + it.value.announceDate }) { (idx, d) ->
                         Row(Modifier.fillMaxWidth().padding(bottom = 9.dp)
-                            .border(1.5.dp, p.line, RoundedCornerShape(16.dp))
-                            .clip(RoundedCornerShape(16.dp)).background(p.card)
+                            
+                            .glassTint(RoundedCornerShape(16.dp), GlassTokens.CardAlpha)
                             .padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(d.symbol, fontFamily = Mukta,
@@ -346,8 +346,8 @@ private fun StockRow(stock: ShareData.Stock, watched: Boolean, onToggleWatch: ()
     val p = LocalPalette.current
     val up = stock.change >= 0
     Row(Modifier.fillMaxWidth().padding(bottom = 9.dp)
-        .border(1.5.dp, p.line, RoundedCornerShape(16.dp))
-        .clip(RoundedCornerShape(16.dp)).background(p.card)
+        
+        .glassTint(RoundedCornerShape(16.dp), GlassTokens.CardAlpha)
         .padding(horizontal = 13.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
@@ -366,7 +366,7 @@ private fun StockRow(stock: ShareData.Stock, watched: Boolean, onToggleWatch: ()
                 color = if (up) SamacharColors.Green else SamacharColors.Red)
         }
         Spacer(Modifier.width(10.dp))
-        Box(Modifier.size(36.dp).clip(CircleShape).background(p.soft)
+        Box(Modifier.size(36.dp).glassTint(CircleShape, GlassTokens.ChipAlpha, base = p.soft)
             .clickable { onToggleWatch() }, contentAlignment = Alignment.Center) {
             SIcon(IconKind.STAR, if (watched) SamacharColors.Red else p.muted, 19.dp,
                 filled = watched)

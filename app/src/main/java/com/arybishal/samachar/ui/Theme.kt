@@ -77,16 +77,21 @@ val SerifDevanagari = FontFamily(
 )
 
 @Composable
-fun SamacharTheme(dark: Boolean, fontScale: Float = 17.5f, content: @Composable () -> Unit) {
+fun SamacharTheme(dark: Boolean, fontScale: Float = 17.5f, glass: GlassConfig = GlassConfig(), content: @Composable () -> Unit) {
     val p = palette(dark)
+    // Liquid Glass: dialogs/sheets/menus are separate windows -> DialogAlpha
+    // tint via color scheme (kit rule), never backdrop recording.
+    val dialogTint = p.glassSurfaceColor().copy(alpha = GlassTokens.DialogAlpha)
     val scheme = if (dark) darkColorScheme(
-        primary = SamacharColors.DarkAccent, background = p.bg, surface = p.card,
-        onBackground = p.ink, onSurface = p.ink, outline = p.line,
+        primary = SamacharColors.DarkAccent, background = p.bg, surface = dialogTint,
+        surfaceContainer = dialogTint, surfaceContainerHigh = dialogTint,
+        surfaceVariant = p.soft, onBackground = p.ink, onSurface = p.ink, outline = p.line,
     ) else lightColorScheme(
-        primary = SamacharColors.Blue, background = p.bg, surface = p.card,
-        onBackground = p.ink, onSurface = p.ink, outline = p.line,
+        primary = SamacharColors.Blue, background = p.bg, surface = dialogTint,
+        surfaceContainer = dialogTint, surfaceContainerHigh = dialogTint,
+        surfaceVariant = p.soft, onBackground = p.ink, onSurface = p.ink, outline = p.line,
     )
-    androidx.compose.runtime.CompositionLocalProvider(LocalPalette provides p, LocalFontScale provides fontScale) {
+    androidx.compose.runtime.CompositionLocalProvider(LocalPalette provides p, LocalFontScale provides fontScale, LocalGlassConfig provides glass) {
         MaterialTheme(colorScheme = scheme, content = content)
     }
 }

@@ -88,8 +88,8 @@ fun PatroScreen(state: AppState, onBack: (() -> Unit)? = null) {
 
                 // month calendar
                 Column(
-                    Modifier.fillMaxWidth().border(1.5.dp, p.line, RoundedCornerShape(20.dp))
-                        .clip(RoundedCornerShape(20.dp)).background(p.card),
+                    Modifier.fillMaxWidth()
+                        .glassTint(RoundedCornerShape(20.dp), GlassTokens.CardAlpha),
                 ) {
                     // red month header
                     Row(
@@ -192,7 +192,7 @@ color = SamacharColors.Red.copy(alpha = 0.75f))
                 } else {
                     monthEvents.forEach { (bs, name) ->
                         Row(Modifier.fillMaxWidth().padding(bottom = 8.dp)
-                            .clip(RoundedCornerShape(14.dp)).background(p.soft)
+                            .glassTint(RoundedCornerShape(14.dp), GlassTokens.ChipAlpha, base = p.soft)
                             .padding(horizontal = 14.dp, vertical = 11.dp),
                             verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.size(42.dp).clip(RoundedCornerShape(12.dp))

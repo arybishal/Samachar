@@ -85,7 +85,7 @@ fun RashifalScreen(state: AppState, onRefresh: () -> Unit = {}) {
                     Text(OfflineLimits.updatedLabel(KeyDataCache.at(state.prefs, "rashifal")),
                         fontFamily = Mukta, fontSize = 12.5.sp, color = p.muted,
                         modifier = Modifier.weight(1f))
-                    Box(Modifier.clip(RoundedCornerShape(999.dp)).background(p.soft)
+                    Box(Modifier.glassTint(RoundedCornerShape(999.dp), GlassTokens.ChipAlpha, base = p.soft)
                         .clickable { onRefresh() }
                         .padding(horizontal = 12.dp, vertical = 6.dp)) {
                         Text(if (state.refreshing) "रिफ्रेस हुँदैछ…" else "रिफ्रेस",
@@ -101,7 +101,7 @@ fun RashifalScreen(state: AppState, onRefresh: () -> Unit = {}) {
                             val idx = RASHIS.indexOf(r)
                             val isSel = idx == selected
                             Box(Modifier.weight(1f).heightIn(min = 82.dp)
-                                .clip(RoundedCornerShape(16.dp)).background(p.soft)
+                                .glassTint(RoundedCornerShape(16.dp), GlassTokens.ChipAlpha, base = p.soft)
                                 .then(if (isSel) Modifier.border(2.dp, SamacharColors.Red, RoundedCornerShape(16.dp)) else Modifier)
                                 .clickable { selected = idx }
                                 .padding(vertical = 10.dp, horizontal = 4.dp)) {
@@ -127,10 +127,10 @@ fun RashifalScreen(state: AppState, onRefresh: () -> Unit = {}) {
                 Spacer(Modifier.height(8.dp))
                 // detail card
                 Column(Modifier.fillMaxWidth()
-                    .border(1.5.dp, p.line, RoundedCornerShape(20.dp))
-                    .clip(RoundedCornerShape(20.dp)).background(p.card).padding(18.dp)) {
+                    
+                    .glassTint(RoundedCornerShape(20.dp), GlassTokens.CardAlpha).padding(18.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(56.dp).clip(RoundedCornerShape(17.dp)).background(p.soft),
+                        Box(Modifier.size(56.dp).glassTint(RoundedCornerShape(17.dp), GlassTokens.ChipAlpha, base = p.soft),
                             contentAlignment = Alignment.Center) {
                             Text(rashi.symbol, fontSize = 30.sp, color = p.blue2)
                         }
@@ -171,7 +171,7 @@ fun RashifalScreen(state: AppState, onRefresh: () -> Unit = {}) {
                     }
                 }
                 Spacer(Modifier.height(14.dp))
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(p.soft)
+                Row(Modifier.fillMaxWidth().glassTint(RoundedCornerShape(16.dp), GlassTokens.ChipAlpha, base = p.soft)
                     .padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("बिहान ७ बजे राशिफल सूचना", fontFamily = Mukta,
@@ -264,11 +264,11 @@ fun PardeshScreen(state: AppState, onBack: (() -> Unit)? = null, onRefresh: () -
             items(state.fx.filter { it.code in Repository.FX_CODES + listOf("EUR", "GBP", "AUD") },
                 key = { it.code }) { fx ->
                 Row(Modifier.fillMaxWidth().padding(bottom = 9.dp)
-                    .border(1.5.dp, p.line, RoundedCornerShape(16.dp))
-                    .clip(RoundedCornerShape(16.dp)).background(p.card)
+                    
+                    .glassTint(RoundedCornerShape(16.dp), GlassTokens.CardAlpha)
                     .clickable { if (fx.code in Repository.FX_CODES) code = fx.code }
                     .padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(42.dp).clip(RoundedCornerShape(12.dp)).background(p.soft),
+                    Box(Modifier.size(42.dp).glassTint(RoundedCornerShape(12.dp), GlassTokens.ChipAlpha, base = p.soft),
                         contentAlignment = Alignment.Center) {
                         Text(fx.code.take(2), fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
                             fontSize = 14.sp, color = p.blue2)
@@ -299,7 +299,6 @@ fun PardeshScreen(state: AppState, onBack: (() -> Unit)? = null, onRefresh: () -
             }
             items(pardeshNews.withIndex().toList(), key = { it.index.toString() + "_" + it.value.id }) { (_, item) ->
                 NewsRow(item) { state.article = item }
-                Box(Modifier.fillMaxWidth().height(1.dp).background(p.line))
             }
         }
     }
@@ -315,7 +314,7 @@ fun SavedScreen(state: AppState, onBack: (() -> Unit)? = null) {
             Column(Modifier.fillMaxSize().padding(32.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center) {
-                Box(Modifier.size(84.dp).clip(CircleShape).background(p.soft),
+                Box(Modifier.size(84.dp).glassTint(CircleShape, GlassTokens.ChipAlpha, base = p.soft),
                     contentAlignment = Alignment.Center) {
                     SIcon(IconKind.BOOKMARK, p.blue2, 38.dp)
                 }
@@ -336,7 +335,7 @@ fun SavedScreen(state: AppState, onBack: (() -> Unit)? = null) {
                 items(state.bookmarks.withIndex().toList(), key = { it.index.toString() + "_" + it.value.id }) { (_, item) ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.weight(1f)) { NewsRow(item) { state.article = item } }
-                        Box(Modifier.clip(CircleShape).background(p.soft).clickable {
+                        Box(Modifier.glassTint(CircleShape, GlassTokens.ChipAlpha, base = p.soft).clickable {
                             state.prefs.toggleBookmark(item)
                             state.bookmarks = state.prefs.bookmarks()
                             state.toast = "सुरक्षितबाट हटाइयो"
@@ -370,6 +369,46 @@ fun SettingsScreen(state: AppState, onCheckUpdate: (Boolean) -> Unit, onRefresh:
         AppBar(state, "सेटिङ", "SETTINGS")
         LazyColumn(state = state.listState("settings"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 26.dp)) {
             item {
+                // v1.9.0 Liquid Glass — front-accessible controls (not buried)
+                SectionHead("Liquid Glass")
+                Spacer(Modifier.height(12.dp))
+                SettingsCard {
+                    SettingRow(IconKind.SUN, "Liquid Glass", "iPhone-जस्तो पारदर्शी glass design") {
+                        SamacharSwitch(state.glassEnabled) {
+                            state.glassEnabled = it; state.prefs.glassEnabled = it
+                            state.toast = if (it) "Liquid Glass खोलियो" else "Liquid Glass बन्द — साधारण design"
+                        }
+                    }
+                    if (state.glassEnabled) {
+                        DividerLine()
+                        Column(Modifier.padding(horizontal = 15.dp, vertical = 13.dp)) {
+                            Text("Glass गाढापन (intensity): ${npNum((state.glassIntensity * 100).toInt())}%",
+                                fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
+                                fontSize = 15.sp, color = p.ink)
+                            Spacer(Modifier.height(8.dp))
+                            Slider(value = state.glassIntensity,
+                                onValueChange = { v ->
+                                    state.glassIntensity = GlassLogic.clampIntensity(v)
+                                    state.prefs.glassIntensity = state.glassIntensity
+                                },
+                                valueRange = GlassTokens.MinIntensity..GlassTokens.MaxIntensity,
+                                colors = SliderDefaults.colors(thumbColor = SamacharColors.Red,
+                                    activeTrackColor = SamacharColors.Red,
+                                    inactiveTrackColor = p.line))
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                listOf(0.4f to "हल्का", 1.0f to "सामान्य", 1.6f to "गाढा").forEach { (v, label) ->
+                                    CategoryChip(label, kotlin.math.abs(state.glassIntensity - v) < 0.05f) {
+                                        state.glassIntensity = v; state.prefs.glassIntensity = v
+                                    }
+                                }
+                            }
+                            Spacer(Modifier.height(6.dp))
+                            Text("पुरानो फोन (Android 11 तल) मा glass साधारण पारदर्शी देखिन्छ।",
+                                fontFamily = Mukta, fontSize = 12.5.sp, color = p.muted)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
                 SectionHead("सूचना (Push Notification)")
                 Spacer(Modifier.height(12.dp))
                 SettingsCard {
@@ -489,7 +528,7 @@ fun SettingsScreen(state: AppState, onCheckUpdate: (Boolean) -> Unit, onRefresh:
                         Text("अक्षरको आकार", fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
                             fontSize = 15.sp, color = p.ink)
                         Spacer(Modifier.height(10.dp))
-                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp)).background(p.soft)
+                        Row(Modifier.fillMaxWidth().glassTint(RoundedCornerShape(13.dp), GlassTokens.ChipAlpha, base = p.soft)
                             .padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             listOf("सानो" to 16f, "मध्यम" to 17.5f, "ठूलो" to 19.5f).forEachIndexed { i, (label, size) ->
                                 val active = fontSeg == i
@@ -558,7 +597,7 @@ fun SettingsScreen(state: AppState, onCheckUpdate: (Boolean) -> Unit, onRefresh:
                                 }
                                 if (isCustom) {
                                     Spacer(Modifier.width(8.dp))
-                                    Box(Modifier.size(36.dp).clip(CircleShape).background(p.soft)
+                                    Box(Modifier.size(36.dp).glassTint(CircleShape, GlassTokens.ChipAlpha, base = p.soft)
                                         .clickable {
                                             state.prefs.removeCustomSource(src.id)
                                             sources = state.prefs.enabledSources
@@ -580,7 +619,7 @@ fun SettingsScreen(state: AppState, onCheckUpdate: (Boolean) -> Unit, onRefresh:
                 Spacer(Modifier.height(12.dp))
                 SettingsCard {
                     SettingRow(IconKind.REFRESH, "अपडेट जाँच गर्नुहोस्", "हालको संस्करण v${BuildConfig.VERSION_NAME}") {
-                        Box(Modifier.clip(RoundedCornerShape(999.dp)).background(p.soft)
+                        Box(Modifier.glassTint(RoundedCornerShape(999.dp), GlassTokens.ChipAlpha, base = p.soft)
                             .clickable { onCheckUpdate(true) }
                             .padding(horizontal = 14.dp, vertical = 8.dp)) {
                             Text("जाँच", fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
@@ -592,7 +631,7 @@ fun SettingsScreen(state: AppState, onCheckUpdate: (Boolean) -> Unit, onRefresh:
                         Text("Samachar — नेपालका शीर्ष समाचार पोर्टलका समाचार एउटै app मा, विज्ञापनरहित।",
                             fontFamily = Mukta, fontSize = 14.sp, lineHeight = 21.sp, color = p.ink)
                         Spacer(Modifier.height(6.dp))
-                        Text("समाचारको सर्वाधिकार सम्बन्धित पोर्टलमै रहन्छ। राशिफल: खबरहब। विनिमय दर: नेपाल राष्ट्र बैंक। मौसम: Open-Meteo। सुनको भाउ: Hamro Patro। नेपाली आवाज: Piper ne_NP-google-medium (CC BY-SA 4.0, OpenSLR-43), sherpa-onnx।",
+                        Text("समाचारको सर्वाधिकार सम्बन्धित पोर्टलमै रहन्छ। राशिफल: खबरहब। विनिमय दर: नेपाल राष्ट्र बैंक। मौसम: Open-Meteo। सुनको भाउ: Hamro Patro। नेपाली आवाज: Piper ne_NP-google-medium (CC BY-SA 4.0, OpenSLR-43), sherpa-onnx। Liquid Glass design: LiquidGlassKit; Backdrop © Kyant0 (Apache-2.0)।",
                             fontFamily = Mukta, fontSize = 12.5.sp, lineHeight = 18.sp, color = p.muted)
                     }
                 }
@@ -604,8 +643,8 @@ fun SettingsScreen(state: AppState, onCheckUpdate: (Boolean) -> Unit, onRefresh:
 @Composable
 fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
     val p = LocalPalette.current
-    Column(Modifier.fillMaxWidth().border(1.5.dp, p.line, RoundedCornerShape(18.dp))
-        .clip(RoundedCornerShape(18.dp)).background(p.card), content = content)
+    Column(Modifier.fillMaxWidth()
+        .glassTint(RoundedCornerShape(18.dp), GlassTokens.CardAlpha), content = content)
 }
 
 @Composable
@@ -619,7 +658,7 @@ fun SettingRow(icon: IconKind, title: String, sub: String, trailing: @Composable
     val p = LocalPalette.current
     Row(Modifier.fillMaxWidth().padding(horizontal = 15.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(38.dp).clip(RoundedCornerShape(11.dp)).background(p.soft),
+        Box(Modifier.size(38.dp).glassTint(RoundedCornerShape(11.dp), GlassTokens.ChipAlpha, base = p.soft),
             contentAlignment = Alignment.Center) {
             SIcon(icon, p.blue2, 20.dp)
         }
@@ -645,10 +684,10 @@ fun AddSourceCard(state: AppState, onAdded: () -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     var found by remember { mutableStateOf<FeedDiscovery.Found?>(null) }
 
-    Column(Modifier.fillMaxWidth().border(1.5.dp, p.line, RoundedCornerShape(18.dp))
-        .clip(RoundedCornerShape(18.dp)).background(p.card).padding(15.dp)) {
+    Column(Modifier.fillMaxWidth()
+        .glassTint(RoundedCornerShape(18.dp), GlassTokens.CardAlpha).padding(15.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(38.dp).clip(RoundedCornerShape(11.dp)).background(p.soft),
+            Box(Modifier.size(38.dp).glassTint(RoundedCornerShape(11.dp), GlassTokens.ChipAlpha, base = p.soft),
                 contentAlignment = Alignment.Center) {
                 SIcon(IconKind.PLUS, p.blue2, 20.dp)
             }
@@ -661,7 +700,7 @@ fun AddSourceCard(state: AppState, onAdded: () -> Unit) {
             }
         }
         Spacer(Modifier.height(13.dp))
-        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp)).background(p.soft)
+        Box(Modifier.fillMaxWidth().glassTint(RoundedCornerShape(13.dp), GlassTokens.ChipAlpha, base = p.soft)
             .padding(horizontal = 14.dp, vertical = 13.dp)) {
             if (link.isEmpty()) Text("उदाहरण: example.com वा https://example.com",
                 fontFamily = Mukta, fontSize = 14.5.sp, color = p.muted)
@@ -672,7 +711,7 @@ fun AddSourceCard(state: AppState, onAdded: () -> Unit) {
                 modifier = Modifier.fillMaxWidth())
         }
         Spacer(Modifier.height(9.dp))
-        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp)).background(p.soft)
+        Box(Modifier.fillMaxWidth().glassTint(RoundedCornerShape(13.dp), GlassTokens.ChipAlpha, base = p.soft)
             .padding(horizontal = 14.dp, vertical = 13.dp)) {
             if (name.isEmpty()) Text("स्रोतको नाम (नहाले website बाट लिइन्छ)",
                 fontFamily = Mukta, fontSize = 14.5.sp, color = p.muted)

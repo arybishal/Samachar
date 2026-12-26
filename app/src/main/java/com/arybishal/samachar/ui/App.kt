@@ -53,6 +53,8 @@ enum class Tab(val labelNp: String, val icon: IconKind) {
 class AppState(val prefs: Prefs) {
     var tab by mutableStateOf(Tab.HOME)
     var dark by mutableStateOf(prefs.darkMode)
+    var glassEnabled by mutableStateOf(prefs.glassEnabled)
+    var glassIntensity by mutableStateOf(prefs.glassIntensity)
     var fontScale by mutableStateOf(prefs.fontScale)
     var news by mutableStateOf<List<NewsItem>>(emptyList())
     var loading by mutableStateOf(true)
@@ -153,8 +155,12 @@ fun AppRoot(state: AppState, onRefresh: () -> Unit, onCheckUpdate: (Boolean) -> 
     LaunchedEffect(state.toast) {
         if (state.toast != null) { kotlinx.coroutines.delay(2400); state.toast = null }
     }
-    Box(Modifier.fillMaxSize().background(p.bg)) {
-        Column(Modifier.fillMaxSize()) {
+    val topBarSlot = remember { TopBarSlot() }
+    val showChrome = state.article == null && !state.searchOpen && !state.showOnboarding && !state.lockPreview
+    BackdropHost(Modifier.fillMaxSize().background(p.bg)) { backdrop ->
+      CompositionLocalProvider(LocalTopBarSlot provides topBarSlot) {
+        // ONLY scrollable content is recorded; glass bars are siblings above.
+        Column(Modifier.fillMaxSize().recordBackdrop(backdrop)) {
             if (!state.online) {
                 Row(Modifier.fillMaxWidth().background(SamacharColors.Red)
                     .statusBarsPadding().padding(horizontal = 14.dp, vertical = 7.dp),
@@ -225,7 +231,12 @@ fun AppRoot(state: AppState, onRefresh: () -> Unit, onCheckUpdate: (Boolean) -> 
                     Tab.SETTINGS -> SettingsScreen(state, onCheckUpdate, onRefresh)
                 }
             }
-            BottomNav(state)
+            Spacer(Modifier.navigationBarsPadding().height(92.dp))
+        }
+        // Glass chrome: siblings ABOVE recorded layer (max 2 real-blur surfaces)
+        if (showChrome) {
+            topBarSlot.spec?.let { spec -> GlassTopBar(state, spec, backdrop, Modifier.align(Alignment.TopCenter)) }
+            BottomNav(state, backdrop, Modifier.align(Alignment.BottomCenter))
         }
         // article reader overlay
         state.article?.let { item ->
@@ -239,8 +250,8 @@ fun AppRoot(state: AppState, onRefresh: () -> Unit, onCheckUpdate: (Boolean) -> 
         }
         // toast pill (prototype: Nepali dark pill)
         AnimatedVisibility(state.toast != null, enter = fadeIn(), exit = fadeOut(),
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 86.dp)) {
-            Box(Modifier.clip(RoundedCornerShape(999.dp)).background(SamacharColors.Ink)
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 104.dp)) {
+            Box(Modifier.glassTint(RoundedCornerShape(999.dp), alpha = GlassTokens.PanelAlpha, base = SamacharColors.Ink)
                 .padding(horizontal = 18.dp, vertical = 10.dp)) {
                 Text(state.toast ?: "", fontFamily = Mukta, fontWeight = FontWeight.SemiBold,
                     fontSize = 14.sp, color = Color.White)
@@ -252,7 +263,7 @@ fun AppRoot(state: AppState, onRefresh: () -> Unit, onCheckUpdate: (Boolean) -> 
             var downloading by remember { mutableStateOf(false) }
             AlertDialog(
                 onDismissRequest = { if (!downloading) state.updateInfo = null },
-                containerColor = p.card,
+                containerColor = p.glassSurfaceColor().copy(alpha = GlassTokens.DialogAlpha),
                 title = { Text("नयाँ अपडेट उपलब्ध छ", fontFamily = Mukta, fontWeight = FontWeight.ExtraBold, color = p.ink) },
                 text = {
                     Column {
@@ -287,40 +298,76 @@ fun AppRoot(state: AppState, onRefresh: () -> Unit, onCheckUpdate: (Boolean) -> 
                 },
             )
         }
+      }
     }
 }
 
 @Composable
-fun BottomNav(state: AppState) {
+fun GlassTopBar(state: AppState, spec: TopBarSpec, backdrop: SamacharBackdrop, modifier: Modifier = Modifier) {
     val p = LocalPalette.current
-    Column(Modifier.background(p.card)) {
-        Box(Modifier.fillMaxWidth().height(1.dp).background(p.line))
-        Row(Modifier.fillMaxWidth().navigationBarsPadding().heightIn(min = 52.dp)) {
-            Tab.entries.forEach { tab ->
-                val active = state.tab == tab
-                Column(
-                    Modifier.weight(1f).clickable { state.tab = tab; state.article = null; state.articleHistory = emptyList(); state.clearRoutes() }
-                        .padding(top = 6.dp, bottom = 8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Box(Modifier.size(width = 26.dp, height = 3.5.dp).clip(RoundedCornerShape(2.dp))
-                        .background(if (active) SamacharColors.Red else Color.Transparent))
-                    Spacer(Modifier.height(4.dp))
-                    Box {
-                        SIcon(tab.icon, if (active) p.blue else p.muted, 23.dp)
-                        if (tab == Tab.HUB && state.bookmarks.isNotEmpty()) {
-                            Box(Modifier.align(Alignment.TopEnd).offset(x = 10.dp, y = (-5).dp)
-                                .height(17.dp).widthIn(min = 17.dp).clip(RoundedCornerShape(999.dp))
-                                .background(SamacharColors.Red).padding(horizontal = 4.dp),
-                                contentAlignment = Alignment.Center) {
-                                Text(npNum(state.bookmarks.size), fontFamily = Mukta,
-                                    fontWeight = FontWeight.ExtraBold, fontSize = 10.5.sp, color = Color.White)
-                            }
+    Row(
+        modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 6.dp)
+            .height(60.dp).glassSurface(RoundedCornerShape(24.dp), backdrop)
+            .padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (spec.isSub) {
+            IconButtonBox(IconKind.BACK, onClick = { state.goBack() })
+            Spacer(Modifier.width(12.dp))
+            Column {
+                Text(spec.titleNp, fontFamily = SerifDevanagari, fontWeight = FontWeight.ExtraBold,
+                    fontSize = 21.sp, lineHeight = 23.sp, color = p.blue, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(spec.subEn, fontFamily = Mukta, fontWeight = FontWeight.SemiBold, fontSize = 10.5.sp,
+                    letterSpacing = 1.6.sp, color = p.muted, maxLines = 1)
+            }
+        } else {
+            Wordmark(spec.titleNp, spec.subEn)
+            Spacer(Modifier.weight(1f))
+            if (spec.showActions) {
+                IconButtonBox(IconKind.SEARCH, onClick = { state.searchOpen = true })
+                Spacer(Modifier.width(9.dp))
+                IconButtonBox(IconKind.BELL, onClick = { state.lockPreview = true }, badgeDot = true)
+            }
+        }
+    }
+}
+
+@Composable
+fun BottomNav(state: AppState, backdrop: SamacharBackdrop? = null, modifier: Modifier = Modifier) {
+    val p = LocalPalette.current
+    Row(
+        modifier.fillMaxWidth().navigationBarsPadding()
+            .padding(horizontal = 14.dp, vertical = 10.dp)
+            .height(64.dp).glassSurface(RoundedCornerShape(999.dp), backdrop)
+            .padding(horizontal = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Tab.entries.forEach { tab ->
+            val active = state.tab == tab
+            Column(
+                Modifier.weight(1f).clip(RoundedCornerShape(999.dp))
+                    .background(if (active) p.blue.copy(alpha = 0.14f) else Color.Transparent)
+                    .clickable { state.tab = tab; state.article = null; state.articleHistory = emptyList(); state.clearRoutes() }
+                    .padding(top = 5.dp, bottom = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(Modifier.size(width = 26.dp, height = 3.5.dp).clip(RoundedCornerShape(2.dp))
+                    .background(if (active) SamacharColors.Red else Color.Transparent))
+                Spacer(Modifier.height(3.dp))
+                Box {
+                    SIcon(tab.icon, if (active) p.blue else p.muted, 23.dp)
+                    if (tab == Tab.HUB && state.bookmarks.isNotEmpty()) {
+                        Box(Modifier.align(Alignment.TopEnd).offset(x = 10.dp, y = (-5).dp)
+                            .height(17.dp).widthIn(min = 17.dp).clip(RoundedCornerShape(999.dp))
+                            .background(SamacharColors.Red).padding(horizontal = 4.dp),
+                            contentAlignment = Alignment.Center) {
+                            Text(npNum(state.bookmarks.size), fontFamily = Mukta,
+                                fontWeight = FontWeight.ExtraBold, fontSize = 10.5.sp, color = Color.White)
                         }
                     }
-                    Text(tab.labelNp, fontFamily = Mukta, fontWeight = FontWeight.Bold, fontSize = 11.5.sp,
-                        color = if (active) p.blue else p.muted)
                 }
+                Text(tab.labelNp, fontFamily = Mukta, fontWeight = FontWeight.Bold, fontSize = 11.5.sp,
+                    color = if (active) p.blue else p.muted, maxLines = 1)
             }
         }
     }
@@ -328,19 +375,15 @@ fun BottomNav(state: AppState) {
 
 @Composable
 fun AppBar(state: AppState, titleNp: String, subEn: String, showActions: Boolean = true) {
-    val p = LocalPalette.current
-    Row(
-        Modifier.fillMaxWidth().background(p.card).statusBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Wordmark(titleNp, subEn)
-        Spacer(Modifier.weight(1f))
-        if (showActions) {
-            IconButtonBox(IconKind.SEARCH, onClick = { state.searchOpen = true })
-            Spacer(Modifier.width(9.dp))
-            IconButtonBox(IconKind.BELL, onClick = { state.lockPreview = true }, badgeDot = true)
-        }
+    val slot = LocalTopBarSlot.current
+    val spec = TopBarSpec(titleNp, subEn, isSub = false, showActions = showActions)
+    SideEffect { if (slot != null && slot.spec != spec) slot.spec = spec }
+    if (slot == null) {
+        // fallback (previews / no host): plain bar, never inside a recorded layer claim
+        Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically) { Wordmark(titleNp, subEn) }
+    } else {
+        Spacer(Modifier.statusBarsPadding().height(72.dp))
     }
 }
 
@@ -356,7 +399,7 @@ fun HomeScreen(state: AppState, onRefresh: () -> Unit) {
     val hero = if (state.category == "मुख्य") topStory(state.news) else filtered.firstOrNull()
     val latest = filtered.filter { it.id != hero?.id }
     val breaking = state.news.firstOrNull { isBreaking(it) } ?: hero
-    val pardeshNews = state.news.filter { it.category == "परदेश" }.take(3)
+    val pardeshNews = state.news.filter { it.category == "परदेश" && it.id != hero?.id }.take(3) // no duplicate of hero story
     val aed = state.fx.firstOrNull { it.code == "AED" }
 
     Column(Modifier.fillMaxSize()) {
@@ -368,7 +411,7 @@ fun HomeScreen(state: AppState, onRefresh: () -> Unit) {
                 Text("${weekdayNp()}, ${bs.formatNp()} वि.सं.", fontFamily = Mukta,
                     fontWeight = FontWeight.Bold, fontSize = 13.5.sp, color = p.blue2)
                 Spacer(Modifier.width(9.dp))
-                Row(Modifier.clip(RoundedCornerShape(999.dp)).background(p.soft)
+                Row(Modifier.glassTint(RoundedCornerShape(999.dp), GlassTokens.ChipAlpha, base = p.soft)
                     .clickable { state.navigate("offline") }
                     .padding(horizontal = 10.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically) {
@@ -457,7 +500,7 @@ fun HomeScreen(state: AppState, onRefresh: () -> Unit) {
                     }
                     Spacer(Modifier.height(18.dp))
                     SectionHead("ताजा समाचार") {
-                        Row(Modifier.clip(RoundedCornerShape(999.dp)).background(p.soft)
+                        Row(Modifier.glassTint(RoundedCornerShape(999.dp), GlassTokens.ChipAlpha, base = p.soft)
                             .clickable { onRefresh() }.padding(horizontal = 12.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically) {
                             SIcon(IconKind.REFRESH, p.blue2, 15.dp)
@@ -474,7 +517,6 @@ fun HomeScreen(state: AppState, onRefresh: () -> Unit) {
                 }
                 items(latest.take(60).withIndex().toList(), key = { it.index.toString() + "_" + it.value.id }) { (_, item) ->
                     NewsRow(item) { state.openArticle(item) }
-                    Box(Modifier.fillMaxWidth().height(1.dp).background(p.line))
                 }
                 if (pardeshNews.isNotEmpty()) {
                     item {
@@ -483,7 +525,6 @@ fun HomeScreen(state: AppState, onRefresh: () -> Unit) {
                         Spacer(Modifier.height(6.dp))
                         pardeshNews.forEach { item ->
                             NewsRow(item) { state.openArticle(item) }
-                            Box(Modifier.fillMaxWidth().height(1.dp).background(p.line))
                         }
                     }
                 }
@@ -540,7 +581,7 @@ fun UtilityStrip(state: AppState) {
 @Composable
 fun UtilityTile(modifier: Modifier, label: String, value: String, sub: String, onClick: () -> Unit) {
     val p = LocalPalette.current
-    Column(modifier.clip(RoundedCornerShape(14.dp)).background(p.soft)
+    Column(modifier.glassTint(RoundedCornerShape(14.dp), GlassTokens.ChipAlpha, base = p.soft)
         .clickable { onClick() }.padding(horizontal = 10.dp, vertical = 11.dp)) {
         Text(label, fontFamily = Mukta, fontWeight = FontWeight.Bold, fontSize = 11.5.sp, color = p.muted,
             maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -620,7 +661,6 @@ fun HeadlinesScreen(state: AppState, onBack: () -> Unit) {
             }
             items(items.withIndex().toList(), key = { it.index.toString() + "_" + it.value.id }) { (_, item) ->
                 NewsRow(item) { state.openArticle(item) }
-                Box(Modifier.fillMaxWidth().height(1.dp).background(p.line))
             }
         }
     }
@@ -702,7 +742,7 @@ fun ArticleScreen(state: AppState, item: NewsItem, onClose: () -> Unit) {
 
     Column(Modifier.fillMaxSize().background(p.bg)) {
         // reader top bar
-        Row(Modifier.fillMaxWidth().background(p.card).statusBarsPadding()
+        Row(Modifier.fillMaxWidth().glassTint(RoundedCornerShape(0.dp), GlassTokens.PanelAlpha).statusBarsPadding()
             .padding(horizontal = 14.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButtonBox(IconKind.BACK, onClick = { tts?.stop(); onClose() })
             Spacer(Modifier.width(10.dp))
@@ -800,7 +840,7 @@ fun ArticleScreen(state: AppState, item: NewsItem, onClose: () -> Unit) {
                     }
                     Spacer(Modifier.height(14.dp))
                     // source card
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(p.soft)
+                    Row(Modifier.fillMaxWidth().glassTint(RoundedCornerShape(14.dp), GlassTokens.ChipAlpha, base = p.soft)
                         .padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(SamacharColors.Blue),
                             contentAlignment = Alignment.Center) {
@@ -813,7 +853,7 @@ fun ArticleScreen(state: AppState, item: NewsItem, onClose: () -> Unit) {
                                 fontWeight = FontWeight.ExtraBold, fontSize = 14.5.sp, color = p.ink)
                             Text(timeAgoNp(item.publishedAt), fontFamily = Mukta, fontSize = 12.5.sp, color = p.muted)
                         }
-                        Row(Modifier.clip(RoundedCornerShape(999.dp)).background(p.card)
+                        Row(Modifier.glassTint(RoundedCornerShape(999.dp), GlassTokens.CardAlpha)
                             .clickable { openOriginal(context, item.link) }
                             .padding(horizontal = 12.dp, vertical = 7.dp),
                             verticalAlignment = Alignment.CenterVertically) {
@@ -908,7 +948,6 @@ fun ArticleScreen(state: AppState, item: NewsItem, onClose: () -> Unit) {
                 items(related.withIndex().toList(), key = { it.index.toString() + "_" + it.value.id }) { (_, rel) ->
                     Column(Modifier.padding(horizontal = 18.dp)) {
                         NewsRow(rel) { tts?.stop(); speaking = false; state.openArticle(rel) }
-                        Box(Modifier.fillMaxWidth().height(1.dp).background(p.line))
                     }
                 }
             }
@@ -919,7 +958,7 @@ fun ArticleScreen(state: AppState, item: NewsItem, onClose: () -> Unit) {
 @Composable
 fun ToolTextButton(label: String, onClick: () -> Unit) {
     val p = LocalPalette.current
-    Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(p.soft).clickable { onClick() },
+    Box(Modifier.size(40.dp).glassTint(RoundedCornerShape(12.dp), GlassTokens.ChipAlpha, base = p.soft).clickable { onClick() },
         contentAlignment = Alignment.Center) {
         Text(label, fontFamily = Mukta, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, color = p.blue)
     }
@@ -973,7 +1012,7 @@ fun SearchScreen(state: AppState) {
             verticalAlignment = Alignment.CenterVertically) {
             IconButtonBox(IconKind.BACK, onClick = { state.searchOpen = false; state.searchQuery = "" })
             Spacer(Modifier.width(10.dp))
-            Row(Modifier.weight(1f).clip(RoundedCornerShape(13.dp)).background(p.soft)
+            Row(Modifier.weight(1f).glassTint(RoundedCornerShape(13.dp), GlassTokens.ChipAlpha, base = p.soft)
                 .padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 SIcon(IconKind.SEARCH, p.muted, 19.dp)
                 Spacer(Modifier.width(9.dp))
@@ -1019,7 +1058,6 @@ fun SearchScreen(state: AppState) {
                 }
                 items(results.withIndex().toList(), key = { it.index.toString() + "_" + it.value.id }) { (_, item) ->
                     NewsRow(item) { state.searchOpen = false; state.openArticle(item) }
-                    Box(Modifier.fillMaxWidth().height(1.dp).background(p.line))
                 }
             }
         }

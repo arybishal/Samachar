@@ -219,7 +219,7 @@ fun Wordmark(titleNp: String, subEn: String) {
 @Composable
 fun IconButtonBox(kind: IconKind, onClick: () -> Unit, badgeDot: Boolean = false) {
     val p = LocalPalette.current
-    Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(p.soft).clickable { onClick() },
+    Box(Modifier.size(40.dp).glassTint(RoundedCornerShape(12.dp), GlassTokens.ChipAlpha, base = p.soft).clickable { onClick() },
         contentAlignment = Alignment.Center) {
         SIcon(kind, p.blue, 21.dp)
         if (badgeDot) {
@@ -246,8 +246,9 @@ fun SectionHead(title: String, trailing: @Composable (() -> Unit)? = null) {
 fun CategoryChip(label: String, active: Boolean, onClick: () -> Unit) {
     val p = LocalPalette.current
     Box(
-        Modifier.clip(RoundedCornerShape(999.dp))
-            .background(if (active) SamacharColors.Blue else p.soft)
+        (if (active) Modifier.clip(RoundedCornerShape(999.dp))
+            .background(SamacharColors.Blue.copy(alpha = GlassTokens.SelectedAlpha))
+         else Modifier.glassTint(RoundedCornerShape(999.dp), GlassTokens.ChipAlpha, base = p.soft))
             .clickable { onClick() }
             .padding(horizontal = 15.dp, vertical = 8.dp)
     ) {
@@ -260,7 +261,9 @@ fun CategoryChip(label: String, active: Boolean, onClick: () -> Unit) {
 fun NewsRow(item: NewsItem, onClick: () -> Unit) {
     val p = LocalPalette.current
     val fontScale = LocalFontScale.current
-    Row(Modifier.fillMaxWidth().clickable { onClick() }.padding(vertical = 11.dp)) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 5.dp)
+        .glassTint(RoundedCornerShape(20.dp), GlassTokens.CardAlpha)
+        .clickable { onClick() }.padding(10.dp)) {
         NewsImage(item.imageUrl, Modifier.size(width = 96.dp, height = 72.dp).clip(RoundedCornerShape(13.dp)), item.sourceName, targetWidth = 320)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
@@ -311,23 +314,23 @@ fun RedChip(text: String) {
     }
 }
 
-/** Sub-screen top bar with back button (उपयोगी hub tools, पात्रो, radio...). */
+/** Sub-screen top bar: registers spec; AppRoot renders glass sibling above
+ *  recorded content (crash-safe topology). Spacer keeps layout identical. */
 @Composable
 fun SubBar(titleNp: String, subEn: String, onBack: () -> Unit) {
-    val p = LocalPalette.current
-    Row(
-        Modifier.fillMaxWidth().background(p.card).statusBarsPadding()
-            .padding(horizontal = 14.dp, vertical = 9.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        IconButtonBox(IconKind.BACK, onClick = onBack)
-        Spacer(Modifier.width(12.dp))
-        Column {
+    val slot = LocalTopBarSlot.current
+    val spec = TopBarSpec(titleNp, subEn, isSub = true)
+    androidx.compose.runtime.SideEffect { if (slot != null && slot.spec != spec) slot.spec = spec }
+    if (slot == null) {
+        val p = LocalPalette.current
+        Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 14.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            IconButtonBox(IconKind.BACK, onClick = onBack)
+            Spacer(Modifier.width(12.dp))
             Text(titleNp, fontFamily = SerifDevanagari, fontWeight = FontWeight.ExtraBold,
-                fontSize = 21.sp, lineHeight = 23.sp, color = p.blue)
-            Text(subEn, fontFamily = Mukta, fontWeight = FontWeight.SemiBold, fontSize = 10.5.sp,
-                letterSpacing = 1.6.sp, color = p.muted)
+                fontSize = 21.sp, color = p.blue)
         }
+    } else {
+        Spacer(Modifier.statusBarsPadding().height(72.dp))
     }
-    Box(Modifier.fillMaxWidth().height(1.dp).background(p.line))
 }

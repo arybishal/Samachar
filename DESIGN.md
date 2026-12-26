@@ -101,3 +101,23 @@ sample notes/labels, hardcoded sample content, seeded saved items, placeholder w
   football upcoming/results, honest empty cards, live red border+badge.
   Match card: title/format blue2, teams left scores right, result bold,
   date (AD+BS+Nepal time) muted. Front icons only, no buried options.
+
+## v1.9.0 Liquid Glass (2026-12-26, user order via MUVI chat)
+- iPhone Liquid Glass System from user's LiquidGlassKit (Luma Gallery
+  v0.2.0): kit alpha/blur/lens tokens unchanged (Surface .42, Fallback
+  .78, Card .66, Panel .72, Chip .58, Dialog .90, Highlight .35,
+  Blur 10 / Lens 20/28, button 4/12/24, MinBlur API31, MinLens API33),
+  colours adapted to locked navy #0B2C5F / red #C8102E light, true-black
+  dark (glass #FAFAFA / #121212). No yellowish.
+- Crash-safe topology: ONLY content column recorded (recordBackdrop,
+  App.kt); glass top bar + floating bottom nav pill are siblings ABOVE
+  it — max 2 real-blur surfaces/screen, never inside recorded layer.
+  Cards/chips/search/dialogs/update/toast/player = translucent tint.
+- Engine: Kyant0 Backdrop 2.0.2 needs compileSdk 37.2 + Compose 1.13 +
+  Kotlin 2.4.21; VM SDK is 37.0, app AGP 8.7.3/Compose 1.7 — so real
+  blur is platform recorded-layer (GraphicsLayer + RenderEffect,
+  API 31+), lens = scaled edge pass + specular highlight (API 33+),
+  same as MUVI Plus. Backdrop © Kyant0 Apache-2.0 credited.
+- Settings front: Liquid Glass on/off kill-switch (off = no recording,
+  near-opaque) + intensity slider/chips 0.4–1.6. API<31 tint fallback.
+- Widgets: RemoteViews, card tint 92% alpha only, no backdrop.

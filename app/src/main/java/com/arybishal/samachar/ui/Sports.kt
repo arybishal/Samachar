@@ -78,7 +78,7 @@ fun SportsScreen(state: AppState, onRefresh: () -> Unit = {}) {
                         Text(OfflineLimits.updatedLabel(KeyDataCache.at(state.prefs, "sports")),
                             fontFamily = Mukta, fontSize = 12.5.sp, color = p.muted,
                             modifier = Modifier.weight(1f))
-                        Box(Modifier.clip(RoundedCornerShape(999.dp)).background(p.soft)
+                        Box(Modifier.glassTint(RoundedCornerShape(999.dp), GlassTokens.ChipAlpha, base = p.soft)
                             .clickable { reloadKey++; onRefresh() }
                             .padding(horizontal = 12.dp, vertical = 6.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -159,11 +159,11 @@ fun SportsScreen(state: AppState, onRefresh: () -> Unit = {}) {
                 }
                 items(SportsData.CRICKET_LINKS, key = { it.third }) { (title, sub, url) ->
                     Row(Modifier.fillMaxWidth().padding(bottom = 9.dp)
-                        .border(1.5.dp, p.line, RoundedCornerShape(16.dp))
-                        .clip(RoundedCornerShape(16.dp)).background(p.card)
+                        
+                        .glassTint(RoundedCornerShape(16.dp), GlassTokens.CardAlpha)
                         .clickable { openOriginal(context, url) }.padding(14.dp),
                         verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(42.dp).clip(RoundedCornerShape(12.dp)).background(p.soft),
+                        Box(Modifier.size(42.dp).glassTint(RoundedCornerShape(12.dp), GlassTokens.ChipAlpha, base = p.soft),
                             contentAlignment = Alignment.Center) {
                             SIcon(IconKind.TROPHY, p.blue2, 22.dp)
                         }
@@ -187,7 +187,6 @@ fun SportsScreen(state: AppState, onRefresh: () -> Unit = {}) {
                 }
                 items(sportsNews.withIndex().toList(), key = { it.index.toString() + "_" + it.value.id }) { (_, item) ->
                     NewsRow(item) { state.openArticle(item) }
-                    Box(Modifier.fillMaxWidth().height(1.dp).background(p.line))
                 }
                 item {
                     Spacer(Modifier.height(14.dp))
@@ -202,8 +201,8 @@ fun SportsScreen(state: AppState, onRefresh: () -> Unit = {}) {
 private fun EmptyCard(title: String, sub: String) {
     val p = LocalPalette.current
     Column(Modifier.fillMaxWidth().padding(bottom = 9.dp)
-        .border(1.5.dp, p.line, RoundedCornerShape(16.dp))
-        .clip(RoundedCornerShape(16.dp)).background(p.card).padding(14.dp)) {
+        
+        .glassTint(RoundedCornerShape(16.dp), GlassTokens.CardAlpha).padding(14.dp)) {
         Text(title, fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
             fontSize = 15.5.sp, color = p.ink)
         Text(sub, fontFamily = Mukta, fontSize = 12.5.sp, color = p.muted)
@@ -263,7 +262,7 @@ private fun MatchCard(m: SportsData.Match, bellOn: Boolean = false,
     val live = m.status == SportsData.Status.LIVE
     Column(Modifier.fillMaxWidth().padding(bottom = 9.dp)
         .border(1.5.dp, if (live) SamacharColors.Red else p.line, RoundedCornerShape(16.dp))
-        .clip(RoundedCornerShape(16.dp)).background(p.card).padding(14.dp)) {
+        .glassTint(RoundedCornerShape(16.dp), GlassTokens.CardAlpha).padding(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (live) {
                 Box(Modifier.clip(RoundedCornerShape(999.dp)).background(SamacharColors.Red)

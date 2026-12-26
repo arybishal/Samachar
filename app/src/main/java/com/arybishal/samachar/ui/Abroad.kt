@@ -241,8 +241,8 @@ fun ExpenseScreen(state: AppState, onBack: () -> Unit) {
             }
             items(expenses.take(60).withIndex().toList(), key = { it.index.toString() + "_" + it.value.id }) { (_, e) ->
                 Row(Modifier.fillMaxWidth().padding(bottom = 9.dp)
-                    .border(1.5.dp, p.line, RoundedCornerShape(16.dp))
-                    .clip(RoundedCornerShape(16.dp)).background(p.card).padding(13.dp),
+                    
+                    .glassTint(RoundedCornerShape(16.dp), GlassTokens.CardAlpha).padding(13.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(e.title, fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
@@ -254,7 +254,7 @@ fun ExpenseScreen(state: AppState, onBack: () -> Unit) {
                     Text(fmtNp(e.amount, 0), fontFamily = Mukta,
                         fontWeight = FontWeight.ExtraBold, color = p.ink)
                     Spacer(Modifier.width(10.dp))
-                    Box(Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(p.soft)
+                    Box(Modifier.size(34.dp).glassTint(RoundedCornerShape(10.dp), GlassTokens.ChipAlpha, base = p.soft)
                         .clickable {
                             expenses = expenses.filter { it.id != e.id }
                             state.prefs.saveExpenses(expenses)
@@ -338,8 +338,8 @@ fun SavingsScreen(state: AppState, onBack: () -> Unit) {
                 Spacer(Modifier.height(10.dp))
                 SAVINGS_TIPS.forEach { (t, d) ->
                     Column(Modifier.fillMaxWidth().padding(bottom = 10.dp)
-                        .border(1.5.dp, p.line, RoundedCornerShape(16.dp))
-                        .clip(RoundedCornerShape(16.dp)).background(p.card).padding(14.dp)) {
+                        
+                        .glassTint(RoundedCornerShape(16.dp), GlassTokens.CardAlpha).padding(14.dp)) {
                         Text(t, fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
                             fontSize = 15.5.sp, color = p.ink)
                         Spacer(Modifier.height(4.dp))
@@ -477,8 +477,8 @@ fun ExpiryScreen(state: AppState, onBack: () -> Unit) {
                     AbroadTools.ExpiryLevel.OK -> SamacharColors.Green
                 }
                 Row(Modifier.fillMaxWidth().padding(bottom = 9.dp)
-                    .border(1.5.dp, p.line, RoundedCornerShape(16.dp))
-                    .clip(RoundedCornerShape(16.dp)).background(p.card).padding(14.dp),
+                    
+                    .glassTint(RoundedCornerShape(16.dp), GlassTokens.CardAlpha).padding(14.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(doc.name, fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
@@ -493,7 +493,7 @@ fun ExpiryScreen(state: AppState, onBack: () -> Unit) {
                         else -> "${npNum(days)} दिन बाँकी"
                     }, fontFamily = Mukta, fontWeight = FontWeight.ExtraBold, color = color)
                     Spacer(Modifier.width(10.dp))
-                    Box(Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(p.soft)
+                    Box(Modifier.size(34.dp).glassTint(RoundedCornerShape(10.dp), GlassTokens.ChipAlpha, base = p.soft)
                         .clickable {
                             docs = docs.filter { it.name != doc.name }
                             state.prefs.saveDocExpiries(docs)
@@ -555,8 +555,8 @@ fun WorldClockScreen(state: AppState, onBack: () -> Unit) {
                     else -> "नेपालभन्दा ${npNum(-diffMin / 60)} घण्टा ${npNum(-diffMin % 60)} मिनेट पछाडि"
                 }
                 Row(Modifier.fillMaxWidth().padding(bottom = 9.dp)
-                    .border(1.5.dp, p.line, RoundedCornerShape(16.dp))
-                    .clip(RoundedCornerShape(16.dp)).background(p.card).padding(14.dp),
+                    
+                    .glassTint(RoundedCornerShape(16.dp), GlassTokens.CardAlpha).padding(14.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(city, fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
@@ -647,8 +647,8 @@ fun PrayerScreen(state: AppState, onBack: () -> Unit) {
                         }
                         timings.forEach { (name, time) ->
                             Row(Modifier.fillMaxWidth().padding(bottom = 9.dp)
-                                .border(1.5.dp, p.line, RoundedCornerShape(16.dp))
-                                .clip(RoundedCornerShape(16.dp)).background(p.card)
+                                
+                                .glassTint(RoundedCornerShape(16.dp), GlassTokens.CardAlpha)
                                 .padding(horizontal = 16.dp, vertical = 13.dp),
                                 verticalAlignment = Alignment.CenterVertically) {
                                 Text(name, fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
@@ -698,11 +698,11 @@ fun FlightScreen(state: AppState, onBack: () -> Unit) {
             }
             items(links, key = { it.third }) { (title, sub, url) ->
                 Row(Modifier.fillMaxWidth().padding(bottom = 10.dp)
-                    .border(1.5.dp, p.line, RoundedCornerShape(16.dp))
-                    .clip(RoundedCornerShape(16.dp)).background(p.card)
+                    
+                    .glassTint(RoundedCornerShape(16.dp), GlassTokens.CardAlpha)
                     .clickable { openOriginal(context, url) }.padding(15.dp),
                     verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(p.soft),
+                    Box(Modifier.size(44.dp).glassTint(RoundedCornerShape(12.dp), GlassTokens.ChipAlpha, base = p.soft),
                         contentAlignment = Alignment.Center) {
                         SIcon(IconKind.PLANE, p.blue2, 23.dp)
                     }
@@ -763,7 +763,7 @@ fun TypingScreen(state: AppState, onBack: () -> Unit) {
                         Text("Copy गर्नुहोस्", fontFamily = Mukta,
                             fontWeight = FontWeight.ExtraBold, color = Color.White)
                     }
-                    Box(Modifier.weight(1f).clip(RoundedCornerShape(13.dp)).background(p.soft)
+                    Box(Modifier.weight(1f).glassTint(RoundedCornerShape(13.dp), GlassTokens.ChipAlpha, base = p.soft)
                         .clickable { input = "" }.padding(vertical = 13.dp),
                         contentAlignment = Alignment.Center) {
                         Text("Clear", fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
