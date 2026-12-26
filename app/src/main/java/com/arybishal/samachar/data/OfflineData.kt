@@ -272,12 +272,17 @@ object KeyDataCache {
                 put("id", m.id); put("home", m.home); put("away", m.away)
                 put("hs", m.homeScore); put("as", m.awayScore); put("league", m.league)
                 put("date", m.date); put("time", m.time); put("played", m.played)
+                put("sport", m.sport); put("format", m.format); put("venue", m.venue)
+                put("result", m.resultText); put("status", m.status.name)
+                put("start", m.startEpochMs); put("title", m.title); put("link", m.link)
             }) }
         }
         val news = JSONArray()
         feed.news.take(30).forEach { news.put(newsToJson(it)) }
         save(prefs, "sports", JSONObject().apply {
             put("upcoming", matches(feed.upcoming)); put("results", matches(feed.results))
+            put("criUp", matches(feed.cricketUpcoming)); put("criRes", matches(feed.cricketResults))
+            put("criLive", matches(feed.cricketLive))
             put("news", news)
         }.toString())
     }
@@ -288,11 +293,21 @@ object KeyDataCache {
             return (0 until arr.length()).map { val m = arr.getJSONObject(it)
                 SportsData.Match(m.optString("id"), m.optString("home"), m.optString("away"),
                     m.optString("hs"), m.optString("as"), m.optString("league"),
-                    m.optString("date"), m.optString("time"), m.optBoolean("played")) }
+                    m.optString("date"), m.optString("time"), m.optBoolean("played"),
+                    sport = m.optString("sport", "football"), format = m.optString("format"),
+                    venue = m.optString("venue"), resultText = m.optString("result"),
+                    status = try { SportsData.Status.valueOf(m.optString("status"))
+                        } catch (_: Exception) {
+                            if (m.optBoolean("played")) SportsData.Status.FINISHED
+                            else SportsData.Status.UPCOMING },
+                    startEpochMs = m.optLong("start"), title = m.optString("title"),
+                    link = m.optString("link")) }
         }
         val newsArr = o.optJSONArray("news") ?: JSONArray()
         SportsData.SportsFeed(matches("upcoming"), matches("results"),
-            (0 until newsArr.length()).map { newsFromJson(newsArr.getJSONObject(it)) })
+            (0 until newsArr.length()).map { newsFromJson(newsArr.getJSONObject(it)) },
+            cricketUpcoming = matches("criUp"), cricketResults = matches("criRes"),
+            cricketLive = matches("criLive"))
     } catch (_: Exception) { null }
 
     fun clear(prefs: Prefs) {
@@ -348,7 +363,8 @@ object SyncEngine {
         KeyDataCache.saveRashifal(prefs, rashifal.await())
         KeyDataCache.saveNepse(prefs, nepse.await())
         val feed = sports.await()
-        if (feed.upcoming.isNotEmpty() || feed.results.isNotEmpty() || feed.news.isNotEmpty()) {
+        if (feed.upcoming.isNotEmpty() || feed.results.isNotEmpty() || feed.news.isNotEmpty() ||
+            feed.cricketUpcoming.isNotEmpty() || feed.cricketResults.isNotEmpty()) {
             KeyDataCache.saveSports(prefs, feed)
         }
         phone.await()

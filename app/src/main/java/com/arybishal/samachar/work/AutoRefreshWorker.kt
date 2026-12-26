@@ -37,6 +37,7 @@ class AutoRefreshWorker(context: Context, params: WorkerParameters) :
             if (result.news.isEmpty()) Result.retry()
             else {
                 prefs.lastAutoRefreshAt = System.currentTimeMillis()
+                Notify.checkMatchReminders(applicationContext, prefs)
                 if (prefs.offlinePackWifiSync) prefs.offlinePackAt = System.currentTimeMillis()
                 Result.success()
             }

@@ -31,6 +31,7 @@ object Notify {
     const val CHANNEL_DIGEST = "digest"
     const val CHANNEL_EMERGENCY = "emergency"
     const val CHANNEL_HEADLINES = "headlines"
+    const val CHANNEL_SPORTS = "sports"
 
     fun ensureChannels(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
@@ -48,9 +49,41 @@ object Notify {
             description = "बिहान ७ बजे मुख्य समाचार र राशिफल"
         })
         nm.createNotificationChannel(NotificationChannel(
+            CHANNEL_SPORTS, "खेलकुद — नेपालको खेल", NotificationManager.IMPORTANCE_DEFAULT).apply {
+            description = "तपाईंले 🔔 थिचेको नेपालको खेल सुरु हुनुअघि सूचना"
+        })
+        nm.createNotificationChannel(NotificationChannel(
             CHANNEL_HEADLINES, "मुख्य समाचार (२–३ घण्टा)", NotificationManager.IMPORTANCE_DEFAULT).apply {
             description = "हरेक २ वा ३ घण्टामा ५ मुख्य समाचार, पूरा शीर्षक सहित"
         })
+    }
+
+    /**
+     * v1.8.0 match reminder: bell-toggled matches starting within 24h
+     * notify once (never repeat), respecting quiet hours + daily cap.
+     * Called after auto-refresh sync and sports tab fetch.
+     */
+    fun checkMatchReminders(context: Context, prefs: Prefs) {
+        try {
+            if (prefs.matchReminders.isEmpty() || inQuietHours(prefs)) return
+            val feed = KeyDataCache.loadSports(prefs) ?: return
+            val now = System.currentTimeMillis()
+            val due = (feed.cricketUpcoming + feed.upcoming).filter { m ->
+                m.id in prefs.matchReminders && m.id !in prefs.matchReminderSent &&
+                    m.startEpochMs in now..(now + 24 * 3600_000L)
+            }
+            for (m in due) {
+                if (prefs.notifyRemainingToday(now) <= 0) return
+                post(context, CHANNEL_SPORTS, 7000 + (m.id.hashCode() and 0x3FF),
+                    "🏏 ${m.home} vs ${m.away}",
+                    listOf(m.title, m.format, m.league, m.venue,
+                        "नेपाल समय ${m.time} • ${SportsData.countdownLabel(m.startEpochMs, now)}")
+                        .filter { it.isNotBlank() }.joinToString(" • "),
+                    "खेलकुद", openTarget = "sports")
+                prefs.matchReminderSent = prefs.matchReminderSent + m.id
+                prefs.addNotifySentToday(1, now)
+            }
+        } catch (_: Exception) { }
     }
 
     fun requestPermissionHint(context: Context) {

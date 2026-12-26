@@ -119,6 +119,19 @@ class Prefs(context: Context) {
     fun notifyRemainingToday(now: Long = System.currentTimeMillis()): Int =
         NotifyHistory.remainingToday(notifyDailyCap, notifySentToday(now))
 
+    // v1.8.0 match reminder bell (front icon on next-match card)
+    var matchReminders: Set<String>
+        get() = sp.getStringSet("matchReminders", emptySet()) ?: emptySet()
+        set(v) = sp.edit().putStringSet("matchReminders", v.take(50).toSet()).apply()
+    var matchReminderSent: Set<String>
+        get() = sp.getStringSet("matchReminderSent", emptySet()) ?: emptySet()
+        set(v) = sp.edit().putStringSet("matchReminderSent", v.take(100).toSet()).apply()
+    fun toggleMatchReminder(id: String): Boolean {
+        val cur = matchReminders.toMutableSet()
+        val on = if (id in cur) { cur.remove(id); false } else { cur.add(id); true }
+        matchReminders = cur; return on
+    }
+
     // ---- bookmarks (full item JSON so Saved works offline) ----
     fun bookmarks(): List<NewsItem> {
         val raw = sp.getString("bookmarks", "[]") ?: "[]"
