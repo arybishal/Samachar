@@ -24,6 +24,7 @@ Nepal ka top news portal haru ko samachar eutai Android app ma, **kunai ads bina
 - **Mausam/sun-chaandi/dar (v1.1.0)** — jilla/sahar mausam, sun-chaandi bhau, sabai binimaya dar detail
 - **True black dark mode (v1.1.0)** ra font size fix — list ra reader duwai ma turuntai lagu
 - **खेलकुद tab (v1.2.0)** — card tab hataera Nepal football fixture/result, khel samachar (Hamrokhelkud + portal), cricket live official link (fake score chhaina)
+- **Liquid Glass (v1.9.0)** — iPhone-style translucent glass design (user ko LiquidGlassKit): floating glass top bar + bottom nav real blur (Android 12+), card/chip/dialog glass tint, Settings ma on/off + intensity. Navy/red light ra true-black dark ustai
 - **Nepal cricket khelkud (v1.8.0)** — khelkud ma Nepal cricket (purush+mahila) upcoming matra + pachhilla 5 natija score/margin sahit, LIVE badge source le bhane matra, Nepal football upcoming bhaye, khel card ma 🔔 reminder, 30 min bhanda purano bhaye tab kholda auto-refresh, offline cache. Source: ESPNcricinfo team page + TheSportsDB, credit sahit
 - **Pura samachar + suchana fix (v1.7.0)** — Setopati/NepaliTelecom/TechPana lagayat sabai portal ko pura samachar app mai (JSON-LD + container scoring extraction, offline pani pura); suchana 5 samachar matra, pura shirshak, ekchoti aayeko samachar feri kahilyai aaundaina, dinma sima Settings ma
 - **Pura samachar app mai (v1.2.0)** — original page bata full body reader mai, srot credit + Original link sadhai
@@ -54,6 +55,7 @@ Samachar le kunai samachar afai lekhdaina. Sabai samachar sambandhit portal ko p
 - Emergency/dutawas number: official srot bata jaanchieko (22 Dec 2026)
 - Nepali awaj: Piper `ne_NP-google-medium` voice (CC BY-SA 4.0, dataset OpenSLR-43), sherpa-onnx 1.12.23 runtime (Apache-2.0) bata phone mai chalne; voice pack official sherpa-onnx tts-models release bata SHA-256 jaanch garera download hunchha
 - Voice pack extraction: Apache Commons Compress 1.26.2 + Commons IO 2.16.1 + Commons Lang3 3.14.0 (Apache-2.0), jars in `app/libs/` (v1.6.2 root-cause fix: compress alone crashed extraction with NoClassDefFoundError). Jar SHA-256: compress `9168a03141d8fc7eda21a2360d83cc0412bcbb1d6204d992bd48c2573cb3c6b8`, io `f41f7baacd716896447ace9758621f62c1c6b0a91d89acee488da26fc477c84f`, lang3 `7b96bf3ee68949abb5bc465559ac270e0551596fa34523fddf890ec418dde13c`
+- Liquid Glass design: Bishal ko LiquidGlassKit (Luma Gallery bata, afnai kit); glass token/topology Kyant0 AndroidLiquidGlass (Backdrop, Apache-2.0) bata prerit — Backdrop 2.0.2 lai compileSdk 37.2 chahine bhayekale real blur platform recorded-layer (GraphicsLayer + RenderEffect) bata, MUVI Plus jastai
 - Kitab/katha/dharma: Nepali Wikibooks + Nepali Wikipedia (CC BY-SA), mul purana kriti sarbajanik kshetra; Shiva Puran/Bhagavata ko purna Nepali khula anuwad verified nabhetiyeko le rakhiako chhaina
 
 ## Tech
