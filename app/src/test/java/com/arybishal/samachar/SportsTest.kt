@@ -76,3 +76,44 @@ class SportsTest {
         assertEquals("Dasharath Stadium", m[0].venue); assertTrue(m[0].startEpochMs > 0)
     }
 }
+
+class EspnSportsTest {
+    @Test fun parsesScoreboardNepalOnly() {
+        val cfg = com.arybishal.samachar.data.EspnSports.SERIES[1]
+        val json = """{"events":[{"id":"1554983","date":"2027-03-26T04:15Z",
+          "name":"Nepal vs Bangladesh","shortName":"NEP vs BAN",
+          "competitions":[{"venue":{"fullName":"TU Ground","address":{"city":"Kirtipur"}},
+            "status":{"summary":"Match yet to begin","type":{"state":"pre"}},
+            "competitors":[
+              {"team":{"id":"33","displayName":"Nepal"},"score":""},
+              {"team":{"id":"25","displayName":"Bangladesh"},"score":""}]}]},
+          {"id":"1","date":"2027-03-26T04:15Z","name":"IND vs AUS",
+           "competitions":[{"status":{"summary":"","type":{"state":"pre"}},
+             "competitors":[{"team":{"displayName":"India"}},
+                            {"team":{"displayName":"Australia"}}]}]}]}"""
+        val m = com.arybishal.samachar.data.EspnSports.parseScoreboard(json, cfg)
+        assertEquals(1, m.size)
+        assertEquals("10:00", m[0].time) // 04:15Z = 10:00 NPT (live-verified)
+        assertEquals("1554983", m[0].eventId)
+        assertTrue(m[0].venue.contains("Kirtipur"))
+    }
+    @Test fun mergeFeedNeverWipesCricket() {
+        val old = SportsData.SportsFeed(emptyList(), emptyList(), emptyList(),
+            cricketResults = listOf(SportsData.Match("a","Nepal","Kuwait","279/6","69",
+                "Q","2026-12-21","09:00",true,sport="cricket")))
+        val fresh = SportsData.SportsFeed(emptyList(), emptyList(),
+            listOf(com.arybishal.samachar.data.NewsItem(
+                id="n1", title="t", summary="", body="", link="https://x",
+                imageUrl=null, sourceId="s", sourceName="S",
+                category="खेलकुद", publishedAt=1L)))
+        val merged = SportsData.mergeFeed(old, fresh)!!
+        assertEquals(1, merged.cricketResults.size) // cricket kept
+        assertEquals(1, merged.news.size)           // news updated
+    }
+    @Test fun dismissalNeverInvented() {
+        assertEquals("c (caught)",
+            com.arybishal.samachar.data.EspnSports.dismissalLabel("c"))
+        assertEquals("not out",
+            com.arybishal.samachar.data.EspnSports.dismissalLabel("not out"))
+    }
+}

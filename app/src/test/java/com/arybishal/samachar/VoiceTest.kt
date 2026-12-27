@@ -102,7 +102,7 @@ class VoiceTest {
     }
 
     @Test fun incompletePackIsNotInstalled() {
-        val dir = createTempDir("voicepack")
+        val dir = java.nio.file.Files.createTempDirectory("voicepack").toFile()
         try {
             // Broken v1.6.0/v1.6.1 leftover: some files, no marker/model.
             File(dir, "tokens.txt").writeText("x")
