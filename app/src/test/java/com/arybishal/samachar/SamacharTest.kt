@@ -345,4 +345,15 @@ class SamacharV11Test {
         assertTrue(RadioData.parseStations("[]").isEmpty())
         assertTrue(Rss.parse("<rss></rss>", SOURCES[0]).isEmpty())
     }
+
+    @Test fun categorizeRescueNotSports() {
+        // v2.0.3 screenshot: helicopter rescue badged खेलकुद
+        assertEquals("समाज", categorize(listOf("समाचार"),
+            "उद्धारका लागि दुर्घटनास्थलमा अर्को हेलिकप्टर पठाइयो",
+            "खेल मैदान नजिकैको क्षेत्रमा उद्धार कार्य जारी छ"))
+        assertEquals("खेलकुद", categorize(listOf("खेलकुद"),
+            "नेपालले क्रिकेट खेल जित्यो", ""))
+        assertEquals("राजनीति", categorize(emptyList(),
+            "प्रधानमन्त्रीले संसदमा सम्बोधन गरे", "खेलको प्रसंग पनि उठ्यो"))
+    }
 }
