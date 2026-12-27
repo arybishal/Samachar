@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -21,13 +20,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.kyant.backdrop.backdrops.LayerBackdrop
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
-import com.kyant.backdrop.drawBackdrop
-import com.kyant.backdrop.effects.blur
-import com.kyant.backdrop.effects.lens
-import com.kyant.backdrop.effects.vibrancy
 
 /**
  * iPhone Liquid Glass System kit v2 (2026-12-27, R1–R14) adapted to
@@ -37,7 +29,7 @@ import com.kyant.backdrop.effects.vibrancy
  * Values: FileSpace v0.3.0 exact (kit v3 R0 — user verdict PERFECT,
  * no lighter copy): alphas/blur/lens/rim/toggle verbatim, Samachar
  * colors only. Engine differs for launch safety (below).
- * Engine (v2.0.0): Kyant0 AndroidLiquidGlass Backdrop 2.0.2
+ * Engine (v2.0.1 EMERGENCY): tint+rim only. v2.0.0 Kyant0 Backdrop 2.0.2
  * (Apache-2.0, vendored AARs in app/libs) — the SAME stack TechKura
  * v2.2.x runs on the user's phone (AGP 9.1.1 / Kotlin 2.4.10 /
  * compileSdk 37.2 / compose-bom 2026.08.00). v1.9.0 crashed with a
@@ -84,8 +76,11 @@ data class GlassConfig(val enabled: Boolean = true, val intensity: Float = 1f) {
 
 /** Pure decision logic (unit-tested): real blur only when on + API 31+ + backdrop. */
 object GlassLogic {
-    fun useRealBlur(enabled: Boolean, sdkInt: Int, hasBackdrop: Boolean): Boolean =
-        enabled && hasBackdrop && sdkInt >= GlassTokens.MinBlurApi
+    // v2.0.1 EMERGENCY: recorded-layer real blur DISABLED entirely.
+    // v1.9.0 (hand-rolled) and v2.0.0 (Kyant drawBackdrop + new stack)
+    // both failed to open on the user's phone; v1.9.1 tint opened.
+    // Launch safety wins: tint + rim/highlight only, no recording.
+    fun useRealBlur(enabled: Boolean, sdkInt: Int, hasBackdrop: Boolean): Boolean = false
     fun useLens(enabled: Boolean, sdkInt: Int, hasBackdrop: Boolean): Boolean =
         useRealBlur(enabled, sdkInt, hasBackdrop) && sdkInt >= GlassTokens.MinLensApi
     fun clampIntensity(v: Float): Float =
@@ -103,44 +98,28 @@ fun Palette.glassSurfaceColor(): Color = if (dark) Color(0xFF121212) else Color(
 fun Palette.glassBorderColor(): Color =
     Color.White.copy(alpha = if (dark) GlassTokens.BorderAlphaDark else GlassTokens.BorderAlphaLight)
 
-/** Recorded-layer handle = Kyant Backdrop (TechKura-proven). */
-typealias SamacharBackdrop = LayerBackdrop
+/** v2.0.1: no recorded layer. Handle kept as opaque token so call
+ *  sites stay unchanged; always null in practice. */
+class SamacharBackdrop private constructor()
 
 val LocalBackdrop = staticCompositionLocalOf<SamacharBackdrop?> { null }
 
-/**
- * Host: creates the layer backdrop and exposes it to the two glass
- * sibling bars. Guarded (R10): if backdrop creation ever throws, fall
- * back to tint-only chrome — a glass fault must never stop launch.
- */
+/** Host: tint-only chrome. No backdrop recording at startup, ever. */
 @Composable
 fun BackdropHost(modifier: Modifier = Modifier, content: @Composable BoxScope.(SamacharBackdrop?) -> Unit) {
-    val p = LocalPalette.current
-    val config = LocalGlassConfig.current
-    var failed by remember { mutableStateOf(false) }
-    // Kill-switch (R10): glass off = no recording at all, zero blur cost.
-    val backdrop: SamacharBackdrop? = if (!config.enabled || failed ||
-        Build.VERSION.SDK_INT < GlassTokens.MinBlurApi) null else {
-        // key on dark so the recorded base colour follows theme flips
-        key(p.dark) {
-            rememberLayerBackdrop { drawRect(p.bg); drawContent() }
-        }
-    }
-    CompositionLocalProvider(LocalBackdrop provides backdrop) {
-        Box(modifier = modifier) { content(backdrop) }
+    CompositionLocalProvider(LocalBackdrop provides null) {
+        Box(modifier = modifier) { content(null) }
     }
 }
 
-/** Marks the ONLY recorded content layer. Glass must not live inside it. */
+/** Identity: content is NOT recorded (v2.0.1 launch fix). */
 @Composable
-fun Modifier.recordBackdrop(backdrop: SamacharBackdrop?): Modifier =
-    if (backdrop != null) this.layerBackdrop(backdrop) else this
+fun Modifier.recordBackdrop(backdrop: SamacharBackdrop?): Modifier = this
 
 /**
- * Real liquid glass (drawBackdrop blur + lens) when [backdrop] given,
- * API 31+ and glass on; otherwise plain translucent tint. The ONLY
- * drawBackdrop site. MUST be a sibling above the recorded layer.
- * Modifier construction is guarded: any failure -> tint fallback.
+ * Glass-look bar: translucent tint + specular rim + border.
+ * Honest label: this is tint glass-style, NOT real blur/refraction.
+ * Content scrolls under the floating bars; transparent navbar.
  */
 @Composable
 fun Modifier.glassSurface(
@@ -155,37 +134,10 @@ fun Modifier.glassSurface(
     val config = LocalGlassConfig.current
     val tint = p.glassSurfaceColor()
     val borderColor = if (p.dark) p.glassBorderColor() else Color.Black.copy(alpha = 0.10f)
-    if (backdrop == null ||
-        !GlassLogic.useRealBlur(config.enabled, Build.VERSION.SDK_INT, true)) {
-        val alpha = if (config.enabled) GlassTokens.FallbackAlpha else 0.97f
-        return this
-            .clip(shape) // R3 single surface: no shadow under translucent tint
-            .background(tint.copy(alpha = alpha), shape)
-            .border(1.dp, borderColor, shape)
-    }
-    val intensity = config.clampedIntensity
-    val surface = tint.copy(alpha = surfaceAlpha)
-    val real = try {
-        this.drawBackdrop(
-            backdrop = backdrop,
-            shape = { shape },
-            effects = {
-                vibrancy()
-                blur((blurRadius.value * intensity).dp.toPx())
-                if (Build.VERSION.SDK_INT >= GlassTokens.MinLensApi) {
-                    lens(
-                        (lensHeight.value * intensity).dp.toPx(),
-                        (lensAmount.value * intensity).dp.toPx(),
-                    )
-                }
-            },
-            onDrawSurface = { drawRect(surface) },
-        )
-    } catch (_: Throwable) {
-        null // R10 guarded: tint fallback, never crash launch
-    }
-    // FileSpace specular rim: white 0.45, stroke 1.5dp x density, always
-    return (real ?: this.clip(shape).background(tint.copy(alpha = GlassTokens.FallbackAlpha), shape))
+    val alpha = if (config.enabled) GlassTokens.FallbackAlpha else 0.97f
+    return this
+        .clip(shape)
+        .background(tint.copy(alpha = alpha), shape)
         .drawBehind {
             val outline = shape.createOutline(size, layoutDirection, this)
             val path = androidx.compose.ui.graphics.Path().apply {
