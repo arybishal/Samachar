@@ -42,11 +42,30 @@ private val CATEGORY_KEYWORDS: List<Pair<String, List<String>>> = listOf(
 )
 
 fun categorize(feedCategories: List<String>, title: String, summary: String): String {
-    val hay = (feedCategories.joinToString(" ") + " " + title + " " + summary).lowercase()
+    val t = title.lowercase(); val sum = summary.lowercase()
+    val feed = feedCategories.joinToString(" ").lowercase()
+    // Disaster/rescue/accident is समाज, never खेलकुद (v2.0.3 screenshot:
+    // helicopter rescue hero was badged खेलकुद via a summary keyword).
+    val emergency = listOf("दुर्घटना", "उद्धार", "हेलिकप्टर", "पहिरो", "बाढी",
+        "भूकम्प", "भुकम्प", "आगलागी", "विस्फोट", "मृत्यु", "हत्या")
+    if (emergency.any { t.contains(it) }) return "समाज"
+    // Score: feed category exact + title hits weigh far above summary,
+    // so one stray summary word cannot hijack the category.
+    var best = "समाज"; var bestScore = 0
     for ((cat, keys) in CATEGORY_KEYWORDS) {
-        if (keys.any { hay.contains(it.lowercase()) }) return cat
+        var score = 0
+        if (feed.contains(cat.lowercase())) score += 5
+        for (k in keys) {
+            val key = k.lowercase()
+            if (t.contains(key)) score += 3
+            if (sum.contains(key)) score += 1
+        }
+        // खेलकुद needs a title/feed signal, summary alone is not enough
+        if (cat == "खेलकुद" && !feed.contains("खेल") &&
+            keys.none { t.contains(it.lowercase()) }) score = 0
+        if (score > bestScore) { bestScore = score; best = cat }
     }
-    return "समाज"
+    return best
 }
 
 val BREAKING_KEYWORDS = listOf("ब्रेकिङ", "breaking", "ताजा अपडेट", "भर्खरै", "just in")

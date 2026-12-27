@@ -74,7 +74,7 @@ object Repository {
         coroutineScope {
             val results = sources.map { src ->
                 async {
-                    val xml = Net.get(src.feedUrl)
+                    val xml = Net.get(src.feedUrl, timeoutMs = 8000)
                     if (xml.isNullOrBlank()) src to emptyList()
                     else src to try { Rss.parse(xml, src) } catch (_: Exception) { emptyList() }
                 }
