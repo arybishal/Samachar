@@ -111,7 +111,7 @@ fun HubScreen(state: AppState) {
     Column(Modifier.fillMaxSize()) {
         AppBar(state, "उपयोगी", "USEFUL")
         LazyColumn(state = state.listState("hub"),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 26.dp)) {
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 110.dp)) {
             item {
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(p.heroCard)
                     .clickable { state.navigate("saved") }.padding(16.dp),
@@ -275,7 +275,7 @@ fun ConverterScreen(state: AppState, onBack: () -> Unit) {
     }
     Column(Modifier.fillMaxSize()) {
         SubBar("मिति Converter", "DATE CONVERTER", onBack)
-        LazyColumn(state = state.listState("converter"), contentPadding = PaddingValues(16.dp)) {
+        LazyColumn(state = state.listState("converter"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 110.dp)) {
             item {
                 Row(Modifier.fillMaxWidth().glassTint(RoundedCornerShape(13.dp), GlassTokens.ChipAlpha, base = p.soft)
                     .padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -333,7 +333,7 @@ fun AgeScreen(state: AppState, onBack: () -> Unit) {
     val age = dob?.let { Tools.age(it) }
     Column(Modifier.fillMaxSize()) {
         SubBar("उमेर Calculator", "AGE CALCULATOR", onBack)
-        LazyColumn(state = state.listState("age"), contentPadding = PaddingValues(16.dp)) {
+        LazyColumn(state = state.listState("age"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 110.dp)) {
             item {
                 Row(Modifier.fillMaxWidth().glassTint(RoundedCornerShape(13.dp), GlassTokens.ChipAlpha, base = p.soft)
                     .padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -388,7 +388,7 @@ fun LandScreen(state: AppState, onBack: () -> Unit) {
     val r = Tools.landFromSqFt(sqFt)
     Column(Modifier.fillMaxSize()) {
         SubBar("जग्गा नाप Converter", "LAND CONVERTER", onBack)
-        LazyColumn(state = state.listState("land"), contentPadding = PaddingValues(16.dp)) {
+        LazyColumn(state = state.listState("land"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 110.dp)) {
             item {
                 Row(Modifier.fillMaxWidth().glassTint(RoundedCornerShape(13.dp), GlassTokens.ChipAlpha, base = p.soft)
                     .padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -446,7 +446,7 @@ fun EmiScreen(state: AppState, onBack: () -> Unit) {
     }
     Column(Modifier.fillMaxSize()) {
         SubBar("EMI Calculator", "LOAN EMI", onBack)
-        LazyColumn(state = state.listState("emi"), contentPadding = PaddingValues(16.dp)) {
+        LazyColumn(state = state.listState("emi"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 110.dp)) {
             item {
                 ToolInput("ऋण रकम (रु)", principal,
                     { principal = it.filter { c -> c.isDigit() || c == '.' } }, KeyboardType.Decimal)
@@ -484,7 +484,7 @@ fun PreetiScreen(state: AppState, onBack: () -> Unit) {
     val output = remember(input) { Preeti.toUnicode(input) }
     Column(Modifier.fillMaxSize()) {
         SubBar("Preeti → Unicode", "PREETI CONVERTER", onBack)
-        LazyColumn(state = state.listState("preeti"), contentPadding = PaddingValues(16.dp)) {
+        LazyColumn(state = state.listState("preeti"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 110.dp)) {
             item {
                 Text("Preeti font मा लेखिएको text यहाँ paste गर्नुहोस्, Unicode मा बदलिन्छ।",
                     fontFamily = Mukta, fontSize = 14.sp, color = p.muted)
@@ -536,7 +536,7 @@ fun EmergencyScreen(state: AppState, onBack: () -> Unit) {
     val context = LocalContext.current
     Column(Modifier.fillMaxSize()) {
         SubBar("Emergency नम्बर", "EMERGENCY", onBack)
-        LazyColumn(state = state.listState("emergency"), contentPadding = PaddingValues(16.dp)) {
+        LazyColumn(state = state.listState("emergency"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 110.dp)) {
             EmergencyData.GROUPS.forEach { (title, entries) ->
                 item {
                     SectionHead(title)
@@ -608,7 +608,7 @@ fun WeatherScreen(state: AppState, onBack: () -> Unit, onRefresh: () -> Unit = {
     }
     Column(Modifier.fillMaxSize()) {
         SubBar("मौसम", "WEATHER", onBack)
-        LazyColumn(state = state.listState("weather"), contentPadding = PaddingValues(16.dp)) {
+        LazyColumn(state = state.listState("weather"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 110.dp)) {
             item {
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(p.heroCard)
                     .padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -659,7 +659,7 @@ fun GoldFxScreen(state: AppState, onBack: () -> Unit, onRefresh: () -> Unit = {}
     val p = LocalPalette.current
     Column(Modifier.fillMaxSize()) {
         SubBar("सुन / चाँदी / दर", "GOLD & FX", onBack)
-        LazyColumn(state = state.listState("goldfx"), contentPadding = PaddingValues(16.dp)) {
+        LazyColumn(state = state.listState("goldfx"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 110.dp)) {
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(OfflineLimits.updatedLabel(KeyDataCache.at(state.prefs, "gold")),

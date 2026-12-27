@@ -63,7 +63,7 @@ fun RashifalScreen(state: AppState, onRefresh: () -> Unit = {}) {
         androidx.compose.material3.pulltorefresh.PullToRefreshBox(
             isRefreshing = state.refreshing, onRefresh = onRefresh,
             modifier = Modifier.weight(1f)) {
-        LazyColumn(state = state.listState("rashifal"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 26.dp)) {
+        LazyColumn(state = state.listState("rashifal"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 110.dp)) {
             item {
                 // blue hero
                 Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(p.heroCard)) {
@@ -203,7 +203,7 @@ fun PardeshScreen(state: AppState, onBack: (() -> Unit)? = null, onRefresh: () -
 
     Column(Modifier.fillMaxSize()) {
         if (onBack != null) SubBar("परदेश", "PARDESH", onBack) else AppBar(state, "परदेश", "PARDESH")
-        LazyColumn(state = state.listState("pardesh"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 26.dp)) {
+        LazyColumn(state = state.listState("pardesh"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 110.dp)) {
             item {
                 // blue fx calculator card
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(p.heroCard)
@@ -360,6 +360,7 @@ fun SettingsScreen(state: AppState, onCheckUpdate: (Boolean) -> Unit, onRefresh:
     var dailyCap by remember { mutableStateOf(state.prefs.notifyDailyCap) }
     var quiet by remember { mutableStateOf(state.prefs.quietHours) }
     var offline by remember { mutableStateOf(state.prefs.offlineCache) }
+    var morning by remember { mutableStateOf(state.prefs.morningRefresh) }
     var pushCats by remember { mutableStateOf(state.prefs.pushCategories) }
     var sources by remember { mutableStateOf(state.prefs.enabledSources) }
     var fontSeg by remember { mutableStateOf(
@@ -367,7 +368,7 @@ fun SettingsScreen(state: AppState, onCheckUpdate: (Boolean) -> Unit, onRefresh:
 
     Column(Modifier.fillMaxSize()) {
         AppBar(state, "सेटिङ", "SETTINGS")
-        LazyColumn(state = state.listState("settings"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 26.dp)) {
+        LazyColumn(state = state.listState("settings"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 110.dp)) {
             item {
                 // v1.9.0 Liquid Glass — front-accessible controls (not buried)
                 SectionHead("Liquid Glass")
@@ -406,6 +407,27 @@ fun SettingsScreen(state: AppState, onCheckUpdate: (Boolean) -> Unit, onRefresh:
                             Text("पुरानो फोन (Android 11 तल) मा glass साधारण पारदर्शी देखिन्छ।",
                                 fontFamily = Mukta, fontSize = 12.5.sp, color = p.muted)
                         }
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+                SectionHead("बिहानको ताजा समाचार")
+                Spacer(Modifier.height(12.dp))
+                SettingsCard {
+                    SettingRow(IconKind.CLOCK, "बिहान ७ बजे नयाँ समाचार (WiFi मात्र)",
+                        "WiFi भए पुरानो हटेर पूरा नयाँ update; WiFi नभए पुरानो सुरक्षित रहन्छ") {
+                        SamacharSwitch(morning) {
+                            morning = it; state.prefs.morningRefresh = it
+                            com.arybishal.samachar.work.MorningRefreshWorker
+                                .schedule(context, state.prefs, replace = true)
+                            state.toast = if (it) "बिहान ७ बजे WiFi update खोलियो"
+                                else "बिहानको update बन्द गरियो"
+                        }
+                    }
+                    if (state.prefs.morningLastStatus.isNotBlank()) {
+                        DividerLine()
+                        Text(state.prefs.morningLastStatus, fontFamily = Mukta,
+                            fontSize = 12.5.sp, color = p.muted,
+                            modifier = Modifier.padding(horizontal = 15.dp, vertical = 10.dp))
                     }
                 }
                 Spacer(Modifier.height(16.dp))

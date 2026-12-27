@@ -50,7 +50,7 @@ fun PatroScreen(state: AppState, onBack: (() -> Unit)? = null) {
         } else {
             AppBar(state, "पात्रो", "PATRO")
         }
-        LazyColumn(state = state.listState("patro"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 26.dp)) {
+        LazyColumn(state = state.listState("patro"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 110.dp)) {
             item {
                 // Prototype A (user-selected 2026-12-22): blue date card +
                 // small Nepali analog clock right, tithi pill

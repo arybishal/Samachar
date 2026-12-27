@@ -257,7 +257,7 @@ fun CategoryChip(label: String, active: Boolean, onClick: () -> Unit) {
     val p = LocalPalette.current
     Box(
         (if (active) Modifier.clip(RoundedCornerShape(999.dp))
-            .background(SamacharColors.Blue.copy(alpha = GlassTokens.SelectedAlpha))
+            .background(SamacharColors.Blue.copy(alpha = 0.88f)) // R5 readable selected
          else Modifier.glassTint(RoundedCornerShape(999.dp), GlassTokens.ChipAlpha, base = p.soft))
             .clickable { onClick() }
             .padding(horizontal = 15.dp, vertical = 8.dp)
@@ -305,30 +305,30 @@ fun NewsRow(item: NewsItem, onClick: () -> Unit) {
 fun SamacharSwitch(checked: Boolean, onChange: (Boolean) -> Unit) {
     val p = LocalPalette.current
     var dragX by remember { mutableStateOf<Float?>(null) }
-    val target = if (checked) 22f else 0f
+    val target = if (checked) 20f else 0f // FileSpace exact travel
     val offset by animateFloatAsState(
         targetValue = dragX ?: target,
         animationSpec = spring(
-            dampingRatio = 0.78f, stiffness = 420f),
+            dampingRatio = 0.75f, stiffness = 600f), // FileSpace exact spring
         label = "glassToggle",
     )
-    val track = if (checked) SamacharColors.Green.copy(alpha = 0.62f)
+    val track = if (checked) Color(0xFF30C453).copy(alpha = 0.62f) // FileSpace exact
         else (if (p.dark) Color.White else SamacharColors.SwitchOff).copy(alpha = 0.34f)
     Box(
-        Modifier.size(width = 56.dp, height = 34.dp).clip(RoundedCornerShape(999.dp))
+        Modifier.size(width = 51.dp, height = 31.dp).clip(RoundedCornerShape(999.dp)) // FileSpace exact
             .background(track)
-            .border(1.dp, Color.White.copy(alpha = if (p.dark) 0.22f else 0.55f), RoundedCornerShape(999.dp))
+            .border(1.dp, Color.White.copy(alpha = 0.45f), RoundedCornerShape(999.dp))
             .clickable { onChange(!checked) }
             .draggable(
                 state = rememberDraggableState { delta ->
                     val cur = dragX ?: target
-                    dragX = (cur + delta / 2.2f).coerceIn(0f, 22f)
+                    dragX = (cur + delta / 2.2f).coerceIn(0f, 20f)
                 },
                 orientation = Orientation.Horizontal,
                 onDragStopped = {
                     val v = dragX ?: target
                     dragX = null
-                    val want = v >= 11f
+                    val want = v >= 10f
                     if (want != checked) onChange(want)
                 },
             )
@@ -336,9 +336,9 @@ fun SamacharSwitch(checked: Boolean, onChange: (Boolean) -> Unit) {
         contentAlignment = Alignment.CenterStart,
     ) {
         Box(
-            Modifier.offset(x = offset.dp).size(30.dp).clip(CircleShape)
+            Modifier.offset(x = (2f + offset).dp).size(27.dp).clip(CircleShape) // FileSpace exact thumb
                 .background(Color.White.copy(alpha = 0.94f))
-                .border(1.dp, Color.White.copy(alpha = 0.65f), CircleShape)
+                .border(1.dp, Color.White.copy(alpha = 0.7f), CircleShape)
         )
     }
 }

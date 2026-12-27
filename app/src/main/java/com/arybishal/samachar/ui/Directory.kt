@@ -153,7 +153,7 @@ fun DirectoryScreen(
     Column(Modifier.fillMaxSize()) {
         SubBar(titleNp, subEn, onBack)
         LazyColumn(state = state.listState(listKey),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 26.dp)) {
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 110.dp)) {
             item {
                 if (intro.isNotBlank()) {
                     Text(intro, fontFamily = Mukta, fontSize = 14.sp, lineHeight = 21.sp,

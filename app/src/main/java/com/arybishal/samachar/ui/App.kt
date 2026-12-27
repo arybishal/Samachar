@@ -239,7 +239,8 @@ fun AppRoot(state: AppState, onRefresh: () -> Unit, onCheckUpdate: (Boolean) -> 
                     Tab.SETTINGS -> SettingsScreen(state, onCheckUpdate, onRefresh)
                 }
             }
-            Spacer(Modifier.navigationBarsPadding().height(92.dp))
+            // R12: content scrolls edge-to-edge UNDER floating glass nav;
+            // lists carry 110dp bottom clearance so last row never clips.
         }
         // Glass chrome: siblings ABOVE recorded layer (max 2 real-blur surfaces)
         if (showChrome) {
@@ -311,7 +312,7 @@ fun AppRoot(state: AppState, onRefresh: () -> Unit, onCheckUpdate: (Boolean) -> 
 }
 
 @Composable
-fun GlassTopBar(state: AppState, spec: TopBarSpec, backdrop: SamacharBackdrop, modifier: Modifier = Modifier) {
+fun GlassTopBar(state: AppState, spec: TopBarSpec, backdrop: SamacharBackdrop?, modifier: Modifier = Modifier) {
     val p = LocalPalette.current
     Row(
         modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 6.dp)
@@ -334,7 +335,7 @@ fun GlassTopBar(state: AppState, spec: TopBarSpec, backdrop: SamacharBackdrop, m
             if (spec.showActions) {
                 IconButtonBox(IconKind.SEARCH, onClick = { state.searchOpen = true })
                 Spacer(Modifier.width(9.dp))
-                IconButtonBox(IconKind.BELL, onClick = { state.lockPreview = true }, badgeDot = true)
+                IconButtonBox(IconKind.BELL, onClick = { state.lockPreview = true })
             }
         }
     }
@@ -379,16 +380,13 @@ fun BottomNav(state: AppState, backdrop: SamacharBackdrop? = null, modifier: Mod
             val active = (dragPreview ?: state.tab) == tab
             Column(
                 Modifier.weight(1f).clip(RoundedCornerShape(999.dp))
-                    .background(if (active) p.blue.copy(alpha = 0.14f) else Color.Transparent)
+                    .background(if (active) p.glassSurfaceColor().copy(alpha = 0.92f) else Color.Transparent) // FileSpace tab indicator exact
                     .clickable { commit(tab) }
                     .padding(top = 5.dp, bottom = 6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Box(Modifier.size(width = 26.dp, height = 3.5.dp).clip(RoundedCornerShape(2.dp))
-                    .background(if (active) SamacharColors.Red else Color.Transparent))
-                Spacer(Modifier.height(3.dp))
                 Box {
-                    SIcon(tab.icon, if (active) p.blue else p.muted, 23.dp)
+                    SIcon(tab.icon, if (active) p.blue else p.ink.copy(alpha = 0.78f), 23.dp)
                     if (tab == Tab.HUB && state.bookmarks.isNotEmpty()) {
                         Box(Modifier.align(Alignment.TopEnd).offset(x = 10.dp, y = (-5).dp)
                             .height(17.dp).widthIn(min = 17.dp).clip(RoundedCornerShape(999.dp))
@@ -400,14 +398,14 @@ fun BottomNav(state: AppState, backdrop: SamacharBackdrop? = null, modifier: Mod
                     }
                 }
                 Text(tab.labelNp, fontFamily = Mukta, fontWeight = FontWeight.Bold, fontSize = 11.5.sp,
-                    color = if (active) p.blue else p.muted, maxLines = 1)
+                    color = if (active) p.blue else p.ink.copy(alpha = 0.78f), maxLines = 1, softWrap = false)
             }
         }
     }
 }
 
 @Composable
-fun AppBar(state: AppState, titleNp: String, subEn: String, showActions: Boolean = true) {
+fun AppBar(state: AppState, titleNp: String, subEn: String, showActions: Boolean = true, clearance: Boolean = true) {
     val slot = LocalTopBarSlot.current
     val spec = TopBarSpec(titleNp, subEn, isSub = false, showActions = showActions)
     SideEffect { if (slot != null && slot.spec != spec) slot.spec = spec }
@@ -415,9 +413,9 @@ fun AppBar(state: AppState, titleNp: String, subEn: String, showActions: Boolean
         // fallback (previews / no host): plain bar, never inside a recorded layer claim
         Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically) { Wordmark(titleNp, subEn) }
-    } else {
+    } else if (clearance) {
         Spacer(Modifier.statusBarsPadding().height(72.dp))
-    }
+    } // clearance=false: list carries top padding and scrolls UNDER glass bar (R12)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -431,12 +429,27 @@ fun HomeScreen(state: AppState, onRefresh: () -> Unit) {
     }
     val hero = if (state.category == "मुख्य") topStory(state.news) else filtered.firstOrNull()
     val latest = filtered.filter { it.id != hero?.id }
-    val breaking = state.news.firstOrNull { isBreaking(it) } ?: hero
+    val breaking = state.news.firstOrNull { isBreaking(it) && it.id != hero?.id } // never duplicate hero
     val pardeshNews = state.news.filter { it.category == "परदेश" && it.id != hero?.id }.take(3) // no duplicate of hero story
     val aed = state.fx.firstOrNull { it.code == "AED" }
 
     Column(Modifier.fillMaxSize()) {
-        AppBar(state, "समाचार", "SAMACHAR")
+        AppBar(state, "समाचार", "SAMACHAR", clearance = false)
+        androidx.compose.material3.pulltorefresh.PullToRefreshBox(
+            isRefreshing = state.refreshing, onRefresh = onRefresh, modifier = Modifier.fillMaxSize(),
+            indicator = {
+                // bottom pill indicator: never covers utility card values
+                if (state.refreshing) Box(
+                    Modifier.align(Alignment.BottomCenter).padding(bottom = 104.dp)
+                        .glassTint(RoundedCornerShape(999.dp), GlassTokens.PanelAlpha, base = SamacharColors.Ink)
+                        .padding(horizontal = 16.dp, vertical = 9.dp)) {
+                    Text("⟳ ताजा समाचार लोड हुँदैछ…", fontFamily = Mukta,
+                        fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color.White)
+                }
+            },
+        ) {
+            LazyColumn(state = state.listState("home"), modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 92.dp, bottom = 110.dp)) {
+                item {
         // dateline + offline count chip (v1.5.0 user request: date ko side
         // ma kati ota news offline chha dekhine; tap -> Offline screen)
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp)) {
@@ -448,7 +461,7 @@ fun HomeScreen(state: AppState, onRefresh: () -> Unit) {
                     .clickable { state.navigate("offline") }
                     .padding(horizontal = 10.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically) {
-                    Text("📥 ${npNum(state.offlineCount)} समाचार offline",
+                    Text("📥 ${npNum(state.offlineCount)} offline सुरक्षित",
                         fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
                         fontSize = 12.sp, color = p.blue2)
                 }
@@ -461,13 +474,15 @@ fun HomeScreen(state: AppState, onRefresh: () -> Unit) {
                     color = SamacharColors.Red)
             }
         }
-        // breaking strip
+                }
+                item {
+        // breaking strip (full-bleed, scrolls under glass top bar)
         if (breaking != null) {
             val pulse = rememberInfiniteTransition(label = "pulse")
             val alpha by pulse.animateFloat(1f, 0.35f,
                 infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "pulseAlpha")
             Row(
-                Modifier.fillMaxWidth().padding(top = 8.dp).background(SamacharColors.Red)
+                Modifier.offset(x = (-16).dp).fillMaxWidth().padding(top = 8.dp).background(SamacharColors.Red)
                     .clickable { state.openArticle(breaking) }
                     .heightIn(min = 40.dp).padding(horizontal = 14.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -481,13 +496,10 @@ fun HomeScreen(state: AppState, onRefresh: () -> Unit) {
                 }
                 Spacer(Modifier.width(9.dp))
                 Text(breaking.title, fontFamily = Mukta, fontWeight = FontWeight.Bold, fontSize = 14.sp,
-                    color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
-        androidx.compose.material3.pulltorefresh.PullToRefreshBox(
-            isRefreshing = state.refreshing, onRefresh = onRefresh, modifier = Modifier.weight(1f),
-        ) {
-            LazyColumn(state = state.listState("home"), modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 26.dp)) {
+                }
                 item { UtilityStrip(state) }
                 item {
                     Spacer(Modifier.height(18.dp))
@@ -568,11 +580,14 @@ fun HomeScreen(state: AppState, onRefresh: () -> Unit) {
 
 @Composable
 fun UtilityStrip(state: AppState) {
+    val p = LocalPalette.current
     val bs = remember { todayBs() }
     val aed = state.fx.firstOrNull { it.code == "AED" }
     val nepse = state.nepse
+    Box(Modifier.fillMaxWidth()) {
     androidx.compose.foundation.lazy.LazyRow(
         horizontalArrangement = Arrangement.spacedBy(9.dp),
+        contentPadding = PaddingValues(end = 28.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
         item {
@@ -608,6 +623,15 @@ fun UtilityStrip(state: AppState) {
                 "${npNum(bs.day)} गते",
                 state.rashifal?.tithi?.ifBlank { weekdayNp() } ?: weekdayNp()) { state.tab = Tab.PATRO }
         }
+    }
+    // scroll hint: fade + chevron so cut card reads as "more →"
+    Box(Modifier.align(Alignment.CenterEnd).width(30.dp).height(74.dp)
+        .background(androidx.compose.ui.graphics.Brush.horizontalGradient(
+            listOf(Color.Transparent, p.bg))),
+        contentAlignment = Alignment.CenterEnd) {
+        Text("›", fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
+            fontSize = 22.sp, color = p.muted)
+    }
     }
 }
 
@@ -686,7 +710,7 @@ fun HeadlinesScreen(state: AppState, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         SubBar("मुख्य समाचार", "HEADLINES", onBack)
         LazyColumn(state = state.listState("headlines"),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 26.dp)) {
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 110.dp)) {
             item {
                 Text("सूचनामा देखाइएका ${npNum(items.size)} शीर्षक — tap गरेर पूरा समाचार पढ्नुहोस्",
                     fontFamily = Mukta, fontSize = 13.5.sp, color = p.muted)

@@ -64,7 +64,7 @@ fun LibraryScreen(state: AppState, initialCategory: String, onBack: () -> Unit) 
     Column(Modifier.fillMaxSize()) {
         SubBar("कथा / लेख / किताब / धर्म", "LIBRARY", onBack)
         LazyColumn(state = state.listState("library"),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 26.dp)) {
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 110.dp)) {
             item {
                 if (category == LibraryData.CAT_DHARMA || category == "सबै") {
                     val shloka = LibraryData.shlokaForDay()
@@ -547,7 +547,7 @@ fun OfflineScreen(state: AppState, onBack: () -> Unit, onRefresh: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         SubBar("Offline / Auto-refresh", "OFFLINE", onBack)
         LazyColumn(state = state.listState("offline"),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 26.dp)) {
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 110.dp)) {
             item {
                 OfflinePackCard(state)
                 Spacer(Modifier.height(14.dp))
