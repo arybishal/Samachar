@@ -26,11 +26,11 @@ class SamacharApp : Application() {
         super.onCreate()
         // Launch-path audit (AGENTS.md lesson): non-essential startup work
         // is guarded so a worker/notification failure can never crash launch.
-        try { ImageCache.diskDir = java.io.File(cacheDir, "images") } catch (_: Exception) { }
-        try { Notify.ensureChannels(this) } catch (_: Exception) { }
-        try { Notify.scheduleAll(this, Prefs(this)) } catch (_: Exception) { }
-        try { AutoRefreshWorker.schedule(this, Prefs(this)) } catch (_: Exception) { }
-        try { com.arybishal.samachar.work.MorningRefreshWorker.schedule(this, Prefs(this)) } catch (_: Exception) { }
+        try { ImageCache.diskDir = java.io.File(cacheDir, "images") } catch (_: Throwable) { }
+        try { Notify.ensureChannels(this) } catch (_: Throwable) { }
+        try { Notify.scheduleAll(this, Prefs(this)) } catch (_: Throwable) { }
+        try { AutoRefreshWorker.schedule(this, Prefs(this)) } catch (_: Throwable) { }
+        try { com.arybishal.samachar.work.MorningRefreshWorker.schedule(this, Prefs(this)) } catch (_: Throwable) { }
         // v1.3.0 widgets: keep periodic refresh scheduled if any widget placed
         try {
             val awm = android.appwidget.AppWidgetManager.getInstance(this)
@@ -47,7 +47,7 @@ class SamacharApp : Application() {
                 awm.getAppWidgetIds(android.content.ComponentName(this, it)).isNotEmpty()
             }
             if (anyWidget) com.arybishal.samachar.work.WidgetUpdateWorker.schedulePeriodic(this)
-        } catch (_: Exception) { }
+        } catch (_: Throwable) { }
     }
 }
 
@@ -75,7 +75,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
-        } catch (_: Exception) { }
+        } catch (_: Throwable) { }
         val prefs = Prefs(this)
         setContent {
             val state = remember { AppState(prefs) }
@@ -86,7 +86,7 @@ class MainActivity : ComponentActivity() {
                 val caps = cm?.getNetworkCapabilities(cm.activeNetwork)
                 caps != null && caps.hasCapability(
                     android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)
-            } catch (_: Exception) { true }
+            } catch (_: Throwable) { true }
 
             fun loadCachedKeyData() {
                 if (state.fx.isEmpty()) state.fx = KeyDataCache.loadFx(prefs)
@@ -117,7 +117,7 @@ class MainActivity : ComponentActivity() {
                             }) { _, _, label ->
                             state.refreshLabel = label
                         }
-                    } catch (_: Exception) { null }
+                    } catch (_: Throwable) { null }
                     state.refreshLabel = null
                     if (result != null) {
                         state.offlineCount = result.offlineCount
@@ -169,8 +169,8 @@ class MainActivity : ComponentActivity() {
                 state.lastUpdatedAt = prefs.lastFetchAt
                 state.online = isOnline()
                 try { state.offlineCount = ArticleBodyStore.count(this@MainActivity) }
-                catch (_: Exception) { }
-                try { state.techNews = TechData.loadCache(prefs) } catch (_: Exception) { }
+                catch (_: Throwable) { }
+                try { state.techNews = TechData.loadCache(prefs) } catch (_: Throwable) { }
                 loadCachedKeyData()
                 val cached = prefs.cachedNews()
                 if (cached.isNotEmpty()) {
@@ -194,7 +194,7 @@ class MainActivity : ComponentActivity() {
                             SyncEngine.ensureBody(this@MainActivity, it)
                         }
                         try { state.offlineCount = ArticleBodyStore.count(this@MainActivity) }
-                        catch (_: Exception) { }
+                        catch (_: Throwable) { }
                     }
                 }
                 checkUpdate(manual = false)
