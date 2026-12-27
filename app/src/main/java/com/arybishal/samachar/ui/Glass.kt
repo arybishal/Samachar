@@ -134,7 +134,7 @@ fun Modifier.glassSurface(
     val config = LocalGlassConfig.current
     val tint = p.glassSurfaceColor()
     val borderColor = if (p.dark) p.glassBorderColor() else Color.Black.copy(alpha = 0.10f)
-    val alpha = if (config.enabled) GlassTokens.FallbackAlpha else 0.97f
+    val alpha = if (config.enabled) maxOf(surfaceAlpha, 0.97f) else 0.98f // v2.0.3: near-opaque bars, no ghost text through nav
     return this
         .clip(shape)
         .background(tint.copy(alpha = alpha), shape)

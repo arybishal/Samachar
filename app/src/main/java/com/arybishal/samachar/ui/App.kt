@@ -3,6 +3,7 @@
 package com.arybishal.samachar.ui
 
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.layout
 
 import androidx.compose.foundation.gestures.rememberDraggableState
 
@@ -259,7 +260,7 @@ fun AppRoot(state: AppState, onRefresh: () -> Unit, onCheckUpdate: (Boolean) -> 
         }
         // toast pill (prototype: Nepali dark pill)
         AnimatedVisibility(state.toast != null, enter = fadeIn(), exit = fadeOut(),
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 104.dp)) {
+            modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 80.dp)) {
             Box(Modifier.glassTint(RoundedCornerShape(999.dp), alpha = GlassTokens.PanelAlpha, base = SamacharColors.Ink)
                 .padding(horizontal = 18.dp, vertical = 10.dp)) {
                 Text(state.toast ?: "", fontFamily = Mukta, fontWeight = FontWeight.SemiBold,
@@ -414,7 +415,7 @@ fun AppBar(state: AppState, titleNp: String, subEn: String, showActions: Boolean
         Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically) { Wordmark(titleNp, subEn) }
     } else if (clearance) {
-        Spacer(Modifier.statusBarsPadding().height(72.dp))
+        Spacer(Modifier.statusBarsPadding().height(82.dp))
     } // clearance=false: list carries top padding and scrolls UNDER glass bar (R12)
 }
 
@@ -440,7 +441,7 @@ fun HomeScreen(state: AppState, onRefresh: () -> Unit) {
             indicator = {
                 // bottom pill indicator: never covers utility card values
                 if (state.refreshing) Box(
-                    Modifier.align(Alignment.BottomCenter).padding(bottom = 104.dp)
+                    Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 80.dp)
                         .glassTint(RoundedCornerShape(999.dp), GlassTokens.PanelAlpha, base = SamacharColors.Ink)
                         .padding(horizontal = 16.dp, vertical = 9.dp)) {
                     Text("⟳ ताजा समाचार लोड हुँदैछ…", fontFamily = Mukta,
@@ -448,11 +449,12 @@ fun HomeScreen(state: AppState, onRefresh: () -> Unit) {
                 }
             },
         ) {
-            LazyColumn(state = state.listState("home"), modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 92.dp, bottom = 110.dp)) {
+            val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+            LazyColumn(state = state.listState("home"), modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = statusTop + 84.dp, bottom = 132.dp)) {
                 item {
         // dateline + offline count chip (v1.5.0 user request: date ko side
         // ma kati ota news offline chha dekhine; tap -> Offline screen)
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp)) {
+        Column(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("${weekdayNp()}, ${bs.formatNp()} वि.सं.", fontFamily = Mukta,
                     fontWeight = FontWeight.Bold, fontSize = 13.5.sp, color = p.blue2)
@@ -482,7 +484,15 @@ fun HomeScreen(state: AppState, onRefresh: () -> Unit) {
             val alpha by pulse.animateFloat(1f, 0.35f,
                 infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "pulseAlpha")
             Row(
-                Modifier.offset(x = (-16).dp).fillMaxWidth().padding(top = 8.dp).background(SamacharColors.Red)
+                Modifier.layout { measurable, constraints ->
+                        val extra = 32.dp.roundToPx()
+                        val placeable = measurable.measure(constraints.copy(
+                            minWidth = constraints.maxWidth + extra,
+                            maxWidth = constraints.maxWidth + extra))
+                        layout(constraints.maxWidth, placeable.height) {
+                            placeable.placeRelative(-extra / 2, 0)
+                        }
+                    }.padding(top = 8.dp).background(SamacharColors.Red)
                     .clickable { state.openArticle(breaking) }
                     .heightIn(min = 40.dp).padding(horizontal = 14.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
