@@ -121,3 +121,23 @@ sample notes/labels, hardcoded sample content, seeded saved items, placeholder w
 - Settings front: Liquid Glass on/off kill-switch (off = no recording,
   near-opaque) + intensity slider/chips 0.4–1.6. API<31 tint fallback.
 - Widgets: RemoteViews, card tint 92% alpha only, no backdrop.
+
+## v2.0.0 Real Liquid Glass + Nepal cricket hub (2026-12-27)
+- REAL Kyant0 Backdrop 2.0.2 drawBackdrop blur+lens (kit v2 R1–R14,
+  lens 24/36) on glass top bar + floating bottom nav only, siblings
+  above layerBackdrop content; content scrolls UNDER bars (home list
+  top padding + 110dp bottom clearance). Tint-only (v1.9.1) rejected
+  by user: transparent effect must be VISIBLE over news/photo.
+  Stack = TechKura-proven: AGP 9.1.1/Kotlin 2.4.10/compileSdk 37.2/
+  compose-bom 2026.08.00, AARs vendored app/libs (Apache-2.0).
+- STRONG RULE (user 2026-12-27): नेपालको खेल COMPLETELY update —
+  every individual player profile देखि सबै, professional sports app
+  जस्तै. खेलकुद = Nepal cricket hub: Upcoming | Results | खेलाडी |
+  News tabs, Men/Women toggle, match scorecard detail (batting/
+  bowling both innings), player profiles (photo/role/styles/recent
+  form). Data ESPN site API live (cricinfo HTML Akamai-403 was root
+  cause of stale sports); per-section cache merge; never invent
+  stats — career stats link out (no live JSON source).
+- Morning 7AM WiFi-only fresh replace: WiFi भए मात्र old news delete
+  + नयाँ update; WiFi नभए पुरानो सुरक्षित (bookmarks/voice/library
+  कहिल्यै delete हुँदैन).
