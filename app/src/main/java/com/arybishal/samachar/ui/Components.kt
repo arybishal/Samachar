@@ -1,5 +1,15 @@
 package com.arybishal.samachar.ui
 
+import androidx.compose.animation.core.spring
+
+import androidx.compose.animation.core.animateFloatAsState
+
+import androidx.compose.foundation.gestures.rememberDraggableState
+
+import androidx.compose.foundation.gestures.draggable
+
+import androidx.compose.foundation.gestures.Orientation
+
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.LruCache
@@ -253,7 +263,7 @@ fun CategoryChip(label: String, active: Boolean, onClick: () -> Unit) {
             .padding(horizontal = 15.dp, vertical = 8.dp)
     ) {
         Text(label, fontFamily = Mukta, fontWeight = FontWeight.Bold, fontSize = 14.5.sp,
-            color = if (active) Color.White else p.ink)
+            color = if (active) Color.White else p.ink, maxLines = 1, softWrap = false) // R6 chips never wrap
     }
 }
 
@@ -286,17 +296,50 @@ fun NewsRow(item: NewsItem, onClick: () -> Unit) {
     }
 }
 
+/** R13 translucent iPhone glass toggle: glass track (green tint 0.62 ON /
+ *  neutral 0.34 OFF), glass thumb (white 0.94) with specular rim, spring
+ *  slide on tap and drag-thumb (release commits by midpoint). Same state
+ *  everywhere it is used; no stock Material switch. Launch-safe: pure
+ *  Compose animation, no backdrop recording. */
 @Composable
 fun SamacharSwitch(checked: Boolean, onChange: (Boolean) -> Unit) {
     val p = LocalPalette.current
+    var dragX by remember { mutableStateOf<Float?>(null) }
+    val target = if (checked) 22f else 0f
+    val offset by animateFloatAsState(
+        targetValue = dragX ?: target,
+        animationSpec = spring(
+            dampingRatio = 0.78f, stiffness = 420f),
+        label = "glassToggle",
+    )
+    val track = if (checked) SamacharColors.Green.copy(alpha = 0.62f)
+        else (if (p.dark) Color.White else SamacharColors.SwitchOff).copy(alpha = 0.34f)
     Box(
-        Modifier.size(width = 52.dp, height = 31.dp).clip(RoundedCornerShape(999.dp))
-            .background(if (checked) SamacharColors.Green else if (p.dark) p.soft else SamacharColors.SwitchOff)
+        Modifier.size(width = 56.dp, height = 34.dp).clip(RoundedCornerShape(999.dp))
+            .background(track)
+            .border(1.dp, Color.White.copy(alpha = if (p.dark) 0.22f else 0.55f), RoundedCornerShape(999.dp))
             .clickable { onChange(!checked) }
-            .padding(3.dp),
-        contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart,
+            .draggable(
+                state = rememberDraggableState { delta ->
+                    val cur = dragX ?: target
+                    dragX = (cur + delta / 2.2f).coerceIn(0f, 22f)
+                },
+                orientation = Orientation.Horizontal,
+                onDragStopped = {
+                    val v = dragX ?: target
+                    dragX = null
+                    val want = v >= 11f
+                    if (want != checked) onChange(want)
+                },
+            )
+            .padding(2.dp),
+        contentAlignment = Alignment.CenterStart,
     ) {
-        Box(Modifier.size(25.dp).clip(CircleShape).background(Color.White))
+        Box(
+            Modifier.offset(x = offset.dp).size(30.dp).clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.94f))
+                .border(1.dp, Color.White.copy(alpha = 0.65f), CircleShape)
+        )
     }
 }
 

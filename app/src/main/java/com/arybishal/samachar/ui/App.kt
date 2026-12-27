@@ -2,6 +2,14 @@
 
 package com.arybishal.samachar.ui
 
+import androidx.compose.ui.layout.onSizeChanged
+
+import androidx.compose.foundation.gestures.rememberDraggableState
+
+import androidx.compose.foundation.gestures.draggable
+
+import androidx.compose.foundation.gestures.Orientation
+
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -335,19 +343,44 @@ fun GlassTopBar(state: AppState, spec: TopBarSpec, backdrop: SamacharBackdrop, m
 @Composable
 fun BottomNav(state: AppState, backdrop: SamacharBackdrop? = null, modifier: Modifier = Modifier) {
     val p = LocalPalette.current
+    // R2 drag-slide: press-drag without lifting slides the indicator under
+    // the finger (preview), release commits; tap still works per tab.
+    var navWidthPx by remember { mutableStateOf(1f) }
+    var dragPreview by remember { mutableStateOf<Tab?>(null) }
+    var dragAccum by remember { mutableStateOf(0f) }
+    fun commit(tab: Tab) {
+        state.tab = tab; state.article = null; state.articleHistory = emptyList(); state.clearRoutes()
+    }
     Row(
         modifier.fillMaxWidth().navigationBarsPadding()
             .padding(horizontal = 14.dp, vertical = 10.dp)
             .height(64.dp).glassSurface(RoundedCornerShape(999.dp), backdrop)
+            .onSizeChanged { navWidthPx = it.width.toFloat().coerceAtLeast(1f) }
+            .draggable(
+                state = rememberDraggableState { delta ->
+                    dragAccum += delta
+                    val start = Tab.entries.indexOf(state.tab)
+                    val step = navWidthPx / Tab.entries.size
+                    val idx = (start + kotlin.math.round(dragAccum / step).toInt())
+                        .coerceIn(0, Tab.entries.lastIndex)
+                    dragPreview = Tab.entries[idx]
+                },
+                orientation = Orientation.Horizontal,
+                onDragStarted = { dragAccum = 0f; dragPreview = state.tab },
+                onDragStopped = {
+                    dragPreview?.let { if (it != state.tab) commit(it) }
+                    dragPreview = null; dragAccum = 0f
+                },
+            )
             .padding(horizontal = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Tab.entries.forEach { tab ->
-            val active = state.tab == tab
+            val active = (dragPreview ?: state.tab) == tab
             Column(
                 Modifier.weight(1f).clip(RoundedCornerShape(999.dp))
                     .background(if (active) p.blue.copy(alpha = 0.14f) else Color.Transparent)
-                    .clickable { state.tab = tab; state.article = null; state.articleHistory = emptyList(); state.clearRoutes() }
+                    .clickable { commit(tab) }
                     .padding(top = 5.dp, bottom = 6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {

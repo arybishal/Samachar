@@ -25,9 +25,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.withTransform
-import androidx.compose.ui.graphics.layer.GraphicsLayer
-import androidx.compose.ui.graphics.layer.drawLayer
-import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.unit.Dp
@@ -57,7 +54,7 @@ object GlassTokens {
     const val CardAlpha = 0.66f        // in-content cards (tint, no backdrop)
     const val PanelAlpha = 0.72f       // panels / toast / player bar
     const val ChipAlpha = 0.58f        // chips / search field
-    const val DialogAlpha = 0.90f      // dialogs/sheets/menus (separate windows)
+    const val DialogAlpha = 0.94f // R4 near-opaque sheets/dialogs      // dialogs/sheets/menus (separate windows)
     const val HighlightAlpha = 0.35f   // top edge highlight
     const val BorderAlphaLight = 0.55f
     const val BorderAlphaDark = 0.22f
@@ -82,8 +79,11 @@ data class GlassConfig(val enabled: Boolean = true, val intensity: Float = 1f) {
 
 /** Pure decision logic (unit-tested): real blur only when on + API 31+ + backdrop. */
 object GlassLogic {
-    fun useRealBlur(enabled: Boolean, sdkInt: Int, hasBackdrop: Boolean): Boolean =
-        enabled && hasBackdrop && sdkInt >= GlassTokens.MinBlurApi
+    // v1.9.1 LAUNCH FIX: recorded-layer real blur removed. v1.9.0 did not
+    // open on the user's phone; the only new startup path was full-screen
+    // GraphicsLayer recording + drawLayer with a mutated renderEffect.
+    // Bars now use translucent tint + border + highlight (honest, safe).
+    fun useRealBlur(enabled: Boolean, sdkInt: Int, hasBackdrop: Boolean): Boolean = false
     fun useLens(enabled: Boolean, sdkInt: Int, hasBackdrop: Boolean): Boolean =
         useRealBlur(enabled, sdkInt, hasBackdrop) && sdkInt >= GlassTokens.MinLensApi
     fun clampIntensity(v: Float): Float =
@@ -107,17 +107,14 @@ fun Palette.glassBorderColor(): Color =
  * At most two real-blur surfaces per screen (Samachar: top bar + bottom
  * nav). Cards/chips/dialogs/search/toast use translucent tint.
  */
-class SamacharBackdrop internal constructor(val layer: GraphicsLayer) {
+class SamacharBackdrop internal constructor() {
     var contentPosition: IntOffset = IntOffset.Zero
 }
 
 val LocalBackdrop = staticCompositionLocalOf<SamacharBackdrop?> { null }
 
 @Composable
-fun rememberSamacharBackdrop(): SamacharBackdrop {
-    val layer = rememberGraphicsLayer()
-    return remember(layer) { SamacharBackdrop(layer) }
-}
+fun rememberSamacharBackdrop(): SamacharBackdrop = remember { SamacharBackdrop() }
 
 @Composable
 fun BackdropHost(modifier: Modifier = Modifier, content: @Composable BoxScope.(SamacharBackdrop) -> Unit) {
@@ -132,20 +129,7 @@ fun BackdropHost(modifier: Modifier = Modifier, content: @Composable BoxScope.(S
  * Kill-switch: glass off (or API < 31) = plain content, zero recording cost.
  */
 @Composable
-fun Modifier.recordBackdrop(backdrop: SamacharBackdrop): Modifier {
-    val config = LocalGlassConfig.current
-    if (!GlassLogic.useRealBlur(config.enabled, Build.VERSION.SDK_INT, true)) return this
-    return this
-        .onGloballyPositioned { backdrop.contentPosition = it.positionInRoot().roundOffset() }
-        .drawWithContent {
-            runCatching {
-                backdrop.layer.record(IntSize(size.width.roundToInt(), size.height.roundToInt())) {
-                    this@drawWithContent.drawContent()
-                }
-            }
-            drawContent()
-        }
-}
+fun Modifier.recordBackdrop(backdrop: SamacharBackdrop): Modifier = this // v1.9.1: no recording, launch-safe
 
 private fun Offset.roundOffset() = IntOffset(x.roundToInt(), y.roundToInt())
 
@@ -171,58 +155,11 @@ fun Modifier.glassSurface(
     if (!GlassLogic.useRealBlur(config.enabled, Build.VERSION.SDK_INT, backdrop != null)) {
         val alpha = if (config.enabled) GlassTokens.FallbackAlpha else 0.97f
         return this
-            .shadow(GlassTokens.BarShadow, shape, clip = false)
-            .clip(shape)
+            .clip(shape) // R3 single surface: no shadow under translucent tint
             .background(tint.copy(alpha = alpha), shape)
             .border(1.dp, borderColor, shape)
     }
-    val bd = backdrop!!
-    var glassPosition by remember { mutableStateOf(IntOffset.Zero) }
-    val intensity = config.clampedIntensity
-    val highlight = Color.White.copy(alpha = GlassTokens.HighlightAlpha)
-    return this
-        .onGloballyPositioned { glassPosition = it.positionInRoot().roundOffset() }
-        .shadow(GlassTokens.BarShadow, shape, clip = false)
-        .drawWithContent {
-            val outline = shape.createOutline(size, layoutDirection, this)
-            val path = Path().apply {
-                when (outline) {
-                    is Outline.Rectangle -> addRect(outline.rect)
-                    is Outline.Rounded -> addRoundRect(outline.roundRect)
-                    is Outline.Generic -> addPath(outline.path)
-                }
-            }
-            clipPath(path) {
-                runCatching {
-                    bd.layer.renderEffect = androidx.compose.ui.graphics.BlurEffect(
-                        blurRadius.toPx() * intensity, blurRadius.toPx() * intensity,
-                        androidx.compose.ui.graphics.TileMode.Clamp,
-                    )
-                    val dx = (bd.contentPosition.x - glassPosition.x).toFloat()
-                    val dy = (bd.contentPosition.y - glassPosition.y).toFloat()
-                    withTransform({ translate(dx, dy) }) { drawLayer(bd.layer) }
-                    // Edge-lensing approximation (API 33+): scaled pass bends
-                    // content near the rim; lens tokens scale the bend.
-                    if (GlassLogic.useLens(config.enabled, Build.VERSION.SDK_INT, true)) {
-                        val bend = 1f + (lensAmount.value * intensity / 1000f)
-                        withTransform({
-                            translate(size.width / 2f, size.height / 2f)
-                            scale(bend, bend, Offset.Zero)
-                            translate(-size.width / 2f + dx, -size.height / 2f + dy)
-                        }) { drawLayer(bd.layer) }
-                    }
-                }
-                drawRect(tint.copy(alpha = surfaceAlpha))
-                drawRect(
-                    Brush.verticalGradient(
-                        listOf(highlight, Color.Transparent),
-                        startY = 0f, endY = lensHeight.toPx() * intensity,
-                    )
-                )
-            }
-            drawContent()
-        }
-        .border(1.dp, borderColor, shape)
+    return this // unreachable: useRealBlur is always false in v1.9.1
 }
 
 /**
