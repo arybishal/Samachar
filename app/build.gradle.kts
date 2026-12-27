@@ -16,14 +16,16 @@ val hasReleaseKeystore = keystorePropsFile.exists() &&
 val appId = "com.arybishal.samachar"
 android {
     namespace = appId
-    compileSdk = 35
-    buildToolsVersion = "35.0.0"
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
+    buildToolsVersion = "37.0.0"
     defaultConfig {
         applicationId = appId
         minSdk = 26
         targetSdk = 35
-        versionCode = 13
-        versionName = "1.9.1"
+        versionCode = 14
+        versionName = "2.0.0"
         // v1.6.1: sherpa-onnx 1.12.23 native libs (arm64 phones + x86_64
         // emulators), same proven stack as TechKura. The 1.13.8 static-link
         // AAR used in v1.6.0 failed to start the voice on the user's phone.
@@ -50,7 +52,6 @@ android {
     }
     lint { checkReleaseBuilds = false; abortOnError = false }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
-    kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true; buildConfig = true }
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
@@ -61,13 +62,13 @@ android {
     }
 }
 dependencies {
-    val composeBom = platform("androidx.compose:compose-bom:2024.12.01")
+    val composeBom = platform("androidx.compose:compose-bom:2026.08.00")
     implementation(composeBom)
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.foundation:foundation")
-    implementation("androidx.compose.material3:material3")
+    implementation("androidx.compose.material3:material3:1.5.0-alpha26")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     implementation("androidx.work:work-runtime:2.7.0")
     implementation("androidx.browser:browser:1.8.0")
@@ -86,7 +87,27 @@ dependencies {
     implementation(files("libs/commons-compress-1.26.2.jar"))
     implementation(files("libs/commons-io-2.16.1.jar"))
     implementation(files("libs/commons-lang3-3.14.0.jar"))
+    // Kyant0 AndroidLiquidGlass Backdrop 2.0.2 (Apache-2.0), vendored AARs
+    // byte-identical to TechKura's proven-on-device stack (v2.2.x launches
+    // on the user's phone): io.github.kyant0:backdrop-android:2.0.2 +
+    // shapes-android:1.2.1 from Maven Central.
+    implementation(files("libs/backdrop-android-2.0.2.aar"))
+    implementation(files("libs/shapes-android-1.2.1.aar"))
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303") // real org.json for JVM unit tests (android.jar stub throws)
 }
 tasks.withType<JavaCompile>().configureEach { options.isFork = false }
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
+}
+
+// Mirror lacks lifecycle 2.9.4 service artifact (work-runtime chain);
+// pin lifecycle to 2.8.7 which the mirror + previous releases prove.
+configurations.configureEach {
+    resolutionStrategy.eachDependency {
+        if (requested.group == "androidx.lifecycle") useVersion("2.8.7")
+    }
+}
