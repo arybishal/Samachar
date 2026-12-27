@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -80,7 +81,12 @@ fun SportsScreen(state: AppState, onRefresh: () -> Unit = {}) {
         squadLoading = true
         val all = (feed!!.cricketResults + feed!!.cricketUpcoming + feed!!.cricketLive)
         val (players, f) = EspnSports.fetchSquadAndForm(all, women)
-        if (players.isNotEmpty()) { squad = players; form = f }
+        if (players.isNotEmpty()) {
+            squad = players; form = f
+            // v2.0.2: permanent player photos (weekly re-check)
+            if (PlayerPhotos.ensure(context, players.map { it.name }))
+                squad = players.toList() // recompose avatars
+        }
         squadLoading = false
     }
     val portalSports = remember(state.news) {
@@ -277,15 +283,7 @@ private fun PlayerRow(pl: EspnSports.Player, onClick: () -> Unit) {
         .glassTint(RoundedCornerShape(16.dp), GlassTokens.CardAlpha)
         .clickable { onClick() }.padding(12.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        if (pl.photoUrl.isNotBlank()) {
-            NewsImage(pl.photoUrl, Modifier.size(52.dp).clip(CircleShape), pl.name, targetWidth = 200)
-        } else {
-            Box(Modifier.size(52.dp).clip(CircleShape).background(p.blue),
-                contentAlignment = Alignment.Center) {
-                Text(pl.name.take(1), fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
-                    fontSize = 20.sp, color = Color.White)
-            }
-        }
+        PlayerAvatar(pl.name, 52.dp)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(pl.name + if (pl.captain) " (c)" else "", fontFamily = Mukta,
@@ -307,9 +305,15 @@ private fun MatchDetailScreen(state: AppState, m: SportsData.Match, onClose: () 
     val context = LocalContext.current
     var detail by remember(m.id) { mutableStateOf<EspnSports.MatchDetail?>(null) }
     var loading by remember(m.id) { mutableStateOf(true) }
+    var photoTick by remember(m.id) { mutableStateOf(0) }
     LaunchedEffect(m.id) {
         detail = EspnSports.fetchDetail(m)
         loading = false
+        val nepalNames = detail?.players
+            ?.filter { it.team.contains("Nepal", true) }?.map { it.name }
+            ?: emptyList()
+        if (nepalNames.isNotEmpty() &&
+            PlayerPhotos.ensure(context, nepalNames)) photoTick++
     }
     Column(Modifier.fillMaxSize().background(p.bg)) {
         Spacer(Modifier.statusBarsPadding().height(8.dp))
@@ -348,10 +352,16 @@ private fun MatchDetailScreen(state: AppState, m: SportsData.Match, onClose: () 
                     detail?.let { d ->
                         if (d.toss.isNotBlank()) Text("Toss: ${d.toss}", fontFamily = Mukta,
                             fontSize = 13.sp, color = p.muted)
-                        if (d.playerOfMatch.isNotBlank())
-                            Text("⭐ Player of the Match: ${d.playerOfMatch}",
-                                fontFamily = Mukta, fontWeight = FontWeight.Bold,
-                                fontSize = 13.5.sp, color = p.ink)
+                        if (d.playerOfMatch.isNotBlank()) {
+                            Spacer(Modifier.height(6.dp))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                PlayerAvatar(d.playerOfMatch, 40.dp, photoTick)
+                                Spacer(Modifier.width(10.dp))
+                                Text("⭐ Player of the Match: ${d.playerOfMatch}",
+                                    fontFamily = Mukta, fontWeight = FontWeight.Bold,
+                                    fontSize = 13.5.sp, color = p.ink)
+                            }
+                        }
                         d.notes.forEach { Text(it, fontFamily = Mukta,
                             fontSize = 12.sp, color = p.muted) }
                     }
@@ -391,6 +401,8 @@ private fun MatchDetailScreen(state: AppState, m: SportsData.Match, onClose: () 
                 items(inn.batting, key = { inn.team + "_bat_" + it.name }) { b ->
                     Column(Modifier.fillMaxWidth().padding(vertical = 5.dp, horizontal = 4.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
+                            PlayerAvatar(b.name, 30.dp, photoTick)
+                            Spacer(Modifier.width(8.dp))
                             Text(b.name, fontFamily = Mukta, fontWeight = FontWeight.Bold,
                                 fontSize = 14.sp, color = p.ink,
                                 modifier = Modifier.weight(1f), maxLines = 1,
@@ -425,6 +437,8 @@ private fun MatchDetailScreen(state: AppState, m: SportsData.Match, onClose: () 
                     items(inn.bowling, key = { inn.team + "_bowl_" + it.name }) { b ->
                         Row(Modifier.fillMaxWidth().padding(vertical = 5.dp, horizontal = 4.dp),
                             verticalAlignment = Alignment.CenterVertically) {
+                            PlayerAvatar(b.name, 30.dp, photoTick)
+                            Spacer(Modifier.width(8.dp))
                             Text(b.name, fontFamily = Mukta, fontWeight = FontWeight.Bold,
                                 fontSize = 14.sp, color = p.ink,
                                 modifier = Modifier.weight(1f), maxLines = 1,
@@ -475,17 +489,7 @@ private fun PlayerProfileScreen(
             item {
                 Column(Modifier.fillMaxWidth().glassTint(RoundedCornerShape(20.dp), GlassTokens.CardAlpha)
                     .padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    if (pl.photoUrl.isNotBlank()) {
-                        NewsImage(pl.photoUrl, Modifier.size(110.dp).clip(CircleShape),
-                            pl.name, targetWidth = 400)
-                    } else {
-                        Box(Modifier.size(110.dp).clip(CircleShape).background(p.blue),
-                            contentAlignment = Alignment.Center) {
-                            Text(pl.name.take(1), fontFamily = Mukta,
-                                fontWeight = FontWeight.ExtraBold, fontSize = 42.sp,
-                                color = Color.White)
-                        }
-                    }
+                    PlayerAvatar(pl.name, 110.dp)
                     Spacer(Modifier.height(12.dp))
                     Text(pl.name + if (pl.captain) " (c)" else "", fontFamily = Mukta,
                         fontWeight = FontWeight.ExtraBold, fontSize = 21.sp, color = p.ink)
@@ -538,7 +542,7 @@ private fun PlayerProfileScreen(
                         fontWeight = FontWeight.Bold, fontSize = 13.5.sp, color = p.blue2)
                 }
                 Spacer(Modifier.height(10.dp))
-                Text("Photo/role/style/प्रदर्शन: ESPN live data • Career stats को live source उपलब्ध नभएकाले अनुमान गरिएको छैन।",
+                Text("Photo: Wikipedia/Wikimedia Commons (permanent cache, weekly update check) • Role/style/प्रदर्शन: ESPN live data • Career stats को live source उपलब्ध नभएकाले अनुमान गरिएको छैन।",
                     fontFamily = Mukta, fontSize = 12.sp, color = p.muted)
             }
         }
@@ -692,5 +696,32 @@ private fun MatchCard(m: SportsData.Match, bellOn: Boolean = false,
         Text(if (m.played) "थिच्नुहोस् — पूरा scorecard ›" else "थिच्नुहोस् — खेल विवरण ›",
             fontFamily = Mukta, fontWeight = FontWeight.Bold,
             fontSize = 12.sp, color = p.blue2)
+    }
+}
+
+/** v2.0.2 player photo from permanent cache; initials only if the
+ *  player truly has no photo in the source. */
+@Composable
+private fun PlayerAvatar(name: String, size: androidx.compose.ui.unit.Dp, tick: Int = 0) {
+    val p = LocalPalette.current
+    val context = LocalContext.current
+    val bmp = remember(name, tick) {
+        PlayerPhotos.fileFor(context, name)?.let { f ->
+            runCatching {
+                android.graphics.BitmapFactory.decodeFile(f.absolutePath)
+            }.getOrNull()
+        }
+    }
+    if (bmp != null) {
+        androidx.compose.foundation.Image(
+            bmp.asImageBitmap(), contentDescription = name,
+            modifier = Modifier.size(size).clip(CircleShape),
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+    } else {
+        Box(Modifier.size(size).clip(CircleShape).background(p.blue),
+            contentAlignment = Alignment.Center) {
+            Text(name.take(1), fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
+                fontSize = (size.value * 0.38f).sp, color = Color.White)
+        }
     }
 }
