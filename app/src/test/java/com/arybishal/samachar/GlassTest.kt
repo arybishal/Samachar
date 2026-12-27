@@ -10,8 +10,9 @@ import org.junit.Test
 
 class GlassTest {
     @Test fun realBlurNeedsOnApi31AndBackdrop() {
-        assertTrue(GlassLogic.useRealBlur(true, 31, true)) // v2.0.0 Kyant backdrop
-        assertTrue(GlassLogic.useRealBlur(true, 35, true))
+        // v2.0.1 emergency: real blur disabled entirely (launch safety)
+        assertFalse(GlassLogic.useRealBlur(true, 31, true))
+        assertFalse(GlassLogic.useRealBlur(true, 35, true))
         assertFalse(GlassLogic.useRealBlur(false, 35, true)) // kill-switch
         assertFalse(GlassLogic.useRealBlur(true, 30, true))  // API<31 fallback tint
         assertFalse(GlassLogic.useRealBlur(true, 26, true))
@@ -19,7 +20,7 @@ class GlassTest {
     }
     @Test fun lensNeedsApi33() {
         assertFalse(GlassLogic.useLens(true, 32, true))
-        assertTrue(GlassLogic.useLens(true, 33, true)) // v2.0.0 lens API33+
+        assertFalse(GlassLogic.useLens(true, 33, true)) // v2.0.1 lens disabled with blur
         assertFalse(GlassLogic.useLens(false, 35, true))
     }
     @Test fun intensityClamped() {
