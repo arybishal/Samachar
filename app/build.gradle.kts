@@ -22,8 +22,8 @@ android {
         applicationId = appId
         minSdk = 26
         targetSdk = 35
-        versionCode = 16
-        versionName = "2.0.2"
+        versionCode = 17
+        versionName = "2.0.3"
         // v1.6.1: sherpa-onnx 1.12.23 native libs (arm64 phones + x86_64
         // emulators), same proven stack as TechKura. The 1.13.8 static-link
         // AAR used in v1.6.0 failed to start the voice on the user's phone.
