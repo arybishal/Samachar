@@ -30,6 +30,7 @@ class SamacharApp : Application() {
         try { Notify.ensureChannels(this) } catch (_: Exception) { }
         try { Notify.scheduleAll(this, Prefs(this)) } catch (_: Exception) { }
         try { AutoRefreshWorker.schedule(this, Prefs(this)) } catch (_: Exception) { }
+        try { com.arybishal.samachar.work.MorningRefreshWorker.schedule(this, Prefs(this)) } catch (_: Exception) { }
         // v1.3.0 widgets: keep periodic refresh scheduled if any widget placed
         try {
             val awm = android.appwidget.AppWidgetManager.getInstance(this)
@@ -108,7 +109,12 @@ class MainActivity : ComponentActivity() {
                     state.refreshing = true
                     state.refreshLabel = "सबै update हुँदैछ…"
                     val result = try {
-                        SyncEngine.syncAll(this@MainActivity, prefs) { _, _, label ->
+                        SyncEngine.syncAll(this@MainActivity, prefs,
+                            onNewsReady = { fresh ->
+                                state.news = fresh
+                                state.lastUpdatedAt = prefs.lastFetchAt
+                                state.loading = false
+                            }) { _, _, label ->
                             state.refreshLabel = label
                         }
                     } catch (_: Exception) { null }
@@ -174,8 +180,9 @@ class MainActivity : ComponentActivity() {
                         "पछिल्लो सुरक्षित समाचार — ताजा लोड हुँदैछ…"
                     else OfflineLimits.offlineLabel(prefs.lastFetchAt)
                 }
-                // refresh on open when stale (2h) or empty; manual always works
-                if (cached.isEmpty() || OfflineLimits.isStaleFor(prefs.lastFetchAt, prefs.autoRefreshMinutes)) {
+                // v2.0.0: refresh on open when >30 min old (was 2h — user
+                // saw stale "2 hours ago" on open); manual always works
+                if (cached.isEmpty() || OfflineLimits.isStaleMinutes(prefs.lastFetchAt, 30)) {
                     refresh(manual = false)
                 } else {
                     state.loading = false
@@ -198,7 +205,7 @@ class MainActivity : ComponentActivity() {
                 val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
                     if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
                         state.online = isOnline()
-                        if (OfflineLimits.isStaleFor(prefs.lastFetchAt, prefs.autoRefreshMinutes)) {
+                        if (OfflineLimits.isStaleMinutes(prefs.lastFetchAt, 30)) {
                             refresh(manual = false)
                         }
                     }
