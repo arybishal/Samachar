@@ -10,8 +10,8 @@ import org.junit.Test
 
 class GlassTest {
     @Test fun realBlurNeedsOnApi31AndBackdrop() {
-        assertTrue(GlassLogic.useRealBlur(true, 31, true))
-        assertTrue(GlassLogic.useRealBlur(true, 35, true))
+        assertFalse(GlassLogic.useRealBlur(true, 31, true)) // v1.9.1 launch fix: blur removed
+        assertFalse(GlassLogic.useRealBlur(true, 35, true)) // v1.9.1 launch fix: blur removed
         assertFalse(GlassLogic.useRealBlur(false, 35, true)) // kill-switch
         assertFalse(GlassLogic.useRealBlur(true, 30, true))  // API<31 fallback tint
         assertFalse(GlassLogic.useRealBlur(true, 26, true))
@@ -19,7 +19,7 @@ class GlassTest {
     }
     @Test fun lensNeedsApi33() {
         assertFalse(GlassLogic.useLens(true, 32, true))
-        assertTrue(GlassLogic.useLens(true, 33, true))
+        assertFalse(GlassLogic.useLens(true, 33, true)) // v1.9.1: no lens without blur
         assertFalse(GlassLogic.useLens(false, 35, true))
     }
     @Test fun intensityClamped() {
@@ -39,7 +39,7 @@ class GlassTest {
         assertEquals(0.66f, GlassTokens.CardAlpha, 0.001f)
         assertEquals(0.72f, GlassTokens.PanelAlpha, 0.001f)
         assertEquals(0.58f, GlassTokens.ChipAlpha, 0.001f)
-        assertEquals(0.90f, GlassTokens.DialogAlpha, 0.001f)
+        assertEquals(0.94f, GlassTokens.DialogAlpha, 0.001f)
         assertEquals(10f, GlassTokens.BlurRadius.value, 0.001f)
         assertEquals(20f, GlassTokens.LensHeight.value, 0.001f)
         assertEquals(28f, GlassTokens.LensAmount.value, 0.001f)
