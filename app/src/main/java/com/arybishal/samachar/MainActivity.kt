@@ -114,6 +114,7 @@ class MainActivity : ComponentActivity() {
                                 state.news = fresh
                                 state.lastUpdatedAt = prefs.lastFetchAt
                                 state.loading = false
+                                state.offlineNote = null
                             }) { _, _, label ->
                             state.refreshLabel = label
                         }
@@ -182,7 +183,7 @@ class MainActivity : ComponentActivity() {
                 }
                 // v2.0.0: refresh on open when >30 min old (was 2h — user
                 // saw stale "2 hours ago" on open); manual always works
-                if (cached.isEmpty() || OfflineLimits.isStaleMinutes(prefs.lastFetchAt, 30)) {
+                if (cached.isEmpty() || OfflineLimits.isStaleMinutes(prefs.lastFetchAt, 15)) {
                     refresh(manual = false)
                 } else {
                     state.loading = false
@@ -205,7 +206,7 @@ class MainActivity : ComponentActivity() {
                 val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
                     if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
                         state.online = isOnline()
-                        if (OfflineLimits.isStaleMinutes(prefs.lastFetchAt, 30)) {
+                        if (OfflineLimits.isStaleMinutes(prefs.lastFetchAt, 15)) {
                             refresh(manual = false)
                         }
                     }
