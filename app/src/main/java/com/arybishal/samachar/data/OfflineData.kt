@@ -61,6 +61,11 @@ object OfflineLimits {
                    now: Long = System.currentTimeMillis()): Boolean =
         lastAt <= 0 || now - lastAt >= validInterval(intervalMinutes) * 60_000L
 
+    /** Raw stale check (app-open refresh uses 30 min, not user interval). */
+    fun isStaleMinutes(lastAt: Long, minutes: Int,
+                       now: Long = System.currentTimeMillis()): Boolean =
+        lastAt <= 0 || now - lastAt >= minutes * 60_000L
+
     /** Items whose full body must be readable offline: everything shown. */
     fun prefetchSet(items: List<NewsItem>): List<NewsItem> {
         val byId = LinkedHashMap<String, NewsItem>()
@@ -152,6 +157,20 @@ object ArticleBodyStore {
             val dest = File(dir(context), keyFor(item) + ".json")
             if (!tmp.renameTo(dest)) { dest.writeText(o.toString(), Charsets.UTF_8); tmp.delete() }
         } catch (_: Exception) { }
+    }
+
+    /** Morning replace: delete old bodies except keepIds (new news +
+     *  bookmarks). Library downloads/voice live elsewhere, never here. */
+    fun deleteExcept(context: Context, keepIds: Set<String>): Int {
+        val keepKeys = keepIds.map { id ->
+            MessageDigest.getInstance("SHA-256").digest(id.toByteArray(Charsets.UTF_8))
+                .joinToString("") { "%02x".format(it) }
+        }.toSet()
+        var deleted = 0
+        dir(context).listFiles { f -> f.name.endsWith(".json") }?.forEach { f ->
+            if (f.name.removeSuffix(".json") !in keepKeys && f.delete()) deleted++
+        }
+        return deleted
     }
 
     fun count(context: Context): Int =
@@ -275,6 +294,7 @@ object KeyDataCache {
                 put("sport", m.sport); put("format", m.format); put("venue", m.venue)
                 put("result", m.resultText); put("status", m.status.name)
                 put("start", m.startEpochMs); put("title", m.title); put("link", m.link)
+                put("series", m.seriesId); put("event", m.eventId); put("women", m.women)
             }) }
         }
         val news = JSONArray()
@@ -301,7 +321,8 @@ object KeyDataCache {
                             if (m.optBoolean("played")) SportsData.Status.FINISHED
                             else SportsData.Status.UPCOMING },
                     startEpochMs = m.optLong("start"), title = m.optString("title"),
-                    link = m.optString("link")) }
+                    link = m.optString("link"), seriesId = m.optString("series"),
+                    eventId = m.optString("event"), women = m.optBoolean("women")) }
         }
         val newsArr = o.optJSONArray("news") ?: JSONArray()
         SportsData.SportsFeed(matches("upcoming"), matches("results"),
@@ -339,14 +360,24 @@ object SyncEngine {
         context: Context,
         prefs: Prefs,
         prefetchBodies: Boolean = true,
+        replaceOldNews: Boolean = false,
+        onNewsReady: ((List<NewsItem>) -> Unit)? = null,
         onProgress: ((done: Int, total: Int, label: String) -> Unit)? = null,
     ): SyncResult = coroutineScope {
         onProgress?.invoke(0, 1, "समाचार लोड हुँदैछ…")
         val result = Repository.fetchNews(prefs.enabledSources, prefs.allSources())
         val items = if (result.items.isNotEmpty()) result.items else prefs.cachedNews()
         if (result.items.isNotEmpty()) {
+            // fetch FIRST succeeded — only now may old news be deleted
+            // (morning WiFi replace). Bookmarks always kept.
+            if (replaceOldNews) {
+                ArticleBodyStore.deleteExcept(context,
+                    result.items.map { it.id }.toSet() +
+                        prefs.bookmarks().map { it.id }.toSet())
+            }
             prefs.saveCachedNews(result.items)
             prefs.lastFetchAt = System.currentTimeMillis()
+            onNewsReady?.invoke(result.items) // UI fresh now, bodies follow
         }
         // key data in parallel; each failure keeps the previous snapshot
         val fx = async { Repository.fetchFx() }
@@ -363,10 +394,9 @@ object SyncEngine {
         KeyDataCache.saveRashifal(prefs, rashifal.await())
         KeyDataCache.saveNepse(prefs, nepse.await())
         val feed = sports.await()
-        if (feed.upcoming.isNotEmpty() || feed.results.isNotEmpty() || feed.news.isNotEmpty() ||
-            feed.cricketUpcoming.isNotEmpty() || feed.cricketResults.isNotEmpty()) {
-            KeyDataCache.saveSports(prefs, feed)
-        }
+        // per-section merge: a failed section never wipes cached data
+        val mergedFeed = SportsData.mergeFeed(KeyDataCache.loadSports(prefs), feed)
+        if (mergedFeed != null) KeyDataCache.saveSports(prefs, mergedFeed)
         phone.await()
         val (techFresh, _) = tech.await()
         val techItems = if (techFresh.isNotEmpty()) {
@@ -387,7 +417,7 @@ object SyncEngine {
                         val ok = ensureBody(context, item)
                         val d = done.incrementAndGet()
                         onProgress?.invoke(d, targets.size,
-                            "पूरा समाचार सुरक्षित हुँदैछ (${npNum(d)}/${npNum(targets.size)})")
+                            "नयाँ पूरा समाचार सुरक्षित हुँदैछ (${npNum(d)}/${npNum(targets.size)})")
                         ok
                     }
                 }

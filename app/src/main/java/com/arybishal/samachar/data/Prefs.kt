@@ -49,6 +49,16 @@ class Prefs(context: Context) {
     var chargingOnlyRefresh: Boolean
         get() = sp.getBoolean("chargingOnlyRefresh", false)
         set(v) = sp.edit().putBoolean("chargingOnlyRefresh", v).apply()
+    // v2.0.0 morning 7AM WiFi-only fresh replace (user order 2026-12-27)
+    var morningRefresh: Boolean
+        get() = sp.getBoolean("morningRefresh", true)
+        set(v) = sp.edit().putBoolean("morningRefresh", v).apply()
+    var morningLastRunDay: String
+        get() = sp.getString("morningLastRunDay", "") ?: ""
+        set(v) = sp.edit().putString("morningLastRunDay", v).apply()
+    var morningLastStatus: String
+        get() = sp.getString("morningLastStatus", "") ?: ""
+        set(v) = sp.edit().putString("morningLastStatus", v).apply()
     var offlinePackAt: Long
         get() = sp.getLong("offlinePackAt", 0); set(v) = sp.edit().putLong("offlinePackAt", v).apply()
     var lastAutoRefreshAt: Long

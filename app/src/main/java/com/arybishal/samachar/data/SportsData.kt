@@ -31,8 +31,8 @@ import java.time.ZonedDateTime
  */
 object SportsData {
     const val SOURCE_NOTE =
-        "Cricket fixture/result: ESPNcricinfo (Nepal + Nepal Women team page) — " +
-        "खोल्दा/refresh गर्दा live ल्याइन्छ, समयसहित देखाइएको छ। Football: TheSportsDB। " +
+        "Cricket fixture/result/scorecard: ESPN (site API, live fetch) — " +
+        "खोल्दा/refresh गर्दा update हुन्छ, समयसहित देखाइएको छ। Football: TheSportsDB। " +
         "समाचार: Hamrokhelkud + मुख्य portal हरू, स्रोतसहित।"
 
     enum class Status { UPCOMING, LIVE, FINISHED }
@@ -51,6 +51,9 @@ object SportsData {
         val startEpochMs: Long = 0L,
         val title: String = "",                  // "1st T20I"
         val link: String = "",
+        val seriesId: String = "",               // ESPN series id (detail)
+        val eventId: String = "",                // ESPN/cricinfo match id
+        val women: Boolean = false,
     ) {
         val nepalWon: Boolean get() {
             val r = resultText.lowercase()
@@ -103,8 +106,14 @@ object SportsData {
                 } catch (_: Exception) { emptyList() }
             } ?: emptyList()
             val today = LocalDate.now(ZoneId.of("Asia/Kathmandu")).toString()
-            val cricket = (parseCricinfo(men.await()) + parseCricinfo(women.await()))
-                .distinctBy { it.id }
+            // v2.0.0: ESPN site API primary (cricinfo HTML is Akamai-403
+            // for app fetches — root cause of "sports not updating");
+            // cricinfo parse kept as opportunistic fallback merge.
+            val espn = EspnSports.fetchCricket()
+            val cricket = (espn + parseCricinfo(men.await()) +
+                parseCricinfo(women.await()))
+                .distinctBy { it.eventId.ifBlank { it.id } }
+                .sortedBy { it.startEpochMs }
             val now = System.currentTimeMillis()
             SportsFeed(
                 upcoming = parseMatches(next.await(), played = false)
@@ -122,6 +131,28 @@ object SportsData {
                 cricketLive = cricket.filter { it.status == Status.LIVE },
             )
         }
+    }
+
+    /**
+     * Per-section merge (v2.0.0 fix): a failed/empty section never wipes
+     * cached data — news succeeding while cricket 403s used to erase
+     * cached cricket. Returns null only when both are empty/null.
+     */
+    fun mergeFeed(old: SportsFeed?, fresh: SportsFeed): SportsFeed? {
+        if (old == null) return fresh.takeIf {
+            it.cricketUpcoming.isNotEmpty() || it.cricketResults.isNotEmpty() ||
+            it.upcoming.isNotEmpty() || it.results.isNotEmpty() || it.news.isNotEmpty() }
+        val cricketFresh = fresh.cricketUpcoming.isNotEmpty() ||
+            fresh.cricketResults.isNotEmpty() || fresh.cricketLive.isNotEmpty()
+        val footballFresh = fresh.upcoming.isNotEmpty() || fresh.results.isNotEmpty()
+        return SportsFeed(
+            upcoming = if (footballFresh) fresh.upcoming else old.upcoming,
+            results = if (footballFresh) fresh.results else old.results,
+            news = if (fresh.news.isNotEmpty()) fresh.news else old.news,
+            cricketUpcoming = if (cricketFresh) fresh.cricketUpcoming else old.cricketUpcoming,
+            cricketResults = if (cricketFresh) fresh.cricketResults else old.cricketResults,
+            cricketLive = if (cricketFresh) fresh.cricketLive else old.cricketLive,
+        )
     }
 
     // ---------- ESPNcricinfo parsing (pure, unit-tested) ----------
@@ -342,8 +373,13 @@ object SportsData {
                 val e = arr.optJSONObject(i) ?: return@mapNotNull null
                 val home = e.optString("strHomeTeam"); val away = e.optString("strAwayTeam")
                 if (home.isBlank() || away.isBlank()) return@mapNotNull null
-                val date = e.optString("dateEventLocal").ifBlank { e.optString("dateEvent") }
-                val time = e.optString("strTimeLocal").ifBlank { e.optString("strTime") }
+                // strTimestamp is UTC truth; dateEventLocal was a day off
+                val ts = e.optString("strTimestamp")
+                val tsMs = parseInstant(if (ts.endsWith("Z") || ts.isBlank()) ts else ts + "Z")
+                val date = tsMs?.let { dateInNepal(it) }
+                    ?: e.optString("dateEvent")
+                val time = tsMs?.let { timeInNepal(it) }
+                    ?: e.optString("strTime")
                 Match(
                     id = e.optString("idEvent").ifBlank { "$home-$away-$date" },
                     home = home, away = away,
@@ -352,7 +388,7 @@ object SportsData {
                     league = e.optString("strLeague"),
                     date = date, time = time, played = played,
                     sport = "football", venue = e.optString("strVenue"),
-                    startEpochMs = try {
+                    startEpochMs = tsMs ?: try {
                         LocalDate.parse(date).atStartOfDay(NEPAL_ZONE).toInstant().toEpochMilli()
                     } catch (_: Exception) { 0L },
                 )
