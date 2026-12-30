@@ -79,7 +79,7 @@ class SportsTest {
 
 class EspnSportsTest {
     @Test fun parsesScoreboardNepalOnly() {
-        val cfg = com.arybishal.samachar.data.EspnSports.SERIES[1]
+        val cfg = com.arybishal.samachar.data.EspnSports.SeriesCfg("1554981","Bangladesh tour of Nepal",false,listOf("20270326"))
         val json = """{"events":[{"id":"1554983","date":"2027-03-26T04:15Z",
           "name":"Nepal vs Bangladesh","shortName":"NEP vs BAN",
           "competitions":[{"venue":{"fullName":"TU Ground","address":{"city":"Kirtipur"}},
@@ -109,6 +109,31 @@ class EspnSportsTest {
         val merged = SportsData.mergeFeed(old, fresh)!!
         assertEquals(1, merged.cricketResults.size) // cricket kept
         assertEquals(1, merged.news.size)           // news updated
+    }
+    @Test fun discoveryParsesSearchAndWindow() {
+        val e = com.arybishal.samachar.data.EspnSports
+        val search = """{"results":[{"type":"league","contents":[
+          {"uid":"s:200~l:24792","displayName":"Bangladesh in Nepal T20I Series 2026/27"},
+          {"uid":"s:200~l:24792","displayName":"dup"}]},
+          {"type":"article","contents":[{"uid":"s:200~l:1","displayName":"x"}]}]}"""
+        assertEquals(listOf("24792" to "Bangladesh in Nepal T20I Series 2026/27"),
+            e.parseSearchLeagues(search))
+        val now = java.time.Instant.parse("2026-12-30T00:00:00Z").toEpochMilli()
+        // past 150d + future 400d window, relative to today — no hardcode
+        assertEquals(listOf("20261221","20270326"), e.windowDates(
+            listOf("2025-01-01T00:00:00Z","2026-12-21T00:00:00Z",
+                "2027-03-26T00:00:00Z","2029-01-01T00:00:00Z"), now))
+        val sb = """{"leagues":[{"id":"24792","name":"Bangladesh tour of Nepal 2026/27",
+          "mappings":{"cricinfo":1554981},
+          "calendar":["2027-03-26T00:00:00Z","2027-03-28T00:00:00Z"]}]}"""
+        val cfg = e.seriesFromScoreboard(sb, "24792", "fallback", now)!!
+        assertEquals("1554981", cfg.id) // cricinfo id preferred
+        assertEquals(listOf("20270326","20270328"), cfg.probeDates)
+        assertEquals(false, cfg.women)
+        assertTrue(e.isWomenSeries("ACC Women's Premier Cup"))
+        // stale series outside window -> null (honest drop)
+        assertEquals(null, e.seriesFromScoreboard(
+            sb.replace("2027-03","2024-03"), "24792", "f", now))
     }
     @Test fun dismissalNeverInvented() {
         assertEquals("c (caught)",
