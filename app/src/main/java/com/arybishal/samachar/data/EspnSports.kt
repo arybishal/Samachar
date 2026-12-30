@@ -14,8 +14,8 @@ import org.json.JSONObject
  *
  * Why: cricinfo.com HTML returns Akamai 403 to app fetches (root cause
  * of "खेलकुद update भएको छैन"); ESPN site API answers with the app UA,
- * small gzip JSON, no key. Series IDs are a small maintained list
- * (ESPN has no Nepal discovery endpoint) + scoreboard date probes;
+ * small gzip JSON, no key. v2.0.4: series discovered live via ESPN
+ * search API + scoreboard calendar window (no hardcoded tours);
  * every score/status/scorecard is fetched live, never hardcoded.
  * Career stats/DOB/debut have no working live JSON source — player
  * profiles show photo/role/styles + this-series performances and link
@@ -26,19 +26,9 @@ object EspnSports {
 
     data class SeriesCfg(
         val id: String, val name: String, val women: Boolean,
-        val probeDates: List<String>, // YYYYMMDD match days to discover events
+        val probeDates: List<String>, // YYYYMMDD match days (from live calendar)
     )
 
-    // Maintained series list (update per tour). Data itself is live.
-    val SERIES = listOf(
-        SeriesCfg("1561099", "ICC Cricket World Cup Qualifier Play-off", false,
-            listOf("20261204", "20261206", "20261210", "20261212",
-                "20261214", "20261218", "20261221")),
-        SeriesCfg("1554981", "Bangladesh tour of Nepal — T20I", false,
-            listOf("20270326", "20270328", "20270330")),
-        SeriesCfg("1536581", "ACC Women's Premier Cup", true,
-            listOf("20260603")),
-    )
 
     data class Player(
         val id: String, val name: String, val role: String,
@@ -72,10 +62,126 @@ object EspnSports {
         val sourceUrl: String,
     )
 
-    /** All Nepal cricket matches from maintained series (live). */
-    suspend fun fetchCricket(): List<SportsData.Match> = withContext(Dispatchers.IO) {
+    // v2.0.4 LIVE DISCOVERY (appfulltest FAIL fix): no hardcoded series
+    // or tour dates. ESPN has no Nepal team-schedule endpoint (404,
+    // verified 2026-12-30), so series are discovered via ESPN search
+    // API league results, then each league's scoreboard calendar is
+    // window-filtered relative to today. A new Nepal tour appears
+    // automatically once ESPN indexes it — no app update needed.
+    private val DISCOVERY_QUERIES = listOf(
+        "Nepal", "Nepal Women", "ICC Cricket World Cup Qualifier",
+        "ACC Women", "Women's Premier Cup",
+        "ICC Women's T20 World Cup Qualifier",
+    )
+    // Results need recent past; upcoming can be announced far ahead.
+    private const val PAST_WINDOW_DAYS = 150L
+    private const val FUTURE_WINDOW_DAYS = 400L
+    private const val MAX_LEAGUES = 40
+    private const val MAX_PROBE_DATES = 40
+
+    /** League ids from ESPN search JSON (pure, unit-tested). */
+    fun parseSearchLeagues(raw: String?): List<Pair<String, String>> {
+        if (raw.isNullOrBlank()) return emptyList()
+        return try {
+            val out = mutableListOf<Pair<String, String>>()
+            val results = JSONObject(raw).optJSONArray("results") ?: return emptyList()
+            for (i in 0 until results.length()) {
+                val r = results.optJSONObject(i) ?: continue
+                if (r.optString("type") != "league") continue
+                val contents = r.optJSONArray("contents") ?: continue
+                for (j in 0 until contents.length()) {
+                    val c = contents.optJSONObject(j) ?: continue
+                    val uid = c.optString("uid") // s:200~l:24792
+                    val id = uid.substringAfter("~l:", "")
+                    if (id.isNotBlank() && id.all { it.isDigit() })
+                        out.add(id to c.optString("displayName"))
+                }
+            }
+            out.distinctBy { it.first }
+        } catch (_: Exception) { emptyList() }
+    }
+
+    fun isWomenSeries(name: String): Boolean =
+        name.contains("women", true)
+
+    /** Calendar dates (YYYYMMDD) inside the relative window (pure). */
+    fun windowDates(calendar: List<String>, nowMs: Long): List<String> {
+        val day = 86_400_000L
+        val from = nowMs - PAST_WINDOW_DAYS * day
+        val to = nowMs + FUTURE_WINDOW_DAYS * day
+        return calendar.mapNotNull { iso ->
+            val ms = SportsData.parseInstant(iso) ?: return@mapNotNull null
+            if (ms in from..to) iso.take(10).replace("-", "") else null
+        }.distinct().sorted()
+    }
+
+    /** SeriesCfg from a league scoreboard JSON, or null if its
+     *  calendar has no date in window (pure, unit-tested). */
+    fun seriesFromScoreboard(
+        raw: String?, fallbackId: String, fallbackName: String, nowMs: Long,
+    ): SeriesCfg? {
+        if (raw.isNullOrBlank()) return null
+        return try {
+            val lg = JSONObject(raw).optJSONArray("leagues")
+                ?.optJSONObject(0) ?: return null
+            val cal = lg.optJSONArray("calendar") ?: return null
+            val dates = windowDates(
+                (0 until cal.length()).map { cal.optString(it) }, nowMs)
+            if (dates.isEmpty()) return null
+            val name = lg.optString("name").ifBlank { fallbackName }
+            // Prefer cricinfo series id (summary endpoint + links use it)
+            val cricId = lg.optJSONObject("mappings")?.optString("cricinfo")
+                ?.takeIf { it.isNotBlank() && it != "0" }
+            SeriesCfg(cricId ?: fallbackId, name, isWomenSeries(name),
+                dates.take(MAX_PROBE_DATES))
+        } catch (_: Exception) { null }
+    }
+
+    /** Discover current Nepal-relevant series live. Empty on failure
+     *  (caller keeps cache — never fake fixtures). */
+    suspend fun discoverSeries(nowMs: Long = System.currentTimeMillis()):
+        List<SeriesCfg> = withContext(Dispatchers.IO) {
         coroutineScope {
-            SERIES.flatMap { cfg ->
+            val perQuery = DISCOVERY_QUERIES.map { q ->
+                async {
+                    val enc = java.net.URLEncoder.encode(q, "UTF-8")
+                    parseSearchLeagues(Net.get(
+                        "https://site.web.api.espn.com/apis/search/v2" +
+                            "?query=$enc&sport=cricket&limit=20&type=league",
+                        20000))
+                }
+            }.awaitAll()
+            // Round-robin across queries so one query's 20 results
+            // cannot starve qualifier/women series out of the cap
+            // (live 2026-12-30: flat take(24) lost Dec qualifier).
+            val found = mutableListOf<Pair<String, String>>()
+            var idx = 0
+            while (found.size < MAX_LEAGUES &&
+                perQuery.any { idx < it.size }) {
+                for (list in perQuery) {
+                    if (idx < list.size &&
+                        found.none { it.first == list[idx].first })
+                        found.add(list[idx])
+                    if (found.size >= MAX_LEAGUES) break
+                }
+                idx++
+            }
+            found.map { (id, name) ->
+                async {
+                    var raw = Net.get("$API/$id/scoreboard", 20000)
+                    if (raw == null) raw = Net.get("$API/$id/scoreboard", 20000)
+                    seriesFromScoreboard(raw, id, name, nowMs)
+                }
+            }.awaitAll().filterNotNull().distinctBy { it.id }
+        }
+    }
+
+    /** All Nepal cricket matches from live-discovered series. */
+    suspend fun fetchCricket(): List<SportsData.Match> = withContext(Dispatchers.IO) {
+        val series = discoverSeries()
+        if (series.isEmpty()) return@withContext emptyList()
+        coroutineScope {
+            series.flatMap { cfg ->
                 cfg.probeDates.map { date ->
                     async {
                         val url = "$API/${cfg.id}/scoreboard?dates=$date"
@@ -138,7 +244,9 @@ object EspnSports {
                     status = st, startEpochMs = startMs,
                     title = e.optString("shortName").ifBlank { e.optString("name") },
                     link = "https://www.cricinfo.com/series/${cfg.id}/match-$eventId",
-                    seriesId = cfg.id, eventId = eventId, women = cfg.women,
+                    seriesId = cfg.id, eventId = eventId,
+                    women = cfg.women || home.contains("Women", true) ||
+                        away.contains("Women", true),
                 )
             }
         } catch (_: Exception) { emptyList() }

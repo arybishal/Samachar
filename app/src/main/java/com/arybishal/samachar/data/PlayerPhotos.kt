@@ -145,7 +145,7 @@ object PlayerPhotos {
                 conn = (URL(current).openConnection() as HttpURLConnection).apply {
                     connectTimeout = 12000; readTimeout = 12000
                     setRequestProperty("User-Agent",
-                        "Samachar/2.0.2 (Nepal news app; +https://github.com/arybishal/Samachar)")
+                        "Samachar/2.0.4 (Nepal news app; +https://github.com/arybishal/Samachar)")
                     instanceFollowRedirects = false
                 }
                 val code = conn.responseCode
