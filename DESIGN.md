@@ -141,3 +141,13 @@ sample notes/labels, hardcoded sample content, seeded saved items, placeholder w
 - Morning 7AM WiFi-only fresh replace: WiFi भए मात्र old news delete
   + नयाँ update; WiFi नभए पुरानो सुरक्षित (bookmarks/voice/library
   कहिल्यै delete हुँदैन).
+
+## Taste rules (learn-taste, 2027-01-01 skills comparison)
+- No yellowish/cream backgrounds — looks AI-made (user). Blue #0B2C5F / red #C8102E lock.
+- Front icons, not hidden options: useful actions visible on front/home.
+- Glass = honest tint, never sold as real blur; recorded-layer blur crashed
+  launch twice (v1.9.0/v2.0.0) — launch safety beats refraction.
+- Chips never wrap (maxLines=1); bars near-opaque, no ghost text through nav.
+- Motion: frequent actions no animation; UI <300ms ease-out; press scale 0.97;
+  transform/opacity only; reduced-motion respected (v2.0.5 MotionTokens).
+- Touch targets >=48dp, TalkBack labels on every icon control (v2.0.5).
