@@ -123,7 +123,10 @@ fun timeAgoNp(publishedAt: Long, now: Long = System.currentTimeMillis()): String
         diffMin < 60 * 24 -> "${npNum(diffMin / 60)} घण्टाअघि"
         diffMin < 60 * 24 * 7 -> "${npNum(diffMin / (60 * 24))} दिनअघि"
         else -> {
-            val f = java.text.SimpleDateFormat("d MMM", java.util.Locale.ENGLISH)
+            val sameYear = java.util.Calendar.getInstance().apply { timeInMillis = publishedAt }
+                .get(java.util.Calendar.YEAR) == java.util.Calendar.getInstance().apply { timeInMillis = now }
+                .get(java.util.Calendar.YEAR)
+            val f = java.text.SimpleDateFormat(if (sameYear) "d MMM" else "d MMM yyyy", java.util.Locale.ENGLISH)
             npDigits(f.format(java.util.Date(publishedAt)))
         }
     }
