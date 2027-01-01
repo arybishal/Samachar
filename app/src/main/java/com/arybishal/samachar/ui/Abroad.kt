@@ -67,7 +67,7 @@ fun RemittanceScreen(state: AppState, onBack: () -> Unit) {
     val nrbRate = rateFor(state, code)
     val rate = manualRate.toDoubleOrNull() ?: nrbRate ?: 0.0
     val result = AbroadTools.remittance(num(amount), rate, num(fee))
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().imePadding()) {
         SubBar("रेमिट्यान्स Calculator", "REMITTANCE", onBack)
         LazyColumn(state = state.listState("remittance"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 110.dp)) {
             item {
@@ -118,7 +118,7 @@ fun SalaryScreen(state: AppState, onBack: () -> Unit) {
     var otMult by remember { mutableStateOf("1.25") }
     val r = AbroadTools.salary(num(monthly), num(days), num(hours), num(otHours), num(otMult))
     val rate = rateFor(state, code)
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().imePadding()) {
         SubBar("तलब / Overtime", "SALARY", onBack)
         LazyColumn(state = state.listState("salary"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 110.dp)) {
             item {
@@ -174,7 +174,7 @@ fun ExpenseScreen(state: AppState, onBack: () -> Unit) {
     val monthTotal = AbroadTools.monthTotal(expenses, today.year, today.monthValue)
     val catTotals = AbroadTools.categoryTotals(expenses, today.year, today.monthValue)
     val suggested = AbroadTools.suggestedSaving(num(income), monthTotal)
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().imePadding()) {
         SubBar("खर्च Tracker", "EXPENSES", onBack)
         LazyColumn(state = state.listState("expense"),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 110.dp)) {
@@ -206,7 +206,7 @@ fun ExpenseScreen(state: AppState, onBack: () -> Unit) {
                 }
                 Spacer(Modifier.height(12.dp))
                 Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp))
-                    .background(SamacharColors.Red).clickable {
+                    .background(SamacharColors.Red).pressClickable {
                         val amt = num(amount)
                         if (amt > 0) {
                             val e = AbroadTools.Expense(System.currentTimeMillis(),
@@ -255,7 +255,7 @@ fun ExpenseScreen(state: AppState, onBack: () -> Unit) {
                         fontWeight = FontWeight.ExtraBold, color = p.ink)
                     Spacer(Modifier.width(10.dp))
                     Box(Modifier.size(34.dp).glassTint(RoundedCornerShape(10.dp), GlassTokens.ChipAlpha, base = p.soft)
-                        .clickable {
+                        .pressClickable {
                             expenses = expenses.filter { it.id != e.id }
                             state.prefs.saveExpenses(expenses)
                         }, contentAlignment = Alignment.Center) {
@@ -288,7 +288,7 @@ fun SavingsScreen(state: AppState, onBack: () -> Unit) {
     val today = remember { LocalDate.now() }
     val monthExpenses = remember { AbroadTools.monthTotal(
         state.prefs.expenses(), today.year, today.monthValue) }
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().imePadding()) {
         SubBar("बचत योजना", "SAVINGS", onBack)
         LazyColumn(state = state.listState("savings"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 110.dp)) {
             item {
@@ -383,7 +383,7 @@ fun RentSplitScreen(state: AppState, onBack: () -> Unit) {
     var people by remember { mutableStateOf("4") }
     var extra by remember { mutableStateOf("0") }
     val per = AbroadTools.splitEqually(num(total) + num(extra), people.toIntOrNull() ?: 0)
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().imePadding()) {
         SubBar("भाडा / बिल बाँड्ने", "RENT SPLIT", onBack)
         LazyColumn(state = state.listState("rentsplit"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 110.dp)) {
             item {
@@ -417,7 +417,7 @@ fun ExpiryScreen(state: AppState, onBack: () -> Unit) {
     var m by remember { mutableStateOf("") }
     var d by remember { mutableStateOf("") }
     val today = remember { LocalDate.now() }
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().imePadding()) {
         SubBar("Document म्याद Reminder", "EXPIRY", onBack)
         LazyColumn(state = state.listState("expiry"),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 110.dp)) {
@@ -445,7 +445,7 @@ fun ExpiryScreen(state: AppState, onBack: () -> Unit) {
                 }
                 Spacer(Modifier.height(12.dp))
                 Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp))
-                    .background(SamacharColors.Red).clickable {
+                    .background(SamacharColors.Red).pressClickable {
                         val date = try {
                             LocalDate.of(y.toInt(), m.toInt(), d.toInt())
                         } catch (_: Exception) { null }
@@ -494,7 +494,7 @@ fun ExpiryScreen(state: AppState, onBack: () -> Unit) {
                     }, fontFamily = Mukta, fontWeight = FontWeight.ExtraBold, color = color)
                     Spacer(Modifier.width(10.dp))
                     Box(Modifier.size(34.dp).glassTint(RoundedCornerShape(10.dp), GlassTokens.ChipAlpha, base = p.soft)
-                        .clickable {
+                        .pressClickable {
                             docs = docs.filter { it.name != doc.name }
                             state.prefs.saveDocExpiries(docs)
                             Notify.scheduleAll(context, state.prefs)
@@ -529,7 +529,7 @@ fun WorldClockScreen(state: AppState, onBack: () -> Unit) {
     LaunchedEffect(Unit) { while (true) { now = ZonedDateTime.now(); delay(1000) } }
     val ktm = now.withZoneSameInstant(ZoneId.of("Asia/Kathmandu"))
     val fmt = remember { DateTimeFormatter.ofPattern("h:mm:ss a", Locale.US) }
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().imePadding()) {
         SubBar("विश्व घडी", "WORLD CLOCK", onBack)
         LazyColumn(state = state.listState("worldclock"),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 110.dp)) {
@@ -616,7 +616,7 @@ fun PrayerScreen(state: AppState, onBack: () -> Unit) {
         } catch (_: Exception) { failed = true; timings = emptyList() }
         loading = false
     }
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().imePadding()) {
         SubBar("नमाज समय", "PRAYER TIME", onBack)
         LazyColumn(state = state.listState("prayer"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 110.dp)) {
             item {
@@ -687,7 +687,7 @@ fun FlightScreen(state: AppState, onBack: () -> Unit) {
         Triple("Flightradar24 — Kathmandu (KTM)",
             "live map", "https://www.flightradar24.com/airport/ktm"),
     )
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().imePadding()) {
         SubBar("Flight Status", "FLIGHTS", onBack)
         LazyColumn(state = state.listState("flight"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 110.dp)) {
             item {
@@ -700,7 +700,7 @@ fun FlightScreen(state: AppState, onBack: () -> Unit) {
                 Row(Modifier.fillMaxWidth().padding(bottom = 10.dp)
                     
                     .glassTint(RoundedCornerShape(16.dp), GlassTokens.CardAlpha)
-                    .clickable { openOriginal(context, url) }.padding(15.dp),
+                    .pressClickable { openOriginal(context, url) }.padding(15.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(44.dp).glassTint(RoundedCornerShape(12.dp), GlassTokens.ChipAlpha, base = p.soft),
                         contentAlignment = Alignment.Center) {
@@ -726,7 +726,7 @@ fun TypingScreen(state: AppState, onBack: () -> Unit) {
     val context = LocalContext.current
     var input by remember { mutableStateOf("") }
     val output = remember(input) { RomanNepali.convert(input) }
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().imePadding()) {
         SubBar("नेपाली Typing", "NEPALI TYPING", onBack)
         LazyColumn(state = state.listState("typing"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 110.dp)) {
             item {
@@ -754,7 +754,7 @@ fun TypingScreen(state: AppState, onBack: () -> Unit) {
                 Spacer(Modifier.height(14.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Box(Modifier.weight(1f).clip(RoundedCornerShape(13.dp))
-                        .background(SamacharColors.Red).clickable {
+                        .background(SamacharColors.Red).pressClickable {
                             val cm = context.getSystemService(Context.CLIPBOARD_SERVICE)
                                 as ClipboardManager
                             cm.setPrimaryClip(ClipData.newPlainText("nepali", output))
@@ -764,7 +764,7 @@ fun TypingScreen(state: AppState, onBack: () -> Unit) {
                             fontWeight = FontWeight.ExtraBold, color = Color.White)
                     }
                     Box(Modifier.weight(1f).glassTint(RoundedCornerShape(13.dp), GlassTokens.ChipAlpha, base = p.soft)
-                        .clickable { input = "" }.padding(vertical = 13.dp),
+                        .pressClickable { input = "" }.padding(vertical = 13.dp),
                         contentAlignment = Alignment.Center) {
                         Text("Clear", fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
                             color = p.ink)

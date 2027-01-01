@@ -170,7 +170,7 @@ fun RadioScreen(state: AppState, onBack: () -> Unit) {
                             .border(1.5.dp, if (active) SamacharColors.Red else p.line,
                                 RoundedCornerShape(16.dp))
                             .glassTint(RoundedCornerShape(16.dp), GlassTokens.CardAlpha)
-                            .clickable { play(st) }.padding(13.dp),
+                            .pressClickable { play(st) }.padding(13.dp),
                             verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.size(46.dp).clip(RoundedCornerShape(13.dp))
                                 .background(if (active) SamacharColors.Red else p.soft),
@@ -196,7 +196,7 @@ fun RadioScreen(state: AppState, onBack: () -> Unit) {
                                     color = if (active) SamacharColors.Red else p.muted,
                                     maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
-                            Box(Modifier.size(38.dp).glassTint(CircleShape, GlassTokens.ChipAlpha, base = p.soft).clickable {
+                            Box(Modifier.size(48.dp).pressClickable(label = "मनपर्ने रेडियो") {
                                 favs = if (st.uuid in favs) favs - st.uuid else favs + st.uuid
                                 state.prefs.radioFavs = favs
                             }, contentAlignment = Alignment.Center) {
@@ -225,7 +225,7 @@ fun RadioScreen(state: AppState, onBack: () -> Unit) {
                         color = Color.White.copy(alpha = 0.85f))
                 }
                 Box(Modifier.size(46.dp).clip(CircleShape).background(SamacharColors.Red)
-                    .clickable { play(nowPlaying) }, contentAlignment = Alignment.Center) {
+                    .pressClickable { play(nowPlaying) }, contentAlignment = Alignment.Center) {
                     if (buffering) CircularProgressIndicator(color = Color.White,
                         modifier = Modifier.size(22.dp), strokeWidth = 2.5.dp)
                     else SIcon(if (isPlaying) IconKind.PAUSE else IconKind.PLAY, Color.White, 22.dp)
@@ -253,7 +253,7 @@ fun TvScreen(state: AppState, onBack: () -> Unit) {
                 Row(Modifier.fillMaxWidth().padding(bottom = 10.dp)
                     
                     .glassTint(RoundedCornerShape(18.dp), GlassTokens.CardAlpha)
-                    .clickable { openOriginal(context, ch.url) }.padding(15.dp),
+                    .pressClickable { openOriginal(context, ch.url) }.padding(15.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(50.dp).clip(RoundedCornerShape(14.dp)).background(p.heroCard),
                         contentAlignment = Alignment.Center) {

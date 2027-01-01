@@ -34,6 +34,13 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -227,15 +234,19 @@ fun Wordmark(titleNp: String, subEn: String) {
 }
 
 @Composable
-fun IconButtonBox(kind: IconKind, onClick: () -> Unit, badgeDot: Boolean = false) {
+fun IconButtonBox(kind: IconKind, onClick: () -> Unit, badgeDot: Boolean = false, label: String = iconLabel(kind)) {
     val p = LocalPalette.current
-    Box(Modifier.size(40.dp).glassTint(RoundedCornerShape(12.dp), GlassTokens.ChipAlpha, base = p.soft).clickable { onClick() },
+    // v2.0.5: 48dp touch target, 40dp visual box unchanged, TalkBack label
+    Box(Modifier.size(48.dp).pressClickable(label = label) { onClick() },
         contentAlignment = Alignment.Center) {
-        SIcon(kind, p.blue, 21.dp)
-        if (badgeDot) {
-            Box(Modifier.align(Alignment.TopEnd).padding(7.dp).size(8.dp)
-                .clip(CircleShape).background(SamacharColors.Red)
-                .border(1.5.dp, p.card, CircleShape))
+        Box(Modifier.size(40.dp).glassTint(RoundedCornerShape(12.dp), GlassTokens.ChipAlpha, base = p.soft),
+            contentAlignment = Alignment.Center) {
+            SIcon(kind, p.blue, 21.dp)
+            if (badgeDot) {
+                Box(Modifier.align(Alignment.TopEnd).padding(7.dp).size(8.dp)
+                    .clip(CircleShape).background(SamacharColors.Red)
+                    .border(1.5.dp, p.card, CircleShape))
+            }
         }
     }
 }
@@ -256,10 +267,12 @@ fun SectionHead(title: String, trailing: @Composable (() -> Unit)? = null) {
 fun CategoryChip(label: String, active: Boolean, onClick: () -> Unit) {
     val p = LocalPalette.current
     Box(
-        (if (active) Modifier.clip(RoundedCornerShape(999.dp))
+        contentAlignment = Alignment.Center,
+        modifier = (if (active) Modifier.clip(RoundedCornerShape(999.dp))
             .background(SamacharColors.Blue.copy(alpha = 0.88f)) // R5 readable selected
          else Modifier.glassTint(RoundedCornerShape(999.dp), GlassTokens.ChipAlpha, base = p.soft))
-            .clickable { onClick() }
+            .heightIn(min = 48.dp)
+            .pressClickable(role = Role.Tab, label = label, selectedState = active) { onClick() }
             .padding(horizontal = 15.dp, vertical = 8.dp)
     ) {
         Text(label, fontFamily = Mukta, fontWeight = FontWeight.Bold, fontSize = 14.5.sp,
@@ -273,7 +286,10 @@ fun NewsRow(item: NewsItem, onClick: () -> Unit) {
     val fontScale = LocalFontScale.current
     Row(Modifier.fillMaxWidth().padding(vertical = 5.dp)
         .glassTint(RoundedCornerShape(20.dp), GlassTokens.CardAlpha)
-        .clickable { onClick() }.padding(10.dp)) {
+        .semantics(mergeDescendants = true) {
+            contentDescription = "${item.title}, ${item.sourceName}, ${timeAgoNp(item.publishedAt)}"
+        }
+        .pressClickable { onClick() }.padding(10.dp)) {
         NewsImage(item.imageUrl, Modifier.size(width = 96.dp, height = 72.dp).clip(RoundedCornerShape(13.dp)), item.sourceName, targetWidth = 320)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
@@ -304,42 +320,59 @@ fun NewsRow(item: NewsItem, onClick: () -> Unit) {
 @Composable
 fun SamacharSwitch(checked: Boolean, onChange: (Boolean) -> Unit) {
     val p = LocalPalette.current
+    val haptic = rememberHaptic()
+    val reduced = rememberReducedMotion()
     var dragX by remember { mutableStateOf<Float?>(null) }
     val target = if (checked) 20f else 0f // FileSpace exact travel
     val offset by animateFloatAsState(
         targetValue = dragX ?: target,
-        animationSpec = spring(
-            dampingRatio = 0.75f, stiffness = 600f), // FileSpace exact spring
+        animationSpec = if (reduced) spring(dampingRatio = 1f, stiffness = 10000f)
+            else spring(dampingRatio = 0.75f, stiffness = 600f), // FileSpace exact spring
         label = "glassToggle",
     )
     val track = if (checked) Color(0xFF30C453).copy(alpha = 0.62f) // FileSpace exact
         else (if (p.dark) Color.White else SamacharColors.SwitchOff).copy(alpha = 0.34f)
+    // v2.0.5: 48dp touch height, Switch role/state, haptic, flick commits
     Box(
-        Modifier.size(width = 51.dp, height = 31.dp).clip(RoundedCornerShape(999.dp)) // FileSpace exact
-            .background(track)
-            .border(1.dp, Color.White.copy(alpha = 0.45f), RoundedCornerShape(999.dp))
-            .clickable { onChange(!checked) }
+        Modifier.size(width = 51.dp, height = 48.dp)
+            .semantics {
+                role = Role.Switch
+                toggleableState = if (checked) ToggleableState.On else ToggleableState.Off
+            }
+            .pressClickable(role = Role.Switch, selectedState = checked) { haptic(); onChange(!checked) }
             .draggable(
                 state = rememberDraggableState { delta ->
                     val cur = dragX ?: target
                     dragX = (cur + delta / 2.2f).coerceIn(0f, 20f)
                 },
                 orientation = Orientation.Horizontal,
-                onDragStopped = {
+                onDragStopped = { velocity ->
                     val v = dragX ?: target
                     dragX = null
-                    val want = v >= 10f
-                    if (want != checked) onChange(want)
+                    val want = when {
+                        velocity > 800f -> true
+                        velocity < -800f -> false
+                        else -> v >= 10f
+                    }
+                    if (want != checked) { haptic(); onChange(want) }
                 },
-            )
-            .padding(2.dp),
+            ),
         contentAlignment = Alignment.CenterStart,
     ) {
         Box(
-            Modifier.offset(x = (2f + offset).dp).size(27.dp).clip(CircleShape) // FileSpace exact thumb
-                .background(Color.White.copy(alpha = 0.94f))
-                .border(1.dp, Color.White.copy(alpha = 0.7f), CircleShape)
-        )
+            Modifier.size(width = 51.dp, height = 31.dp).clip(RoundedCornerShape(999.dp)) // FileSpace exact
+                .background(track)
+                .border(1.dp, Color.White.copy(alpha = 0.45f), RoundedCornerShape(999.dp))
+                .padding(2.dp),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Box(
+                Modifier.graphicsLayer { translationX = (2f + offset) * density }
+                    .size(27.dp).clip(CircleShape) // FileSpace exact thumb
+                    .background(Color.White.copy(alpha = 0.94f))
+                    .border(1.dp, Color.White.copy(alpha = 0.7f), CircleShape)
+            )
+        }
     }
 }
 
@@ -375,5 +408,32 @@ fun SubBar(titleNp: String, subEn: String, onBack: () -> Unit) {
         }
     } else {
         Spacer(Modifier.statusBarsPadding().height(72.dp))
+    }
+}
+
+/** v2.0.5 cold-load skeleton: exact final sizes, no shimmer (reduced-motion safe). */
+@Composable
+fun HomeSkeleton() {
+    val p = LocalPalette.current
+    Column(Modifier.fillMaxWidth()) {
+        Box(Modifier.fillMaxWidth().height(212.dp).clip(RoundedCornerShape(20.dp)).background(p.soft))
+        Spacer(Modifier.height(16.dp))
+        repeat(4) {
+            Row(Modifier.fillMaxWidth().padding(vertical = 5.dp)
+                .glassTint(RoundedCornerShape(20.dp), GlassTokens.CardAlpha).padding(10.dp)) {
+                Box(Modifier.size(width = 96.dp, height = 72.dp).clip(RoundedCornerShape(13.dp)).background(p.soft))
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Box(Modifier.fillMaxWidth(0.35f).height(12.dp).clip(RoundedCornerShape(6.dp)).background(p.soft))
+                    Spacer(Modifier.height(8.dp))
+                    Box(Modifier.fillMaxWidth().height(16.dp).clip(RoundedCornerShape(6.dp)).background(p.soft))
+                    Spacer(Modifier.height(6.dp))
+                    Box(Modifier.fillMaxWidth(0.7f).height(16.dp).clip(RoundedCornerShape(6.dp)).background(p.soft))
+                }
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        Text("ताजा समाचार लोड हुँदैछ…", fontFamily = Mukta, color = p.muted,
+            modifier = Modifier.align(Alignment.CenterHorizontally))
     }
 }

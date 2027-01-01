@@ -77,7 +77,7 @@ private fun TechListScreen(state: AppState, gadgetsOnly: Boolean,
                             fontFamily = Mukta, fontSize = 12.5.sp, color = p.muted)
                         Spacer(Modifier.weight(1f))
                         Box(Modifier.glassTint(RoundedCornerShape(999.dp), GlassTokens.ChipAlpha, base = p.soft)
-                            .clickable { onRefresh() }
+                            .pressClickable { onRefresh() }
                             .padding(horizontal = 12.dp, vertical = 6.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 SIcon(IconKind.REFRESH, p.blue2, 15.dp)
@@ -91,7 +91,7 @@ private fun TechListScreen(state: AppState, gadgetsOnly: Boolean,
                         Spacer(Modifier.height(14.dp))
                         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
                             .background(p.heroCard)
-                            .clickable { state.navigate("phoneprice") }.padding(16.dp),
+                            .pressClickable { state.navigate("phoneprice") }.padding(16.dp),
                             verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.size(46.dp).clip(RoundedCornerShape(13.dp))
                                 .background(Color.White.copy(alpha = 0.16f)),
@@ -156,7 +156,7 @@ private fun TechListScreen(state: AppState, gadgetsOnly: Boolean,
                         TechData.SOURCES.forEach { src ->
                             val count = state.techNews.count { it.sourceId == src.id }
                             Row(Modifier.fillMaxWidth()
-                                .clickable { openOriginal(context, src.homeUrl) }
+                                .pressClickable { openOriginal(context, src.homeUrl) }
                                 .padding(vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
@@ -171,7 +171,7 @@ private fun TechListScreen(state: AppState, gadgetsOnly: Boolean,
                         }
                         TechData.LINK_ONLY.forEach { (name, url) ->
                             Row(Modifier.fillMaxWidth()
-                                .clickable { openOriginal(context, url) }
+                                .pressClickable { openOriginal(context, url) }
                                 .padding(vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {

@@ -58,7 +58,7 @@ fun RashifalScreen(state: AppState, onRefresh: () -> Unit = {}) {
     val rashi = RASHIS[selected]
     val detail = state.rashifal?.byRashi?.get(rashi.name)
 
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().imePadding()) {
         AppBar(state, "राशिफल", "RASHIFAL")
         androidx.compose.material3.pulltorefresh.PullToRefreshBox(
             isRefreshing = state.refreshing, onRefresh = onRefresh,
@@ -86,7 +86,7 @@ fun RashifalScreen(state: AppState, onRefresh: () -> Unit = {}) {
                         fontFamily = Mukta, fontSize = 12.5.sp, color = p.muted,
                         modifier = Modifier.weight(1f))
                     Box(Modifier.glassTint(RoundedCornerShape(999.dp), GlassTokens.ChipAlpha, base = p.soft)
-                        .clickable { onRefresh() }
+                        .pressClickable { onRefresh() }
                         .padding(horizontal = 12.dp, vertical = 6.dp)) {
                         Text(if (state.refreshing) "रिफ्रेस हुँदैछ…" else "रिफ्रेस",
                             fontFamily = Mukta, fontWeight = FontWeight.Bold,
@@ -103,7 +103,7 @@ fun RashifalScreen(state: AppState, onRefresh: () -> Unit = {}) {
                             Box(Modifier.weight(1f).heightIn(min = 82.dp)
                                 .glassTint(RoundedCornerShape(16.dp), GlassTokens.ChipAlpha, base = p.soft)
                                 .then(if (isSel) Modifier.border(2.dp, SamacharColors.Red, RoundedCornerShape(16.dp)) else Modifier)
-                                .clickable { selected = idx }
+                                .pressClickable { selected = idx }
                                 .padding(vertical = 10.dp, horizontal = 4.dp)) {
                                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                                     Text(r.symbol, fontSize = 26.sp, color = p.blue2)
@@ -161,7 +161,7 @@ fun RashifalScreen(state: AppState, onRefresh: () -> Unit = {}) {
                     Spacer(Modifier.height(15.dp))
                     Box(Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(14.dp))
                         .background(if (selected == myRashi) p.soft else SamacharColors.Blue)
-                        .clickable {
+                        .pressClickable {
                             myRashi = selected; state.prefs.myRashi = selected
                             state.toast = "${rashi.name} तपाईंको राशि तोकियो"
                         }.padding(vertical = 14.dp), contentAlignment = Alignment.Center) {
@@ -201,7 +201,7 @@ fun PardeshScreen(state: AppState, onBack: (() -> Unit)? = null, onRefresh: () -
     val result = (rate?.perUnitBuy ?: 0.0) * amountVal
     val pardeshNews = state.news.filter { it.category == "परदेश" }.take(10)
 
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().imePadding()) {
         if (onBack != null) SubBar("परदेश", "PARDESH", onBack) else AppBar(state, "परदेश", "PARDESH")
         LazyColumn(state = state.listState("pardesh"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 110.dp)) {
             item {
@@ -218,7 +218,7 @@ fun PardeshScreen(state: AppState, onBack: (() -> Unit)? = null, onRefresh: () -
                             val active = c == code
                             Box(Modifier.clip(RoundedCornerShape(999.dp))
                                 .background(if (active) Color.White else Color.White.copy(alpha = 0.16f))
-                                .clickable { code = c }.padding(horizontal = 14.dp, vertical = 8.dp)) {
+                                .pressClickable { code = c }.padding(horizontal = 14.dp, vertical = 8.dp)) {
                                 Text(c, fontFamily = Mukta, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp,
                                     color = if (active) SamacharColors.Blue else Color.White)
                             }
@@ -266,7 +266,7 @@ fun PardeshScreen(state: AppState, onBack: (() -> Unit)? = null, onRefresh: () -
                 Row(Modifier.fillMaxWidth().padding(bottom = 9.dp)
                     
                     .glassTint(RoundedCornerShape(16.dp), GlassTokens.CardAlpha)
-                    .clickable { if (fx.code in Repository.FX_CODES) code = fx.code }
+                    .pressClickable { if (fx.code in Repository.FX_CODES) code = fx.code }
                     .padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(42.dp).glassTint(RoundedCornerShape(12.dp), GlassTokens.ChipAlpha, base = p.soft),
                         contentAlignment = Alignment.Center) {
@@ -308,7 +308,7 @@ fun PardeshScreen(state: AppState, onBack: (() -> Unit)? = null, onRefresh: () -
 @Composable
 fun SavedScreen(state: AppState, onBack: (() -> Unit)? = null) {
     val p = LocalPalette.current
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().imePadding()) {
         if (onBack != null) SubBar("सुरक्षित", "SAVED", onBack) else AppBar(state, "सुरक्षित", "SAVED")
         if (state.bookmarks.isEmpty()) {
             Column(Modifier.fillMaxSize().padding(32.dp),
@@ -335,7 +335,7 @@ fun SavedScreen(state: AppState, onBack: (() -> Unit)? = null) {
                 items(state.bookmarks.withIndex().toList(), key = { it.index.toString() + "_" + it.value.id }) { (_, item) ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.weight(1f)) { NewsRow(item) { state.article = item } }
-                        Box(Modifier.glassTint(CircleShape, GlassTokens.ChipAlpha, base = p.soft).clickable {
+                        Box(Modifier.glassTint(CircleShape, GlassTokens.ChipAlpha, base = p.soft).pressClickable {
                             state.prefs.toggleBookmark(item)
                             state.bookmarks = state.prefs.bookmarks()
                             state.toast = "सुरक्षितबाट हटाइयो"
@@ -366,7 +366,7 @@ fun SettingsScreen(state: AppState, onCheckUpdate: (Boolean) -> Unit, onRefresh:
     var fontSeg by remember { mutableStateOf(
         when { state.fontScale <= 16.5f -> 0; state.fontScale <= 18.5f -> 1; else -> 2 }) }
 
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().imePadding()) {
         AppBar(state, "सेटिङ", "SETTINGS")
         LazyColumn(state = state.listState("settings"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 110.dp)) {
             item {
@@ -519,7 +519,7 @@ fun SettingsScreen(state: AppState, onCheckUpdate: (Boolean) -> Unit, onRefresh:
                 }
                 Spacer(Modifier.height(13.dp))
                 Box(Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(14.dp))
-                    .background(SamacharColors.Red).clickable { state.lockPreview = true }
+                    .background(SamacharColors.Red).pressClickable { state.lockPreview = true }
                     .padding(vertical = 14.dp), contentAlignment = Alignment.Center) {
                     Text("सूचना कस्तो देखिन्छ हेर्नुहोस्", fontFamily = Mukta,
                         fontWeight = FontWeight.ExtraBold, fontSize = 15.5.sp, color = Color.White)
@@ -531,7 +531,7 @@ fun SettingsScreen(state: AppState, onCheckUpdate: (Boolean) -> Unit, onRefresh:
                     fontFamily = Mukta, fontSize = 12.5.sp, lineHeight = 18.sp, color = p.muted)
                 Spacer(Modifier.height(10.dp))
                 Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-                    .background(p.soft).clickable { state.showOnboarding = true }
+                    .background(p.soft).pressClickable { state.showOnboarding = true }
                     .padding(vertical = 13.dp), contentAlignment = Alignment.Center) {
                     Text("App परिचय फेरि हेर्नुहोस्", fontFamily = Mukta,
                         fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, color = p.blue2)
@@ -556,7 +556,7 @@ fun SettingsScreen(state: AppState, onCheckUpdate: (Boolean) -> Unit, onRefresh:
                                 val active = fontSeg == i
                                 Box(Modifier.weight(1f).clip(RoundedCornerShape(10.dp))
                                     .background(if (active) SamacharColors.Blue else Color.Transparent)
-                                    .clickable {
+                                    .pressClickable {
                                         fontSeg = i; state.fontScale = size; state.prefs.fontScale = size
                                     }.padding(vertical = 9.dp), contentAlignment = Alignment.Center) {
                                     Text(label, fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
@@ -620,7 +620,7 @@ fun SettingsScreen(state: AppState, onCheckUpdate: (Boolean) -> Unit, onRefresh:
                                 if (isCustom) {
                                     Spacer(Modifier.width(8.dp))
                                     Box(Modifier.size(36.dp).glassTint(CircleShape, GlassTokens.ChipAlpha, base = p.soft)
-                                        .clickable {
+                                        .pressClickable {
                                             state.prefs.removeCustomSource(src.id)
                                             sources = state.prefs.enabledSources
                                             state.toast = "${src.nameNp} हटाइयो"
@@ -642,7 +642,7 @@ fun SettingsScreen(state: AppState, onCheckUpdate: (Boolean) -> Unit, onRefresh:
                 SettingsCard {
                     SettingRow(IconKind.REFRESH, "अपडेट जाँच गर्नुहोस्", "हालको संस्करण v${BuildConfig.VERSION_NAME}") {
                         Box(Modifier.glassTint(RoundedCornerShape(999.dp), GlassTokens.ChipAlpha, base = p.soft)
-                            .clickable { onCheckUpdate(true) }
+                            .pressClickable { onCheckUpdate(true) }
                             .padding(horizontal = 14.dp, vertical = 8.dp)) {
                             Text("जाँच", fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
                                 fontSize = 13.5.sp, color = p.blue2)
@@ -754,8 +754,8 @@ fun AddSourceCard(state: AppState, onAdded: () -> Unit) {
         Spacer(Modifier.height(13.dp))
         Box(Modifier.fillMaxWidth().heightIn(min = 50.dp).clip(RoundedCornerShape(13.dp))
             .background(if (busy) p.muted else SamacharColors.Blue)
-            .clickable(enabled = !busy) {
-                if (link.isBlank()) { error = "पहिला website को link हाल्नुहोस्।"; return@clickable }
+            .pressClickable(enabled = !busy) {
+                if (link.isBlank()) { error = "पहिला website को link हाल्नुहोस्।"; return@pressClickable }
                 busy = true; error = null; found = null
                 scope.launch {
                     val result = FeedDiscovery.discover(link)

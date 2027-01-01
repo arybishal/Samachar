@@ -112,7 +112,7 @@ fun SportsScreen(state: AppState, onRefresh: () -> Unit = {}) {
             CategoryChip("🏏 महिला", women) { women = true }
             Spacer(Modifier.weight(1f))
             Box(Modifier.glassTint(RoundedCornerShape(999.dp), GlassTokens.ChipAlpha, base = p.soft)
-                .clickable { reloadKey++; onRefresh() }
+                .pressClickable { reloadKey++; onRefresh() }
                 .padding(horizontal = 12.dp, vertical = 7.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     SIcon(IconKind.REFRESH, p.blue2, 15.dp)
@@ -235,9 +235,9 @@ fun SportsScreen(state: AppState, onRefresh: () -> Unit = {}) {
                         items(SportsData.CRICKET_LINKS, key = { it.third }) { (title, sub, url) ->
                             Row(Modifier.fillMaxWidth().padding(bottom = 9.dp)
                                 .glassTint(RoundedCornerShape(16.dp), GlassTokens.CardAlpha)
-                                .clickable { openOriginal(context, url) }.padding(14.dp),
+                                .pressClickable { openOriginal(context, url) }.padding(14.dp),
                                 verticalAlignment = Alignment.CenterVertically) {
-                                Box(Modifier.size(42.dp).glassTint(RoundedCornerShape(12.dp),
+                                Box(Modifier.size(48.dp).glassTint(RoundedCornerShape(12.dp),
                                     GlassTokens.ChipAlpha, base = p.soft),
                                     contentAlignment = Alignment.Center) {
                                     SIcon(IconKind.TROPHY, p.blue2, 22.dp)
@@ -281,7 +281,7 @@ private fun PlayerRow(pl: EspnSports.Player, onClick: () -> Unit) {
     val p = LocalPalette.current
     Row(Modifier.fillMaxWidth().padding(bottom = 9.dp)
         .glassTint(RoundedCornerShape(16.dp), GlassTokens.CardAlpha)
-        .clickable { onClick() }.padding(12.dp),
+        .pressClickable { onClick() }.padding(12.dp),
         verticalAlignment = Alignment.CenterVertically) {
         PlayerAvatar(pl.name, 52.dp)
         Spacer(Modifier.width(12.dp))
@@ -454,7 +454,7 @@ private fun MatchDetailScreen(state: AppState, m: SportsData.Match, onClose: () 
             item {
                 Spacer(Modifier.height(16.dp))
                 Box(Modifier.glassTint(RoundedCornerShape(999.dp), GlassTokens.ChipAlpha, base = p.soft)
-                    .clickable { openOriginal(context, detail?.sourceUrl ?: m.link) }
+                    .pressClickable { openOriginal(context, detail?.sourceUrl ?: m.link) }
                     .padding(horizontal = 16.dp, vertical = 9.dp)) {
                     Text("ESPNcricinfo मा हेर्नुहोस् ↗", fontFamily = Mukta,
                         fontWeight = FontWeight.Bold, fontSize = 13.5.sp, color = p.blue2)
@@ -534,7 +534,7 @@ private fun PlayerProfileScreen(
             item {
                 Spacer(Modifier.height(8.dp))
                 Box(Modifier.glassTint(RoundedCornerShape(999.dp), GlassTokens.ChipAlpha, base = p.soft)
-                    .clickable {
+                    .pressClickable {
                         openOriginal(context,
                             "https://www.cricinfo.com/cricketers/${pl.id}")
                     }.padding(horizontal = 16.dp, vertical = 9.dp)) {
@@ -586,7 +586,7 @@ private fun matchDateLine(m: SportsData.Match): String {
 private fun NextMatchHero(m: SportsData.Match, bellOn: Boolean, onBell: () -> Unit, onClick: () -> Unit = {}) {
     val p = LocalPalette.current
     Column(Modifier.fillMaxWidth().padding(bottom = 9.dp)
-        .clip(RoundedCornerShape(20.dp)).background(p.heroCard).clickable { onClick() }.padding(18.dp)) {
+        .clip(RoundedCornerShape(20.dp)).background(p.heroCard).pressClickable { onClick() }.padding(18.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.clip(RoundedCornerShape(999.dp)).background(SamacharColors.Red)
                 .padding(horizontal = 10.dp, vertical = 4.dp)) {
@@ -596,9 +596,9 @@ private fun NextMatchHero(m: SportsData.Match, bellOn: Boolean, onBell: () -> Un
             }
             Spacer(Modifier.weight(1f))
             // front bell icon — reminder, not buried in options
-            Box(Modifier.size(42.dp).clip(RoundedCornerShape(13.dp))
+            Box(Modifier.size(48.dp).clip(RoundedCornerShape(13.dp))
                 .background(if (bellOn) SamacharColors.Red else Color.White.copy(alpha = 0.18f))
-                .clickable { onBell() }, contentAlignment = Alignment.Center) {
+                .pressClickable(label = "खेल reminder") { onBell() }, contentAlignment = Alignment.Center) {
                 SIcon(IconKind.BELL, Color.White, 21.dp)
             }
         }
@@ -626,7 +626,7 @@ private fun MatchCard(m: SportsData.Match, bellOn: Boolean = false,
     val live = m.status == SportsData.Status.LIVE
     Column(Modifier.fillMaxWidth().padding(bottom = 9.dp)
         .border(1.5.dp, if (live) SamacharColors.Red else p.line, RoundedCornerShape(16.dp))
-        .glassTint(RoundedCornerShape(16.dp), GlassTokens.CardAlpha).clickable { onClick() }.padding(14.dp)) {
+        .glassTint(RoundedCornerShape(16.dp), GlassTokens.CardAlpha).pressClickable { onClick() }.padding(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (live) {
                 Box(Modifier.clip(RoundedCornerShape(999.dp)).background(SamacharColors.Red)
@@ -655,9 +655,9 @@ private fun MatchCard(m: SportsData.Match, bellOn: Boolean = false,
             }
             if (onBell != null && !m.played) {
                 Spacer(Modifier.width(8.dp))
-                Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp))
+                Box(Modifier.size(48.dp).clip(RoundedCornerShape(12.dp))
                     .background(if (bellOn) SamacharColors.Red else p.soft)
-                    .clickable { onBell() }, contentAlignment = Alignment.Center) {
+                    .pressClickable(label = "खेल reminder") { onBell() }, contentAlignment = Alignment.Center) {
                     SIcon(IconKind.BELL, if (bellOn) Color.White else p.blue2, 19.dp)
                 }
             }

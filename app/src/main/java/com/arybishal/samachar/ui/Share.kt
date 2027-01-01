@@ -93,7 +93,7 @@ fun ShareScreen(state: AppState, onBack: () -> Unit, onRefresh: () -> Unit = {})
                     if (market != null) {
                         val up = market.change >= 0
                         Row(verticalAlignment = Alignment.Bottom) {
-                            Text(npGrouped(market.index, 2), fontFamily = Mukta,
+                            Text(npGrouped(market.index, 2), fontFamily = Mukta, style = TabularNumbers,
                                 fontWeight = FontWeight.ExtraBold, fontSize = 34.sp, color = Color.White)
                             Spacer(Modifier.width(10.dp))
                             Text("${if (up) "▲" else "▼"} ${npGrouped(abs(market.change), 2)} " +
@@ -132,7 +132,7 @@ fun ShareScreen(state: AppState, onBack: () -> Unit, onRefresh: () -> Unit = {})
                         " • delayed data", fontFamily = Mukta, fontSize = 12.5.sp,
                         color = p.muted, modifier = Modifier.weight(1f))
                     Box(Modifier.glassTint(RoundedCornerShape(999.dp), GlassTokens.ChipAlpha, base = p.soft)
-                        .clickable { reloadKey++; onRefresh() }
+                        .pressClickable { reloadKey++; onRefresh() }
                         .padding(horizontal = 12.dp, vertical = 6.dp)) {
                         Text(if (refreshing) "रिफ्रेस हुँदैछ…" else "रिफ्रेस",
                             fontFamily = Mukta, fontWeight = FontWeight.Bold,
@@ -255,7 +255,7 @@ fun ShareScreen(state: AppState, onBack: () -> Unit, onRefresh: () -> Unit = {})
                     Column(Modifier.fillMaxWidth().padding(bottom = 10.dp)
                         
                         .glassTint(RoundedCornerShape(16.dp), GlassTokens.CardAlpha)
-                        .clickable { if (ipo.url.isNotBlank()) openOriginal(context, ipo.url) }
+                        .pressClickable { if (ipo.url.isNotBlank()) openOriginal(context, ipo.url) }
                         .padding(14.dp)) {
                         Text(ipo.company, fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
                             fontSize = 16.sp, color = p.ink)
@@ -276,7 +276,7 @@ fun ShareScreen(state: AppState, onBack: () -> Unit, onRefresh: () -> Unit = {})
                 item {
                     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
                         .background(p.heroCard)
-                        .clickable { openOriginal(context, ShareData.CDSC_RESULT_URL) }
+                        .pressClickable { openOriginal(context, ShareData.CDSC_RESULT_URL) }
                         .padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text("IPO नतिजा हेर्नुहोस् (CDSC)", fontFamily = Mukta,
@@ -366,10 +366,11 @@ private fun StockRow(stock: ShareData.Stock, watched: Boolean, onToggleWatch: ()
                 color = if (up) SamacharColors.Green else SamacharColors.Red)
         }
         Spacer(Modifier.width(10.dp))
-        Box(Modifier.size(36.dp).glassTint(CircleShape, GlassTokens.ChipAlpha, base = p.soft)
-            .clickable { onToggleWatch() }, contentAlignment = Alignment.Center) {
+        Box(Modifier.size(48.dp).pressClickable(label = "watchlist") { onToggleWatch() }, contentAlignment = Alignment.Center) {
+            Box(Modifier.size(36.dp).glassTint(CircleShape, GlassTokens.ChipAlpha, base = p.soft), contentAlignment = Alignment.Center) {
             SIcon(IconKind.STAR, if (watched) SamacharColors.Red else p.muted, 19.dp,
                 filled = watched)
+            }
         }
     }
 }

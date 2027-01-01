@@ -20,6 +20,14 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.*
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -248,20 +256,42 @@ fun AppRoot(state: AppState, onRefresh: () -> Unit, onCheckUpdate: (Boolean) -> 
             topBarSlot.spec?.let { spec -> GlassTopBar(state, spec, backdrop, Modifier.align(Alignment.TopCenter)) }
             BottomNav(state, backdrop, Modifier.align(Alignment.BottomCenter))
         }
-        // article reader overlay
-        state.article?.let { item ->
-            ArticleScreen(state, item, onClose = { state.closeArticle() })
+        // article reader overlay: fade+scale in 180 / out 140, never blocks input
+        var lastArticle by remember { mutableStateOf<NewsItem?>(null) }
+        if (state.article != null) lastArticle = state.article
+        AnimatedVisibility(state.article != null,
+            enter = fadeIn(MotionTokens.tweenOut(MotionTokens.StandardMs)) +
+                scaleIn(MotionTokens.tweenOut(MotionTokens.StandardMs), initialScale = 0.98f),
+            exit = fadeOut(MotionTokens.tweenOut(MotionTokens.FastMs)) +
+                scaleOut(MotionTokens.tweenOut(MotionTokens.FastMs), targetScale = 0.98f)) {
+            lastArticle?.let { item ->
+                ArticleScreen(state, item, onClose = { state.closeArticle() })
+            }
         }
-        if (state.searchOpen) SearchScreen(state)
+        AnimatedVisibility(state.searchOpen,
+            enter = fadeIn(MotionTokens.tweenOut(MotionTokens.StandardMs)),
+            exit = fadeOut(MotionTokens.tweenOut(MotionTokens.FastMs))) {
+            SearchScreen(state)
+        }
         if (state.lockPreview) LockPreview(state) { state.lockPreview = false }
         if (state.showOnboarding) OnboardingScreen {
             state.prefs.onboardingSeen = true
             state.showOnboarding = false
         }
         // toast pill (prototype: Nepali dark pill)
-        AnimatedVisibility(state.toast != null, enter = fadeIn(), exit = fadeOut(),
+        AnimatedVisibility(state.toast != null,
+            enter = slideInVertically(MotionTokens.tweenOut(MotionTokens.StandardMs)) { -it / 2 } + fadeIn(MotionTokens.tweenOut(MotionTokens.StandardMs)),
+            exit = slideOutVertically(MotionTokens.tweenOut(MotionTokens.FastMs)) { -it / 2 } + fadeOut(MotionTokens.tweenOut(MotionTokens.FastMs)),
             modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 80.dp)) {
-            Box(Modifier.glassTint(RoundedCornerShape(999.dp), alpha = GlassTokens.PanelAlpha, base = SamacharColors.Ink)
+            var toastDrag by remember { mutableStateOf(0f) }
+            Box(Modifier.graphicsLayer { translationY = toastDrag.coerceAtMost(0f) }
+                .pointerInput(Unit) {
+                    detectVerticalDragGestures(
+                        onDragEnd = { if (toastDrag < -40f) state.toast = null; toastDrag = 0f },
+                        onDragCancel = { toastDrag = 0f },
+                    ) { _, drag -> toastDrag += drag }
+                }
+                .glassTint(RoundedCornerShape(999.dp), alpha = GlassTokens.PanelAlpha, base = SamacharColors.Ink)
                 .padding(horizontal = 18.dp, vertical = 10.dp)) {
                 Text(state.toast ?: "", fontFamily = Mukta, fontWeight = FontWeight.SemiBold,
                     fontSize = 14.sp, color = Color.White)
@@ -317,7 +347,7 @@ fun GlassTopBar(state: AppState, spec: TopBarSpec, backdrop: SamacharBackdrop?, 
     val p = LocalPalette.current
     Row(
         modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 6.dp)
-            .height(60.dp).glassSurface(RoundedCornerShape(24.dp), backdrop)
+            .heightIn(min = 60.dp).glassSurface(RoundedCornerShape(24.dp), backdrop)
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -345,61 +375,115 @@ fun GlassTopBar(state: AppState, spec: TopBarSpec, backdrop: SamacharBackdrop?, 
 @Composable
 fun BottomNav(state: AppState, backdrop: SamacharBackdrop? = null, modifier: Modifier = Modifier) {
     val p = LocalPalette.current
-    // R2 drag-slide: press-drag without lifting slides the indicator under
-    // the finger (preview), release commits; tap still works per tab.
+    val haptic = rememberHaptic()
+    val reduced = rememberReducedMotion()
+    val scope = rememberCoroutineScope()
+    // v2.0.5 B1-B3: indicator slides 1:1 under finger (tab units),
+    // rubber-band 0.3x past ends, release springs seeded with velocity,
+    // flick >800dp/s commits direction even if distance short.
     var navWidthPx by remember { mutableStateOf(1f) }
-    var dragPreview by remember { mutableStateOf<Tab?>(null) }
+    val indicator = remember { Animatable(Tab.entries.indexOf(state.tab).toFloat()) }
+    var dragging by remember { mutableStateOf(false) }
+    var dragStartTab by remember { mutableStateOf(state.tab) }
     var dragAccum by remember { mutableStateOf(0f) }
     fun commit(tab: Tab) {
+        if (tab != state.tab) haptic()
         state.tab = tab; state.article = null; state.articleHistory = emptyList(); state.clearRoutes()
     }
-    Row(
+    // keep indicator on selected tab when changed by tap/back/deep-link
+    LaunchedEffect(state.tab) {
+        if (!dragging) {
+            val target = Tab.entries.indexOf(state.tab).toFloat()
+            if (kotlin.math.abs(indicator.value - target) > 0.01f) {
+                if (reduced) indicator.snapTo(target)
+                else indicator.animateTo(target, MotionTokens.springSettle())
+            }
+        }
+    }
+    BoxWithConstraints(
         modifier.fillMaxWidth().navigationBarsPadding()
             .padding(horizontal = 14.dp, vertical = 10.dp)
-            .height(64.dp).glassSurface(RoundedCornerShape(999.dp), backdrop)
+            .heightIn(min = 64.dp).glassSurface(RoundedCornerShape(999.dp), backdrop)
             .onSizeChanged { navWidthPx = it.width.toFloat().coerceAtLeast(1f) }
             .draggable(
                 state = rememberDraggableState { delta ->
                     dragAccum += delta
-                    val start = Tab.entries.indexOf(state.tab)
                     val step = navWidthPx / Tab.entries.size
-                    val idx = (start + kotlin.math.round(dragAccum / step).toInt())
-                        .coerceIn(0, Tab.entries.lastIndex)
-                    dragPreview = Tab.entries[idx]
+                    val raw = Tab.entries.indexOf(dragStartTab) + dragAccum / step
+                    val rubber = when {
+                        raw < 0f -> raw * 0.3f
+                        raw > Tab.entries.lastIndex -> Tab.entries.lastIndex + (raw - Tab.entries.lastIndex) * 0.3f
+                        else -> raw
+                    }
+                    scope.launch { indicator.snapTo(rubber) }
                 },
                 orientation = Orientation.Horizontal,
-                onDragStarted = { dragAccum = 0f; dragPreview = state.tab },
-                onDragStopped = {
-                    dragPreview?.let { if (it != state.tab) commit(it) }
-                    dragPreview = null; dragAccum = 0f
+                onDragStarted = {
+                    dragging = true; dragAccum = 0f; dragStartTab = state.tab
+                    scope.launch { indicator.stop() }
+                },
+                onDragStopped = { velocity ->
+                    dragging = false
+                    val step = navWidthPx / Tab.entries.size
+                    val pos = indicator.value
+                    val startIdx = Tab.entries.indexOf(dragStartTab)
+                    val targetIdx = when {
+                        velocity > 800f -> (startIdx + 1).coerceAtMost(Tab.entries.lastIndex)
+                        velocity < -800f -> (startIdx - 1).coerceAtLeast(0)
+                        else -> kotlin.math.round(pos + (velocity / step) * 0.12f)
+                            .toInt().coerceIn(0, Tab.entries.lastIndex)
+                    }
+                    commit(Tab.entries[targetIdx])
+                    scope.launch {
+                        if (reduced) indicator.snapTo(targetIdx.toFloat())
+                        else indicator.animateTo(
+                            targetIdx.toFloat(), MotionTokens.springSettle(),
+                            initialVelocity = velocity / step,
+                        )
+                    }
+                    dragAccum = 0f
                 },
             )
-            .padding(horizontal = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(horizontal = 6.dp, vertical = 4.dp),
     ) {
-        Tab.entries.forEach { tab ->
-            val active = (dragPreview ?: state.tab) == tab
-            Column(
-                Modifier.weight(1f).clip(RoundedCornerShape(999.dp))
-                    .background(if (active) p.glassSurfaceColor().copy(alpha = 0.92f) else Color.Transparent) // FileSpace tab indicator exact
-                    .clickable { commit(tab) }
-                    .padding(top = 5.dp, bottom = 6.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Box {
-                    SIcon(tab.icon, if (active) p.blue else p.ink.copy(alpha = 0.78f), 23.dp)
-                    if (tab == Tab.HUB && state.bookmarks.isNotEmpty()) {
-                        Box(Modifier.align(Alignment.TopEnd).offset(x = 10.dp, y = (-5).dp)
-                            .height(17.dp).widthIn(min = 17.dp).clip(RoundedCornerShape(999.dp))
-                            .background(SamacharColors.Red).padding(horizontal = 4.dp),
-                            contentAlignment = Alignment.Center) {
-                            Text(npNum(state.bookmarks.size), fontFamily = Mukta,
-                                fontWeight = FontWeight.ExtraBold, fontSize = 10.5.sp, color = Color.White)
+        val tabWidth = (maxWidth - 12.dp) / Tab.entries.size
+        // sliding indicator pill behind tabs
+        Box(
+            Modifier.width(tabWidth).heightIn(min = 52.dp)
+                .graphicsLayer { translationX = indicator.value * tabWidth.toPx() }
+                .clip(RoundedCornerShape(999.dp))
+                .background(p.glassSurfaceColor().copy(alpha = 0.92f))
+        )
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Tab.entries.forEach { tab ->
+                val active = state.tab == tab ||
+                    Tab.entries[kotlin.math.round(indicator.value).toInt()
+                        .coerceIn(0, Tab.entries.lastIndex)] == tab
+                Column(
+                    Modifier.weight(1f).heightIn(min = 52.dp)
+                        .pressClickable(role = Role.Tab, label = tab.labelNp, selectedState = state.tab == tab) {
+                            commit(tab)
+                        }
+                        .padding(top = 5.dp, bottom = 6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Box {
+                        SIcon(tab.icon, if (active) p.blue else p.ink.copy(alpha = 0.78f), 23.dp)
+                        if (tab == Tab.HUB && state.bookmarks.isNotEmpty()) {
+                            Box(Modifier.align(Alignment.TopEnd).offset(x = 10.dp, y = (-5).dp)
+                                .height(17.dp).widthIn(min = 17.dp).clip(RoundedCornerShape(999.dp))
+                                .background(SamacharColors.Red).padding(horizontal = 4.dp),
+                                contentAlignment = Alignment.Center) {
+                                Text(if (state.bookmarks.size > 99) "९९+" else npNum(state.bookmarks.size), fontFamily = Mukta,
+                                    fontWeight = FontWeight.ExtraBold, fontSize = 10.5.sp, color = Color.White)
+                            }
                         }
                     }
+                    Text(tab.labelNp, fontFamily = Mukta, fontWeight = FontWeight.Bold, fontSize = 11.5.sp,
+                        color = if (active) p.blue else p.ink.copy(alpha = 0.78f), maxLines = 1,
+                        softWrap = false, overflow = TextOverflow.Ellipsis)
                 }
-                Text(tab.labelNp, fontFamily = Mukta, fontWeight = FontWeight.Bold, fontSize = 11.5.sp,
-                    color = if (active) p.blue else p.ink.copy(alpha = 0.78f), maxLines = 1, softWrap = false)
             }
         }
     }
@@ -437,7 +521,7 @@ fun HomeScreen(state: AppState, onRefresh: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         AppBar(state, "समाचार", "SAMACHAR", clearance = false)
         androidx.compose.material3.pulltorefresh.PullToRefreshBox(
-            isRefreshing = state.refreshing, onRefresh = onRefresh, modifier = Modifier.fillMaxSize(),
+            isRefreshing = state.refreshing, onRefresh = { onRefresh() }, modifier = Modifier.fillMaxSize(),
             indicator = {
                 // bottom pill indicator: never covers utility card values
                 if (state.refreshing) Box(
@@ -460,7 +544,7 @@ fun HomeScreen(state: AppState, onRefresh: () -> Unit) {
                     fontWeight = FontWeight.Bold, fontSize = 13.5.sp, color = p.blue2)
                 Spacer(Modifier.width(9.dp))
                 Row(Modifier.glassTint(RoundedCornerShape(999.dp), GlassTokens.ChipAlpha, base = p.soft)
-                    .clickable { state.navigate("offline") }
+                    .pressClickable { state.navigate("offline") }
                     .padding(horizontal = 10.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Text("📥 ${npNum(state.offlineCount)} offline सुरक्षित",
@@ -480,9 +564,13 @@ fun HomeScreen(state: AppState, onRefresh: () -> Unit) {
                 item {
         // breaking strip (full-bleed, scrolls under glass top bar)
         if (breaking != null) {
+            val reducedMotion = rememberReducedMotion()
+            var pulseOn by remember(breaking.id) { mutableStateOf(true) }
+            LaunchedEffect(breaking.id) { kotlinx.coroutines.delay(4200); pulseOn = false }
             val pulse = rememberInfiniteTransition(label = "pulse")
-            val alpha by pulse.animateFloat(1f, 0.35f,
+            val pulseAlpha by pulse.animateFloat(1f, 0.35f,
                 infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "pulseAlpha")
+            val alpha = if (reducedMotion || !pulseOn) 1f else pulseAlpha
             Row(
                 Modifier.layout { measurable, constraints ->
                         val extra = 32.dp.roundToPx()
@@ -493,7 +581,7 @@ fun HomeScreen(state: AppState, onRefresh: () -> Unit) {
                             placeable.placeRelative(-extra / 2, 0)
                         }
                     }.padding(top = 8.dp).background(SamacharColors.Red)
-                    .clickable { state.openArticle(breaking) }
+                    .pressClickable { state.openArticle(breaking) }
                     .heightIn(min = 40.dp).padding(horizontal = 14.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -517,14 +605,7 @@ fun HomeScreen(state: AppState, onRefresh: () -> Unit) {
                     Spacer(Modifier.height(12.dp))
                 }
                 if (state.loading && state.news.isEmpty()) {
-                    item {
-                        Column(Modifier.fillMaxWidth().padding(vertical = 40.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally) {
-                            CircularProgressIndicator(color = SamacharColors.Red)
-                            Spacer(Modifier.height(12.dp))
-                            Text("ताजा समाचार लोड हुँदैछ…", fontFamily = Mukta, color = p.muted)
-                        }
-                    }
+                    item { HomeSkeleton() }
                 } else if (state.news.isEmpty()) {
                     item {
                         Column(Modifier.fillMaxWidth().padding(vertical = 36.dp),
@@ -534,7 +615,7 @@ fun HomeScreen(state: AppState, onRefresh: () -> Unit) {
                             Text("इन्टरनेट जाँच गरेर फेरि प्रयास गर्नुहोस्।", fontFamily = Mukta, color = p.muted)
                             Spacer(Modifier.height(14.dp))
                             Box(Modifier.clip(RoundedCornerShape(13.dp)).background(SamacharColors.Red)
-                                .clickable { onRefresh() }.padding(horizontal = 22.dp, vertical = 11.dp)) {
+                                .pressClickable { onRefresh() }.padding(horizontal = 22.dp, vertical = 11.dp)) {
                                 Text("फेरि प्रयास", fontFamily = Mukta, fontWeight = FontWeight.ExtraBold, color = Color.White)
                             }
                         }
@@ -556,7 +637,7 @@ fun HomeScreen(state: AppState, onRefresh: () -> Unit) {
                     Spacer(Modifier.height(18.dp))
                     SectionHead("ताजा समाचार") {
                         Row(Modifier.glassTint(RoundedCornerShape(999.dp), GlassTokens.ChipAlpha, base = p.soft)
-                            .clickable { onRefresh() }.padding(horizontal = 12.dp, vertical = 6.dp),
+                            .pressClickable { onRefresh() }.padding(horizontal = 12.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically) {
                             SIcon(IconKind.REFRESH, p.blue2, 15.dp)
                             Spacer(Modifier.width(5.dp))
@@ -649,10 +730,10 @@ fun UtilityStrip(state: AppState) {
 fun UtilityTile(modifier: Modifier, label: String, value: String, sub: String, onClick: () -> Unit) {
     val p = LocalPalette.current
     Column(modifier.glassTint(RoundedCornerShape(14.dp), GlassTokens.ChipAlpha, base = p.soft)
-        .clickable { onClick() }.padding(horizontal = 10.dp, vertical = 11.dp)) {
+        .pressClickable { onClick() }.padding(horizontal = 10.dp, vertical = 11.dp)) {
         Text(label, fontFamily = Mukta, fontWeight = FontWeight.Bold, fontSize = 11.5.sp, color = p.muted,
             maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(value, fontFamily = Mukta, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, color = p.blue,
+        Text(value, fontFamily = Mukta, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, color = p.blue, style = TabularNumbers,
             maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(sub, fontFamily = Mukta, fontSize = 11.sp, color = p.muted,
             maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -661,7 +742,7 @@ fun UtilityTile(modifier: Modifier, label: String, value: String, sub: String, o
 
 @Composable
 fun HeroCard(item: NewsItem, onClick: () -> Unit) {
-    Box(Modifier.fillMaxWidth().height(212.dp).clip(RoundedCornerShape(20.dp)).clickable { onClick() }) {
+    Box(Modifier.fillMaxWidth().height(212.dp).clip(RoundedCornerShape(20.dp)).pressClickable(label = "${item.title}, ${item.sourceName}") { onClick() }) {
         NewsImage(item.imageUrl, Modifier.fillMaxSize(), item.sourceName)
         HeroGradient()
         Column(Modifier.align(Alignment.BottomStart).padding(16.dp)) {
@@ -680,7 +761,7 @@ fun HeroCard(item: NewsItem, onClick: () -> Unit) {
 fun PardeshBanner(state: AppState, aedRate: Double?, onClick: () -> Unit) {
     val p = LocalPalette.current
     val img = state.news.firstOrNull { it.category == "परदेश" && it.imageUrl != null }?.imageUrl
-    Box(Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(20.dp)).clickable { onClick() }) {
+    Box(Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(20.dp)).pressClickable { onClick() }) {
         NewsImage(img, Modifier.fillMaxSize(), "परदेश")
         Box(Modifier.fillMaxSize().background(
             androidx.compose.ui.graphics.Brush.horizontalGradient(
@@ -825,7 +906,8 @@ fun ArticleScreen(state: AppState, item: NewsItem, onClose: () -> Unit) {
             })
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(p.line))
-        LazyColumn(state = state.listState("article:" + item.id), modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 30.dp)) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        LazyColumn(state = state.listState("article:" + item.id), modifier = Modifier.fillMaxHeight().widthIn(max = 680.dp), contentPadding = PaddingValues(bottom = 30.dp)) {
             item {
                 NewsImage(item.imageUrl, Modifier.fillMaxWidth().height(222.dp), item.sourceName)
                 Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 18.dp)) {
@@ -853,7 +935,7 @@ fun ArticleScreen(state: AppState, item: NewsItem, onClose: () -> Unit) {
                     // the downloaded Nepali voice, play/pause state right here.
                     Row(Modifier.fillMaxWidth().heightIn(min = 58.dp)
                         .clip(RoundedCornerShape(15.dp)).background(SamacharColors.Red)
-                        .clickable {
+                        .pressClickable {
                             when {
                                 NepaliVoicePlayer.activeId == item.id ->
                                     NepaliVoicePlayer.togglePause()
@@ -921,7 +1003,7 @@ fun ArticleScreen(state: AppState, item: NewsItem, onClose: () -> Unit) {
                             Text(timeAgoNp(item.publishedAt), fontFamily = Mukta, fontSize = 12.5.sp, color = p.muted)
                         }
                         Row(Modifier.glassTint(RoundedCornerShape(999.dp), GlassTokens.CardAlpha)
-                            .clickable { openOriginal(context, item.link) }
+                            .pressClickable { openOriginal(context, item.link) }
                             .padding(horizontal = 12.dp, vertical = 7.dp),
                             verticalAlignment = Alignment.CenterVertically) {
                             Text("Original मा पढ्नुहोस्", fontFamily = Mukta, fontWeight = FontWeight.Bold,
@@ -1019,22 +1101,27 @@ fun ArticleScreen(state: AppState, item: NewsItem, onClose: () -> Unit) {
                 }
             }
         }
+        }
     }
 }
 
 @Composable
 fun ToolTextButton(label: String, onClick: () -> Unit) {
     val p = LocalPalette.current
-    Box(Modifier.size(40.dp).glassTint(RoundedCornerShape(12.dp), GlassTokens.ChipAlpha, base = p.soft).clickable { onClick() },
+    Box(Modifier.size(48.dp).pressClickable(label = label) { onClick() },
         contentAlignment = Alignment.Center) {
-        Text(label, fontFamily = Mukta, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, color = p.blue)
+        Box(Modifier.size(40.dp).glassTint(RoundedCornerShape(12.dp), GlassTokens.ChipAlpha, base = p.soft),
+            contentAlignment = Alignment.Center) {
+            Text(label, fontFamily = Mukta, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, color = p.blue)
+        }
     }
 }
 
 @Composable
 fun ActionButton(modifier: Modifier, label: String, icon: IconKind, bg: Color, fg: Color, onClick: () -> Unit) {
-    Row(modifier.heightIn(min = 46.dp).clip(RoundedCornerShape(13.dp)).background(bg)
-        .clickable { onClick() }.padding(horizontal = 10.dp, vertical = 11.dp),
+    val haptic = rememberHaptic()
+    Row(modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(13.dp)).background(bg)
+        .pressClickable(label = label) { haptic(); onClick() }.padding(horizontal = 10.dp, vertical = 11.dp),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
         SIcon(icon, fg, 19.dp)
         Spacer(Modifier.width(7.dp))
@@ -1074,7 +1161,7 @@ fun SearchScreen(state: AppState) {
     val results = if (q.isBlank()) emptyList() else searchable.filter {
         it.title.contains(q, true) || it.summary.contains(q, true) || it.sourceName.contains(q, true)
     }
-    Column(Modifier.fillMaxSize().background(p.bg)) {
+    Column(Modifier.fillMaxSize().background(p.bg).imePadding()) {
         Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically) {
             IconButtonBox(IconKind.BACK, onClick = { state.searchOpen = false; state.searchQuery = "" })
@@ -1096,7 +1183,7 @@ fun SearchScreen(state: AppState) {
                     )
                 }
                 if (state.searchQuery.isNotEmpty()) {
-                    Box(Modifier.clickable { state.searchQuery = "" }) { SIcon(IconKind.X, p.muted, 18.dp) }
+                    Box(Modifier.size(48.dp).pressClickable(label = "खोज मेटाउनुहोस्") { state.searchQuery = "" }, contentAlignment = Alignment.Center) { SIcon(IconKind.X, p.muted, 18.dp) }
                 }
             }
         }
@@ -1145,7 +1232,7 @@ fun LockPreview(state: AppState, onClose: () -> Unit) {
                 Text("Samachar सूचना नमुना", fontFamily = Mukta, fontWeight = FontWeight.Bold,
                     fontSize = 13.sp, color = Color.White.copy(alpha = 0.85f))
                 Box(Modifier.clip(CircleShape).background(Color.White.copy(alpha = 0.2f))
-                    .clickable { onClose() }.padding(8.dp)) {
+                    .size(48.dp).pressClickable(label = "बन्द गर्नुहोस्") { onClose() }.padding(8.dp), contentAlignment = Alignment.Center) {
                     SIcon(IconKind.X, Color.White, 18.dp)
                 }
             }
@@ -1182,7 +1269,7 @@ fun LockPreview(state: AppState, onClose: () -> Unit) {
 @Composable
 fun NotifCard(tag: String, title: String, body: String, onClick: () -> Unit) {
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp))
-        .background(Color(0xEBF8FAFD)).clickable { onClick() }.padding(15.dp)) {
+        .background(Color(0xEBF8FAFD)).pressClickable { onClick() }.padding(15.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             LogoMark(22.dp)
             Spacer(Modifier.width(8.dp))

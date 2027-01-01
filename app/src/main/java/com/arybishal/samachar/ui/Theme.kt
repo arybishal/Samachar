@@ -18,7 +18,7 @@ object SamacharColors {
     val Blue2 = Color(0xFF14479C)
     val Red = Color(0xFFC8102E)
     val Ink = Color(0xFF16233A)
-    val Muted = Color(0xFF64748F)
+    val Muted = Color(0xFF55677F) // v2.0.5 contrast AA step
     val Line = Color(0xFFE3E9F2)
     val Soft = Color(0xFFEEF3FA)
     val Card = Color(0xFFFFFFFF)

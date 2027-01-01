@@ -133,7 +133,7 @@ fun LibraryScreen(state: AppState, initialCategory: String, onBack: () -> Unit) 
                 Column(Modifier.fillMaxWidth().padding(bottom = 11.dp)
                     
                     .glassTint(RoundedCornerShape(18.dp), GlassTokens.CardAlpha)
-                    .clickable { openId = item.id }.padding(15.dp)) {
+                    .pressClickable { openId = item.id }.padding(15.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(46.dp).glassTint(RoundedCornerShape(13.dp), GlassTokens.ChipAlpha, base = p.soft),
                             contentAlignment = Alignment.Center) {
@@ -208,7 +208,7 @@ fun LibraryScreen(state: AppState, initialCategory: String, onBack: () -> Unit) 
 
 @Composable
 private fun SmallButton(label: String, bg: Color, fg: Color, onClick: () -> Unit) {
-    Box(Modifier.clip(RoundedCornerShape(999.dp)).background(bg).clickable { onClick() }
+    Box(Modifier.clip(RoundedCornerShape(999.dp)).background(bg).pressClickable { onClick() }
         .padding(horizontal = 13.dp, vertical = 8.dp)) {
         Text(label, fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
             fontSize = 13.sp, color = fg)
@@ -287,7 +287,7 @@ fun LibraryReader(state: AppState, item: LibraryData.Item, onBack: () -> Unit) {
             Spacer(Modifier.width(7.dp))
             Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp))
                 .background(if (bookmarked) SamacharColors.Red else p.soft)
-                .clickable {
+                .pressClickable {
                     bookmarked = !bookmarked
                     state.toast = if (bookmarked) "Bookmark भयो" else "Bookmark हटाइयो"
                 }, contentAlignment = Alignment.Center) {
@@ -380,7 +380,7 @@ fun LibraryReader(state: AppState, item: LibraryData.Item, onBack: () -> Unit) {
                     refs.forEachIndexed { i, r ->
                         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(11.dp))
                             .background(if (i == chapterIdx) p.soft else Color.Transparent)
-                            .clickable {
+                            .pressClickable {
                                 chapterIdx = i; showChapters = false
                                 scope.launch { listState.scrollToItem(0) }
                             }.padding(horizontal = 12.dp, vertical = 10.dp),

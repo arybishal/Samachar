@@ -98,7 +98,7 @@ fun PatroScreen(state: AppState, onBack: (() -> Unit)? = null) {
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Box(Modifier.size(38.dp).clip(CircleShape)
-                            .background(p.soft).clickable {
+                            .background(p.soft).pressClickable {
                                 if (month == 1) { month = 12; year-- } else month--
                             }, contentAlignment = Alignment.Center) {
                             Text("‹", fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
@@ -113,7 +113,7 @@ fun PatroScreen(state: AppState, onBack: (() -> Unit)? = null) {
                                 fontFamily = Mukta, fontSize = 12.5.sp, color = p.muted)
                         }
                         Box(Modifier.size(38.dp).clip(CircleShape)
-                            .background(p.soft).clickable {
+                            .background(p.soft).pressClickable {
                                 if (month == 12) { month = 1; year++ } else month++
                             }, contentAlignment = Alignment.Center) {
                             Text("›", fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
@@ -225,7 +225,7 @@ private fun LiveClockText() {
     }
     Text(npDigits(String.format(java.util.Locale.US, "%d:%02d:%02d", now.hour, now.minute, now.second)) +
         " नेपाल समय",
-        fontFamily = Mukta, fontWeight = FontWeight.Bold, fontSize = 13.sp,
+        fontFamily = Mukta, fontWeight = FontWeight.Bold, fontSize = 13.sp, style = TabularNumbers,
         color = Color.White.copy(alpha = 0.9f))
 }
 

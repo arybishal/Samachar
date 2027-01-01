@@ -152,7 +152,7 @@ fun NepaliVoiceCard(state: AppState) {
 
 @Composable
 fun VoiceButton(label: String, bg: Color, fg: Color, onClick: () -> Unit) {
-    Box(Modifier.clip(RoundedCornerShape(999.dp)).background(bg).clickable { onClick() }
+    Box(Modifier.clip(RoundedCornerShape(999.dp)).background(bg).pressClickable { onClick() }
         .padding(horizontal = 14.dp, vertical = 9.dp)) {
         Text(label, fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
             fontSize = 13.5.sp, color = fg)

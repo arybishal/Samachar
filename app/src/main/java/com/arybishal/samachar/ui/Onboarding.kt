@@ -89,8 +89,8 @@ fun OnboardingScreen(onDone: () -> Unit) {
                 }
                 if (page < SLIDES.lastIndex) {
                     Box(Modifier.glassTint(RoundedCornerShape(999.dp), GlassTokens.ChipAlpha, base = p.soft)
-                        .clickable { onDone() }
-                        .padding(horizontal = 16.dp, vertical = 8.dp)) {
+                        .pressClickable { onDone() }
+                        .heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
                         Text("छोड्नुहोस्", fontFamily = Mukta, fontWeight = FontWeight.Bold,
                             fontSize = 14.sp, color = p.muted)
                     }
@@ -99,8 +99,9 @@ fun OnboardingScreen(onDone: () -> Unit) {
             HorizontalPager(state = pager, modifier = Modifier.weight(1f)) { i ->
                 val slide = SLIDES[i]
                 val offset = (pager.currentPage - i) + pager.currentPageOffsetFraction
+                val reduced = rememberReducedMotion()
                 val scale by animateFloatAsState(
-                    if (abs(offset) < 0.5f) 1f else 0.92f, tween(350), label = "slideScale")
+                    if (reduced || abs(offset) < 0.5f) 1f else 0.92f, MotionTokens.tweenOut(MotionTokens.SlowMs), label = "slideScale")
                 Column(
                     Modifier.fillMaxSize().graphicsLayer {
                         scaleX = scale; scaleY = scale
@@ -157,18 +158,25 @@ fun OnboardingScreen(onDone: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically) {
                 SLIDES.indices.forEach { i ->
                     val active = i == page
-                    val w by animateDpAsState(if (active) 30.dp else 9.dp, tween(300), label = "dot")
+                    val dotScale by animateFloatAsState(if (active) 1f else 0.3f,
+                        MotionTokens.tweenOut(MotionTokens.SlowMs), label = "dot")
                     val c by animateColorAsState(
-                        if (active) SamacharColors.Red else p.line, tween(300), label = "dotC")
-                    Box(Modifier.padding(horizontal = 3.5.dp).height(9.dp).width(w)
-                        .clip(RoundedCornerShape(999.dp)).background(c)
-                        .clickable { scope.launch { pager.animateScrollToPage(i) } })
+                        if (active) SamacharColors.Red else p.line,
+                        MotionTokens.tweenOut(MotionTokens.SlowMs), label = "dotC")
+                    // fixed 30dp track, scaleX only (no layout animation), 48dp target
+                    Box(Modifier.padding(horizontal = 3.5.dp).size(width = 30.dp, height = 48.dp)
+                        .pressClickable(label = "पृष्ठ ${npNum(i + 1)}") { scope.launch { pager.animateScrollToPage(i) } },
+                        contentAlignment = Alignment.Center) {
+                        Box(Modifier.width(30.dp).height(9.dp)
+                            .graphicsLayer { scaleX = dotScale }
+                            .clip(RoundedCornerShape(999.dp)).background(c))
+                    }
                 }
             }
             Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
                 .background(Brush.horizontalGradient(
                     listOf(SamacharColors.Blue, SamacharColors.Blue2)))
-                .clickable {
+                .pressClickable {
                     if (page < SLIDES.lastIndex)
                         scope.launch { pager.animateScrollToPage(page + 1) }
                     else onDone()

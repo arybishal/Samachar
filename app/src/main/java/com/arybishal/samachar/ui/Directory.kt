@@ -68,7 +68,7 @@ fun DirectorySearch(query: String, hint: String, onChange: (String) -> Unit) {
                 modifier = Modifier.fillMaxWidth())
         }
         if (query.isNotEmpty())
-            Box(Modifier.clickable { onChange("") }) { SIcon(IconKind.X, p.muted, 18.dp) }
+            Box(Modifier.size(48.dp).pressClickable(label = "खोज मेटाउनुहोस्") { onChange("") }, contentAlignment = Alignment.Center) { SIcon(IconKind.X, p.muted, 18.dp) }
     }
 }
 
@@ -110,7 +110,7 @@ fun DirEntryCard(e: DirectoryData.Entry) {
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 actions.forEach { (label, act) ->
                     Box(Modifier.glassTint(RoundedCornerShape(999.dp), GlassTokens.ChipAlpha, base = p.soft)
-                        .clickable { act() }.padding(horizontal = 13.dp, vertical = 7.dp)) {
+                        .pressClickable { act() }.padding(horizontal = 13.dp, vertical = 7.dp)) {
                         Text(label, fontFamily = Mukta, fontWeight = FontWeight.Bold,
                             fontSize = 13.sp, color = p.blue2, maxLines = 1,
                             overflow = TextOverflow.Ellipsis)
@@ -150,7 +150,7 @@ fun DirectoryScreen(
     var filter by remember { mutableStateOf("सबै") }
     val filters = remember(groups) { listOf("सबै") + groups.map { it.title } }
     val q = query.trim()
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().imePadding()) {
         SubBar(titleNp, subEn, onBack)
         LazyColumn(state = state.listState(listKey),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 110.dp)) {

@@ -151,7 +151,7 @@ fun PhonePriceScreen(state: AppState, back: () -> Unit) {
                         fontFamily = Mukta, fontSize = 13.sp, color = p.muted,
                         modifier = Modifier.weight(1f))
                     Box(Modifier.glassTint(RoundedCornerShape(999.dp), GlassTokens.ChipAlpha, base = p.soft)
-                        .clickable { sortAsc = !sortAsc }
+                        .pressClickable { sortAsc = !sortAsc }
                         .padding(horizontal = 13.dp, vertical = 7.dp)) {
                         Text(if (sortAsc) "मूल्य: सस्तो → महँगो" else "मूल्य: महँगो → सस्तो",
                             fontFamily = Mukta, fontWeight = FontWeight.Bold,
@@ -190,7 +190,7 @@ fun PhonePriceScreen(state: AppState, back: () -> Unit) {
                         Spacer(Modifier.height(14.dp))
                         Box(Modifier.clip(RoundedCornerShape(13.dp))
                             .background(SamacharColors.Blue)
-                            .clickable { load(force = true) }
+                            .pressClickable { load(force = true) }
                             .padding(horizontal = 22.dp, vertical = 11.dp)) {
                             Text("फेरि प्रयास गर्नुहोस्", fontFamily = Mukta,
                                 fontWeight = FontWeight.ExtraBold, fontSize = 14.5.sp,
@@ -229,7 +229,7 @@ fun PhonePriceScreen(state: AppState, back: () -> Unit) {
                         lineHeight = 20.sp, color = p.muted)
                     Spacer(Modifier.height(10.dp))
                     Box(Modifier.glassTint(RoundedCornerShape(999.dp), GlassTokens.ChipAlpha, base = p.soft)
-                        .clickable { openOriginal(context, PhoneData.SOURCE_URL) }
+                        .pressClickable { openOriginal(context, PhoneData.SOURCE_URL) }
                         .padding(horizontal = 13.dp, vertical = 7.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             SIcon(IconKind.EXTERNAL, p.blue2, 15.dp)
@@ -275,7 +275,7 @@ private fun PhoneCard(phone: Phone, selected: Boolean, onCompare: () -> Unit, on
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(Modifier.clip(RoundedCornerShape(999.dp))
                 .background(if (selected) SamacharColors.Red else p.soft)
-                .clickable { onCompare() }
+                .pressClickable { onCompare() }
                 .padding(horizontal = 13.dp, vertical = 7.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (selected) {
@@ -287,7 +287,7 @@ private fun PhoneCard(phone: Phone, selected: Boolean, onCompare: () -> Unit, on
                 }
             }
             Box(Modifier.glassTint(RoundedCornerShape(999.dp), GlassTokens.ChipAlpha, base = p.soft)
-                .clickable { onSource() }
+                .pressClickable { onSource() }
                 .padding(horizontal = 13.dp, vertical = 7.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     SIcon(IconKind.EXTERNAL, p.blue2, 14.dp)
@@ -313,7 +313,7 @@ private fun CompareCard(a: Phone, b: Phone, onClear: () -> Unit) {
             Text("तुलना", fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
                 fontSize = 17.sp, color = p.ink, modifier = Modifier.weight(1f))
             Box(Modifier.glassTint(RoundedCornerShape(999.dp), GlassTokens.ChipAlpha, base = p.soft)
-                .clickable { onClear() }.padding(horizontal = 12.dp, vertical = 6.dp)) {
+                .pressClickable { onClear() }.padding(horizontal = 12.dp, vertical = 6.dp)) {
                 Text("हटाउनुहोस्", fontFamily = Mukta, fontWeight = FontWeight.Bold,
                     fontSize = 12.5.sp, color = p.blue2)
             }
