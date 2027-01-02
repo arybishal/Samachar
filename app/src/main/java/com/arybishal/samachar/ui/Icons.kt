@@ -18,7 +18,7 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-enum class IconKind { HOME, SUN, GLOBE, BOOKMARK, SETTINGS, SEARCH, BELL, BACK, MOON, SHARE, LISTEN, REFRESH, SHIELD, CLOCK, CHEVRON, CHECK, STAR, X, EXTERNAL, RADIO, TV, CALENDAR, GRID, PLAY, PAUSE, HEART, PHONE, CHART, CONVERT, LAYERS, PLUS, TRASH, TROPHY, WALLET, PLANE, DOC, ALERT }
+enum class IconKind { HOME, SUN, GLOBE, BOOKMARK, SETTINGS, SEARCH, BELL, BACK, MOON, SHARE, REFRESH, SHIELD, CLOCK, CHEVRON, CHECK, STAR, X, EXTERNAL, RADIO, TV, CALENDAR, GRID, PLAY, PAUSE, HEART, PHONE, CHART, CONVERT, LAYERS, PLUS, TRASH, TROPHY, WALLET, PLANE, DOC, ALERT }
 
 /** Prototype-style stroke line icons (24 viewBox, ~2.1 stroke, round caps). */
 @Composable
@@ -89,11 +89,6 @@ fun SIcon(kind: IconKind, color: Color, size: Dp = 23.dp, filled: Boolean = fals
             IconKind.SHARE -> {
                 circle(6f, 12f, 2.6f); circle(17.5f, 5.5f, 2.6f); circle(17.5f, 18.5f, 2.6f)
                 line(8.4f, 10.8f, 15.1f, 6.7f); line(8.4f, 13.2f, 15.1f, 17.3f)
-            }
-            IconKind.LISTEN -> path {
-                moveTo(4f * s, 10f * s); lineTo(8f * s, 10f * s); lineTo(14f * s, 5f * s)
-                lineTo(14f * s, 19f * s); lineTo(8f * s, 14f * s); lineTo(4f * s, 14f * s); close()
-                moveTo(17f * s, 9f * s); quadraticBezierTo(19.5f * s, 12f * s, 17f * s, 15f * s)
             }
             IconKind.REFRESH -> {
                 drawArc(color, -40f, 290f, false, p(4.5f, 4.5f), Size(15f * s, 15f * s), style = stroke)

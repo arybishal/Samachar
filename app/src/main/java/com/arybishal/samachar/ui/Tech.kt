@@ -63,7 +63,7 @@ private fun TechListScreen(state: AppState, gadgetsOnly: Boolean,
         ) {
             LazyColumn(state = state.listState(if (gadgetsOnly) "gadgets" else "nepaltech"),
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 110.dp)) {
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 140.dp)) {
                 item {
                     Text(
                         if (gadgetsOnly)

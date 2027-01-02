@@ -27,6 +27,22 @@ class SamacharApp : Application() {
         // Launch-path audit (AGENTS.md lesson): non-essential startup work
         // is guarded so a worker/notification failure can never crash launch.
         try { ImageCache.diskDir = java.io.File(cacheDir, "images") } catch (_: Throwable) { }
+        // v2.0.6: audio (Listen/Nepali voice) removed — delete the old
+        // downloaded voice pack + stale settings once, off the main thread,
+        // guarded so it can never block or crash launch.
+        try {
+            Thread {
+                try { java.io.File(filesDir, "voice").deleteRecursively() } catch (_: Throwable) { }
+                try {
+                    getSharedPreferences("samachar", MODE_PRIVATE).edit()
+                        .remove("voiceSpeed").apply()
+                } catch (_: Throwable) { }
+                try {
+                    getSystemService(android.app.NotificationManager::class.java)
+                        ?.deleteNotificationChannel("nepali_voice")
+                } catch (_: Throwable) { }
+            }.start()
+        } catch (_: Throwable) { }
         try { Notify.ensureChannels(this) } catch (_: Throwable) { }
         try { Notify.scheduleAll(this, Prefs(this)) } catch (_: Throwable) { }
         try { AutoRefreshWorker.schedule(this, Prefs(this)) } catch (_: Throwable) { }

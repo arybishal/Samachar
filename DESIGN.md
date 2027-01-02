@@ -35,7 +35,7 @@ title 16.5sp/1.42/700, source meta blue2 → Pardesh banner radius20 image 150, 
 Top bar back/title/font−/font+/dark (40dp radius12 tools) → hero 222dp → body pad 18/20/30 →
 red chip → serif H1 26sp/1.42/800 → lede 17sp/1.7 muted → source card soft radius14
 (avatar 36 radius10 blue initial, source name, "Original मा पढ्नुहोस्" blue2) →
-actions: सुन्नुहोस् red primary, Save, Share (radius13, min-height 46; saved state blue) →
+actions: Save, Share (radius13, min-height 46; saved state blue) →
 prose default 17.5sp (range 15–21), line-height 1.85 → dashed no-ads box border `#B9CBE4`,
 green shield → सम्बन्धित समाचार list.
 
@@ -88,12 +88,7 @@ sample notes/labels, hardcoded sample content, seeded saved items, placeholder w
   (ग्याजेट्स, नेपाल टेक, मोबाइल मूल्य) — tech screens reuse SubBar, source
   chips, NewsRow, hero-card phone-price banner, source list card.
 
-- v1.6.0 Nepali voice: reader headline muni TOP ma full-width red
-  (radius15, min-height 58) "▶ समाचार सुन्नुहोस् / नेपाली आवाज" button —
-  play/pause/preparing state tyahi button ma; prompt/player bar tyasko
-  muni, source card ra Save/Share tespachhi. Settings ma "नेपाली आवाज"
-  card (download progress/cancel/delete/speed chips/test) ustai card
-  design ma. Library reader ma red "🎙 सुन्नुहोस्" button.
+- v2.0.6: audio feature removed (user order) — reader/library ma Listen button chhaina, Settings voice card chhaina; radio/TV उपयोगी ma ustai.
 
 - v1.8.0 khelkud: cricket first — next-match hero card (heroCard radius20,
   red countdown pill, front bell icon 42dp radius13 top-right, reminder
@@ -139,7 +134,7 @@ sample notes/labels, hardcoded sample content, seeded saved items, placeholder w
   cause of stale sports); per-section cache merge; never invent
   stats — career stats link out (no live JSON source).
 - Morning 7AM WiFi-only fresh replace: WiFi भए मात्र old news delete
-  + नयाँ update; WiFi नभए पुरानो सुरक्षित (bookmarks/voice/library
+  + नयाँ update; WiFi नभए पुरानो सुरक्षित (bookmarks/library
   कहिल्यै delete हुँदैन).
 
 ## Taste rules (learn-taste, 2027-01-01 skills comparison)

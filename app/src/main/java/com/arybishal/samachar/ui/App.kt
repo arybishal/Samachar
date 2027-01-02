@@ -14,7 +14,6 @@ import androidx.compose.foundation.gestures.Orientation
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.speech.tts.TextToSpeech
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.*
@@ -57,7 +56,6 @@ import com.arybishal.samachar.BuildConfig
 import com.arybishal.samachar.data.*
 import com.arybishal.samachar.update.UpdateInfo
 import com.arybishal.samachar.update.Updater
-import com.arybishal.samachar.voice.NepaliVoicePlayer
 import com.arybishal.samachar.work.Notify
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -249,7 +247,7 @@ fun AppRoot(state: AppState, onRefresh: () -> Unit, onCheckUpdate: (Boolean) -> 
                 }
             }
             // R12: content scrolls edge-to-edge UNDER floating glass nav;
-            // lists carry 110dp bottom clearance so last row never clips.
+            // lists carry 140dp bottom clearance so last row never clips.
         }
         // Glass chrome: siblings ABOVE recorded layer (max 2 real-blur surfaces)
         if (showChrome) {
@@ -364,9 +362,9 @@ fun GlassTopBar(state: AppState, spec: TopBarSpec, backdrop: SamacharBackdrop?, 
             Wordmark(spec.titleNp, spec.subEn)
             Spacer(Modifier.weight(1f))
             if (spec.showActions) {
-                IconButtonBox(IconKind.SEARCH, onClick = { state.searchOpen = true })
+                IconButtonBox(IconKind.SEARCH, onClick = { state.searchOpen = true }, plain = true)
                 Spacer(Modifier.width(9.dp))
-                IconButtonBox(IconKind.BELL, onClick = { state.lockPreview = true })
+                IconButtonBox(IconKind.BELL, onClick = { state.lockPreview = true }, plain = true)
             }
         }
     }
@@ -444,9 +442,9 @@ fun BottomNav(state: AppState, backdrop: SamacharBackdrop? = null, modifier: Mod
                     dragAccum = 0f
                 },
             )
-            .padding(horizontal = 6.dp, vertical = 4.dp),
+            .padding(horizontal = 10.dp, vertical = 4.dp),
     ) {
-        val tabWidth = (maxWidth - 12.dp) / Tab.entries.size
+        val tabWidth = (maxWidth - 20.dp) / Tab.entries.size
         // sliding indicator pill behind tabs
         Box(
             Modifier.width(tabWidth).heightIn(min = 52.dp)
@@ -480,9 +478,11 @@ fun BottomNav(state: AppState, backdrop: SamacharBackdrop? = null, modifier: Mod
                             }
                         }
                     }
-                    Text(tab.labelNp, fontFamily = Mukta, fontWeight = FontWeight.Bold, fontSize = 11.5.sp,
+                    Text(tab.labelNp, fontFamily = Mukta, fontWeight = FontWeight.Bold, fontSize = 11.sp,
                         color = if (active) p.blue else p.ink.copy(alpha = 0.78f), maxLines = 1,
-                        softWrap = false, overflow = TextOverflow.Ellipsis)
+                        softWrap = false, overflow = TextOverflow.Ellipsis,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 1.dp))
                 }
             }
         }
@@ -534,7 +534,7 @@ fun HomeScreen(state: AppState, onRefresh: () -> Unit) {
             },
         ) {
             val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-            LazyColumn(state = state.listState("home"), modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = statusTop + 84.dp, bottom = 132.dp)) {
+            LazyColumn(state = state.listState("home"), modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = statusTop + 84.dp, bottom = 150.dp)) {
                 item {
         // dateline + offline count chip (v1.5.0 user request: date ko side
         // ma kati ota news offline chha dekhine; tap -> Offline screen)
@@ -626,12 +626,16 @@ fun HomeScreen(state: AppState, onRefresh: () -> Unit) {
                 }
                 item {
                     Spacer(Modifier.height(16.dp))
-                    // wrapping category chips (prototype: wrap, not scroll)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        CATEGORIES.forEach { cat ->
-                            val has = cat == "मुख्य" || state.news.any { it.category == cat }
-                            if (has) CategoryChip(cat, state.category == cat) { state.category = cat }
+                    // v2.0.6: single horizontal chip row — wrapping 2nd row
+                    // sat under the floating bottom nav on the home screen
+                    androidx.compose.foundation.lazy.LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        contentPadding = PaddingValues(end = 8.dp),
+                    ) {
+                        items(CATEGORIES.filter { cat ->
+                            cat == "मुख्य" || state.news.any { it.category == cat }
+                        }) { cat ->
+                            CategoryChip(cat, state.category == cat) { state.category = cat }
                         }
                     }
                     Spacer(Modifier.height(18.dp))
@@ -682,12 +686,12 @@ fun UtilityStrip(state: AppState) {
         modifier = Modifier.fillMaxWidth(),
     ) {
         item {
-            UtilityTile(Modifier.width(104.dp), "AED दर",
+            UtilityTile(Modifier.width(98.dp), "AED दर",
                 if (aed != null) "रु ${npGrouped(aed.perUnitBuy, 2)}" else "—",
                 if (aed != null) "नेपाल राष्ट्र बैंक" else "लोड हुँदैछ") { state.navigate("pardesh") }
         }
         item {
-            UtilityTile(Modifier.width(104.dp), "सुन / तोला",
+            UtilityTile(Modifier.width(98.dp), "सुन / तोला",
                 state.gold?.let { "रु ${npGrouped(it.perTola)}" } ?: "—",
                 state.gold?.let {
                     val sign = if (it.changePct >= 0) "+" else "−"
@@ -695,7 +699,7 @@ fun UtilityStrip(state: AppState) {
                 } ?: "लोड हुँदैछ") { state.navigate("goldfx") }
         }
         item {
-            UtilityTile(Modifier.width(104.dp), "NEPSE",
+            UtilityTile(Modifier.width(98.dp), "NEPSE",
                 nepse?.let { npGrouped(it.index, 2) } ?: "—",
                 nepse?.let {
                     val sign = if (it.change >= 0) "▲" else "▼"
@@ -703,25 +707,29 @@ fun UtilityStrip(state: AppState) {
                 } ?: if (state.nepseLoading) "लोड हुँदैछ" else "उपलब्ध छैन") { state.navigate("share") }
         }
         item {
-            UtilityTile(Modifier.width(104.dp), "काठमाडौं",
+            UtilityTile(Modifier.width(98.dp), "काठमाडौं",
                 state.weather?.let { "${npDigits(String.format(Locale.US, "%.0f", it.tempC))}°C" } ?: "—",
                 state.weather?.let { Repository.weatherLabelNp(it.code) } ?: "लोड हुँदैछ") {
                 state.navigate("weather")
             }
         }
         item {
-            UtilityTile(Modifier.width(104.dp), bs.monthName,
+            UtilityTile(Modifier.width(98.dp), bs.monthName,
                 "${npNum(bs.day)} गते",
                 state.rashifal?.tithi?.ifBlank { weekdayNp() } ?: weekdayNp()) { state.tab = Tab.PATRO }
         }
     }
     // scroll hint: fade + chevron so cut card reads as "more →"
-    Box(Modifier.align(Alignment.CenterEnd).width(30.dp).height(74.dp)
+    Box(Modifier.align(Alignment.CenterEnd).width(46.dp).fillMaxHeight()
         .background(androidx.compose.ui.graphics.Brush.horizontalGradient(
-            listOf(Color.Transparent, p.bg))),
+            listOf(Color.Transparent, p.bg.copy(alpha = 0.92f), p.bg))),
         contentAlignment = Alignment.CenterEnd) {
-        Text("›", fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
-            fontSize = 22.sp, color = p.muted)
+        Box(Modifier.size(26.dp).clip(CircleShape)
+            .background(p.card).border(1.dp, p.line, CircleShape),
+            contentAlignment = Alignment.Center) {
+            Text("›", fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
+                fontSize = 18.sp, color = p.blue2)
+        }
     }
     }
 }
@@ -801,7 +809,7 @@ fun HeadlinesScreen(state: AppState, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         SubBar("मुख्य समाचार", "HEADLINES", onBack)
         LazyColumn(state = state.listState("headlines"),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 110.dp)) {
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 140.dp)) {
             item {
                 Text("सूचनामा देखाइएका ${npNum(items.size)} शीर्षक — tap गरेर पूरा समाचार पढ्नुहोस्",
                     fontFamily = Mukta, fontSize = 13.5.sp, color = p.muted)
@@ -821,30 +829,6 @@ fun ArticleScreen(state: AppState, item: NewsItem, onClose: () -> Unit) {
     val fontSize = state.fontScale
     val scope = rememberCoroutineScope()
     var saved by remember(item.id) { mutableStateOf(state.bookmarks.any { it.id == item.id }) }
-    var speaking by remember { mutableStateOf(false) }
-    // v1.6.0 local Nepali voice
-    var showVoicePrompt by remember(item.id) { mutableStateOf(false) }
-    LaunchedEffect(item.id) {
-        VoicePack.refreshInstalled(context)
-        NepaliVoicePlayer.speed = state.prefs.voiceSpeed
-    }
-    val tts = remember {
-        var engine: TextToSpeech? = null
-        engine = TextToSpeech(context.applicationContext) { status ->
-            if (status == TextToSpeech.SUCCESS) {
-                val ne = engine?.setLanguage(Locale("ne", "NP"))
-                if (ne == TextToSpeech.LANG_MISSING_DATA || ne == TextToSpeech.LANG_NOT_SUPPORTED) {
-                    val hi = engine?.setLanguage(Locale("hi", "IN"))
-                    if (hi == TextToSpeech.LANG_MISSING_DATA || hi == TextToSpeech.LANG_NOT_SUPPORTED) {
-                        engine?.setLanguage(Locale.ENGLISH)
-                    }
-                }
-                engine?.setSpeechRate(0.92f)
-            }
-        }
-        engine
-    }
-    DisposableEffect(item.id) { onDispose { tts?.stop() } }
     val related = state.news.filter { it.id != item.id && it.category == item.category }.take(4)
     val feedParagraphs = remember(item.id) {
         val text = item.body.ifBlank { item.summary }
@@ -892,7 +876,7 @@ fun ArticleScreen(state: AppState, item: NewsItem, onClose: () -> Unit) {
         // reader top bar
         Row(Modifier.fillMaxWidth().glassTint(RoundedCornerShape(0.dp), GlassTokens.PanelAlpha).statusBarsPadding()
             .padding(horizontal = 14.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButtonBox(IconKind.BACK, onClick = { tts?.stop(); onClose() })
+            IconButtonBox(IconKind.BACK, onClick = onClose)
             Spacer(Modifier.width(10.dp))
             Text(item.sourceName, fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
                 fontSize = 16.sp, color = p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -931,62 +915,6 @@ fun ArticleScreen(state: AppState, item: NewsItem, onClose: () -> Unit) {
                         }
                     }
                     Spacer(Modifier.height(16.dp))
-                    // v1.6.0: TOP prominent listen button — whole article in
-                    // the downloaded Nepali voice, play/pause state right here.
-                    Row(Modifier.fillMaxWidth().heightIn(min = 58.dp)
-                        .clip(RoundedCornerShape(15.dp)).background(SamacharColors.Red)
-                        .pressClickable {
-                            when {
-                                NepaliVoicePlayer.activeId == item.id ->
-                                    NepaliVoicePlayer.togglePause()
-                                speaking -> { tts?.stop(); speaking = false }
-                                VoicePack.isInstalled(context) -> {
-                                    showVoicePrompt = false
-                                    NepaliVoicePlayer.play(context, item.id, item.title,
-                                        TtsText.sentences(item.title, paragraphs))
-                                }
-                                else -> showVoicePrompt = true
-                            }
-                        }
-                        .padding(horizontal = 18.dp, vertical = 14.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically) {
-                        Text(when {
-                                NepaliVoicePlayer.activeId == item.id &&
-                                    NepaliVoicePlayer.paused -> "▶  फेरि सुन्नुहोस्"
-                                NepaliVoicePlayer.activeId == item.id &&
-                                    NepaliVoicePlayer.preparing -> "⏳  आवाज तयार हुँदैछ…"
-                                NepaliVoicePlayer.activeId == item.id -> "⏸  रोक्नुहोस्"
-                                speaking -> "⏸  रोक्नुहोस्"
-                                else -> "▶  समाचार सुन्नुहोस्"
-                            },
-                            fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
-                            fontSize = 18.sp, color = Color.White)
-                        Spacer(Modifier.width(9.dp))
-                        Text("नेपाली आवाज", fontFamily = Mukta,
-                            fontWeight = FontWeight.Bold, fontSize = 13.sp,
-                            color = Color.White.copy(alpha = 0.85f))
-                    }
-                    if (showVoicePrompt && !VoicePack.installed) {
-                        Spacer(Modifier.height(13.dp))
-                        VoicePromptCard(state) {
-                            showVoicePrompt = false
-                            val text = item.title + "। " + paragraphs.joinToString(" ")
-                            tts?.speak(text.take(3500), TextToSpeech.QUEUE_FLUSH, null, item.id)
-                            speaking = true
-                        }
-                    }
-                    if (NepaliVoicePlayer.activeId == item.id) {
-                        Spacer(Modifier.height(13.dp))
-                        VoicePlayerBar(state, item.id)
-                    }
-                    if (NepaliVoicePlayer.errorLabel != null &&
-                        NepaliVoicePlayer.activeId == null) {
-                        Spacer(Modifier.height(10.dp))
-                        Text(NepaliVoicePlayer.errorLabel!!, fontFamily = Mukta,
-                            fontWeight = FontWeight.Bold, fontSize = 13.sp,
-                            color = SamacharColors.Red)
-                    }
                     Spacer(Modifier.height(14.dp))
                     // source card
                     Row(Modifier.fillMaxWidth().glassTint(RoundedCornerShape(14.dp), GlassTokens.ChipAlpha, base = p.soft)
@@ -1013,7 +941,7 @@ fun ArticleScreen(state: AppState, item: NewsItem, onClose: () -> Unit) {
                         }
                     }
                     Spacer(Modifier.height(14.dp))
-                    // save / share actions (listen is the top button above)
+                    // save / share actions
                     Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                         ActionButton(Modifier.weight(1f), if (saved) "सुरक्षित भयो" else "सुरक्षित",
                             IconKind.BOOKMARK,
@@ -1096,7 +1024,7 @@ fun ArticleScreen(state: AppState, item: NewsItem, onClose: () -> Unit) {
                 }
                 items(related.withIndex().toList(), key = { it.index.toString() + "_" + it.value.id }) { (_, rel) ->
                     Column(Modifier.padding(horizontal = 18.dp)) {
-                        NewsRow(rel) { tts?.stop(); speaking = false; state.openArticle(rel) }
+                        NewsRow(rel) { state.openArticle(rel) }
                     }
                 }
             }

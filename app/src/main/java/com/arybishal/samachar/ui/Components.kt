@@ -234,14 +234,16 @@ fun Wordmark(titleNp: String, subEn: String) {
 }
 
 @Composable
-fun IconButtonBox(kind: IconKind, onClick: () -> Unit, badgeDot: Boolean = false, label: String = iconLabel(kind)) {
+fun IconButtonBox(kind: IconKind, onClick: () -> Unit, badgeDot: Boolean = false, label: String = iconLabel(kind), plain: Boolean = false) {
     val p = LocalPalette.current
     // v2.0.5: 48dp touch target, 40dp visual box unchanged, TalkBack label
     Box(Modifier.size(48.dp).pressClickable(label = label) { onClick() },
         contentAlignment = Alignment.Center) {
-        Box(Modifier.size(40.dp).glassTint(RoundedCornerShape(12.dp), GlassTokens.ChipAlpha, base = p.soft),
+        // v2.0.6 user order: plain icon, no box/circle background when plain
+        Box((if (plain) Modifier.size(40.dp)
+             else Modifier.size(40.dp).glassTint(RoundedCornerShape(12.dp), GlassTokens.ChipAlpha, base = p.soft)),
             contentAlignment = Alignment.Center) {
-            SIcon(kind, p.blue, 21.dp)
+            SIcon(kind, p.blue, if (plain) 24.dp else 21.dp)
             if (badgeDot) {
                 Box(Modifier.align(Alignment.TopEnd).padding(7.dp).size(8.dp)
                     .clip(CircleShape).background(SamacharColors.Red)

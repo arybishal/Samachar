@@ -5,6 +5,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
@@ -39,10 +41,26 @@ import kotlin.math.sin
 @Composable
 fun PatroScreen(state: AppState, onBack: (() -> Unit)? = null) {
     val p = LocalPalette.current
-    val today = remember { LocalDate.now(ZoneId.of("Asia/Kathmandu")) }
-    val todayBsDate = remember { adToBs(today) }
+    // v2.0.6: today recomputes every minute (app kept warm across
+    // midnight showed yesterday's date — "patro wrong date" report)
+    var today by remember { mutableStateOf(LocalDate.now(ZoneId.of("Asia/Kathmandu"))) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(60_000)
+            today = LocalDate.now(ZoneId.of("Asia/Kathmandu"))
+        }
+    }
+    val todayBsDate = adToBs(today)
     var year by remember { mutableStateOf(todayBsDate.year) }
     var month by remember { mutableStateOf(todayBsDate.month) }
+    var selected by remember { mutableStateOf(todayBsDate) }
+    var showPicker by remember { mutableStateOf(false) }
+    var adPrimary by remember { mutableStateOf(false) }
+    fun prevMonth() { if (month == 1) { month = 12; year-- } else month-- }
+    fun nextMonth() { if (month == 12) { month = 1; year++ } else month++ }
+    fun goToday() {
+        year = todayBsDate.year; month = todayBsDate.month; selected = todayBsDate
+    }
 
     Column(Modifier.fillMaxSize()) {
         if (onBack != null) {
@@ -50,7 +68,7 @@ fun PatroScreen(state: AppState, onBack: (() -> Unit)? = null) {
         } else {
             AppBar(state, "पात्रो", "PATRO")
         }
-        LazyColumn(state = state.listState("patro"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 110.dp)) {
+        LazyColumn(state = state.listState("patro"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 140.dp)) {
             item {
                 // Prototype A (user-selected 2026-12-22): blue date card +
                 // small Nepali analog clock right, tithi pill
@@ -89,7 +107,19 @@ fun PatroScreen(state: AppState, onBack: (() -> Unit)? = null) {
                 // month calendar
                 Column(
                     Modifier.fillMaxWidth()
-                        .glassTint(RoundedCornerShape(20.dp), GlassTokens.CardAlpha),
+                        .glassTint(RoundedCornerShape(20.dp), GlassTokens.CardAlpha)
+                        // swipe left/right = next/prev month (Hamro Patro pattern)
+                        .pointerInput(year, month) {
+                            var dragX = 0f
+                            detectHorizontalDragGestures(
+                                onDragStart = { dragX = 0f },
+                                onDragEnd = {
+                                    if (dragX < -70f) nextMonth()
+                                    else if (dragX > 70f) prevMonth()
+                                },
+                                onDragCancel = { dragX = 0f },
+                            ) { _, amount -> dragX += amount }
+                        },
                 ) {
                     // red month header
                     Row(
@@ -98,14 +128,14 @@ fun PatroScreen(state: AppState, onBack: (() -> Unit)? = null) {
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Box(Modifier.size(38.dp).clip(CircleShape)
-                            .background(p.soft).pressClickable {
-                                if (month == 1) { month = 12; year-- } else month--
-                            }, contentAlignment = Alignment.Center) {
+                            .background(p.soft).pressClickable { prevMonth() },
+                            contentAlignment = Alignment.Center) {
                             Text("‹", fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
                                 fontSize = 22.sp, color = p.blue)
                         }
-                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("${BS_MONTHS[month - 1]} ${npNum(year)}", fontFamily = SerifDevanagari,
+                        Column(Modifier.weight(1f).pressClickable { showPicker = !showPicker },
+                            horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("${BS_MONTHS[month - 1]} ${npNum(year)} ▾", fontFamily = SerifDevanagari,
                                 fontWeight = FontWeight.ExtraBold, fontSize = 23.sp, color = p.blue)
                             val firstAd = bsToAd(BsDate(year, month, 1))
                             val lastAd = bsToAd(BsDate(year, month, bsMonthLength(year, month)))
@@ -113,11 +143,76 @@ fun PatroScreen(state: AppState, onBack: (() -> Unit)? = null) {
                                 fontFamily = Mukta, fontSize = 12.5.sp, color = p.muted)
                         }
                         Box(Modifier.size(38.dp).clip(CircleShape)
-                            .background(p.soft).pressClickable {
-                                if (month == 12) { month = 1; year++ } else month++
-                            }, contentAlignment = Alignment.Center) {
+                            .background(p.soft).pressClickable { nextMonth() },
+                            contentAlignment = Alignment.Center) {
                             Text("›", fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
                                 fontSize = 22.sp, color = p.blue)
+                        }
+                    }
+                    // आज button + BS/AD primary-numeral toggle
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.clip(RoundedCornerShape(999.dp))
+                            .background(SamacharColors.Red)
+                            .pressClickable { goToday() }
+                            .padding(horizontal = 16.dp, vertical = 7.dp)) {
+                            Text("आज", fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
+                                fontSize = 13.5.sp, color = Color.White)
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Text("← swipe गरेर महिना बदल्नुहोस् →", fontFamily = Mukta,
+                            fontSize = 11.5.sp, color = p.muted, modifier = Modifier.weight(1f))
+                        Row(Modifier.clip(RoundedCornerShape(999.dp)).background(p.soft)
+                            .padding(3.dp)) {
+                            listOf(false to "वि.सं.", true to "AD").forEach { (ad, label) ->
+                                Box(Modifier.clip(RoundedCornerShape(999.dp))
+                                    .background(if (adPrimary == ad) SamacharColors.Blue else Color.Transparent)
+                                    .pressClickable { adPrimary = ad }
+                                    .padding(horizontal = 11.dp, vertical = 5.dp)) {
+                                    Text(label, fontFamily = Mukta, fontWeight = FontWeight.Bold,
+                                        fontSize = 12.sp,
+                                        color = if (adPrimary == ad) Color.White else p.muted)
+                                }
+                            }
+                        }
+                    }
+                    if (showPicker) {
+                        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(Modifier.size(36.dp).clip(CircleShape).background(p.soft)
+                                    .pressClickable { year = (year - 1).coerceAtLeast(2080) },
+                                    contentAlignment = Alignment.Center) {
+                                    Text("‹", fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 20.sp, color = p.blue)
+                                }
+                                Text("${npNum(year)} वि.सं.", fontFamily = SerifDevanagari,
+                                    fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = p.blue,
+                                    textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
+                                Box(Modifier.size(36.dp).clip(CircleShape).background(p.soft)
+                                    .pressClickable { year = (year + 1).coerceAtMost(2090) },
+                                    contentAlignment = Alignment.Center) {
+                                    Text("›", fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 20.sp, color = p.blue)
+                                }
+                            }
+                            Spacer(Modifier.height(8.dp))
+                            BS_MONTHS.chunked(4).forEach { rowMonths ->
+                                Row(Modifier.fillMaxWidth()) {
+                                    rowMonths.forEach { name ->
+                                        val mIdx = BS_MONTHS.indexOf(name) + 1
+                                        Box(Modifier.weight(1f).padding(3.dp)
+                                            .clip(RoundedCornerShape(11.dp))
+                                            .background(if (mIdx == month) SamacharColors.Blue else p.soft)
+                                            .pressClickable { month = mIdx; showPicker = false }
+                                            .padding(vertical = 10.dp),
+                                            contentAlignment = Alignment.Center) {
+                                            Text(name, fontFamily = Mukta, fontWeight = FontWeight.Bold,
+                                                fontSize = 13.5.sp,
+                                                color = if (mIdx == month) Color.White else p.ink)
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                     // weekday header
@@ -143,6 +238,7 @@ fun PatroScreen(state: AppState, onBack: (() -> Unit)? = null) {
                                     if (day > 0) {
                                         val ad = bsToAd(BsDate(year, month, day))
                                         val isToday = ad == today
+                                        val isSelected = selected == BsDate(year, month, day)
                                         val holiday = PatroData.holidayFor(BsDate(year, month, day))
                                         val isSat = i == 6
                                         Column(
@@ -151,6 +247,10 @@ fun PatroScreen(state: AppState, onBack: (() -> Unit)? = null) {
                                                 .clip(RoundedCornerShape(10.dp))
                                                 .background(if (holiday != null && !isToday)
                                                     SamacharColors.BadgeSoft else Color.Transparent)
+                                                .then(if (isSelected && !isToday)
+                                                    Modifier.border(1.5.dp, SamacharColors.Blue, RoundedCornerShape(10.dp))
+                                                    else Modifier)
+                                                .pressClickable { selected = BsDate(year, month, day) }
                                                 .padding(vertical = 4.dp, horizontal = 2.dp),
                                             horizontalAlignment = Alignment.CenterHorizontally,
                                         ) {
@@ -158,7 +258,7 @@ fun PatroScreen(state: AppState, onBack: (() -> Unit)? = null) {
                                                 .background(if (isToday) SamacharColors.Red
                                                     else Color.Transparent),
                                                 contentAlignment = Alignment.Center) {
-                                                Text(npNum(day), fontFamily = Mukta,
+                                                Text(npNum(if (adPrimary) ad.dayOfMonth else day), fontFamily = Mukta,
                                                     fontWeight = FontWeight.ExtraBold, fontSize = 18.sp,
                                                     color = when {
                                                         isToday -> Color.White
@@ -173,7 +273,7 @@ fun PatroScreen(state: AppState, onBack: (() -> Unit)? = null) {
                                                     overflow = TextOverflow.Ellipsis,
                                                     color = p.muted)
                                             }
-                                            Text(npNum(ad.dayOfMonth), fontFamily = Mukta, fontSize = 10.sp,
+                                            Text(npNum(if (adPrimary) day else ad.dayOfMonth), fontFamily = Mukta, fontSize = 10.sp,
 color = SamacharColors.Red.copy(alpha = 0.75f))
                                         }
                                     }
@@ -183,12 +283,75 @@ color = SamacharColors.Red.copy(alpha = 0.75f))
                         Box(Modifier.fillMaxWidth().height(1.dp).background(p.line))
                     }
                 }
+                Spacer(Modifier.height(16.dp))
+                // tapped-date detail (Hamro Patro pattern)
+                run {
+                    val selAd = bsToAd(selected)
+                    val selEvent = PatroData.eventFor(selected)
+                    val selHoliday = PatroData.holidayFor(selected)
+                    Column(Modifier.fillMaxWidth()
+                        .glassTint(RoundedCornerShape(18.dp), GlassTokens.CardAlpha)
+                        .padding(16.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(52.dp).clip(RoundedCornerShape(14.dp))
+                                .background(if (selAd == today) SamacharColors.Red else SamacharColors.Blue),
+                                contentAlignment = Alignment.Center) {
+                                Text(npNum(selected.day), fontFamily = SerifDevanagari,
+                                    fontWeight = FontWeight.ExtraBold, fontSize = 22.sp, color = Color.White)
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text("${selected.formatNp()} वि.सं. • ${weekdayNp(selAd)}",
+                                    fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 16.5.sp, color = p.ink)
+                                Text("${npDigits(adDateLine(selAd))} AD" +
+                                    (PatroData.tithiFor(selAd)?.let { " • $it" } ?: ""),
+                                    fontFamily = Mukta, fontSize = 13.sp, color = p.muted)
+                            }
+                        }
+                        Spacer(Modifier.height(10.dp))
+                        Text(when {
+                                selEvent != null -> "🎉 $selEvent" +
+                                    if (selHoliday != null) " (सार्वजनिक बिदा)" else ""
+                                weekdayIndex(selAd) == 6 -> "शनिबार — साप्ताहिक बिदा"
+                                year != 2083 -> "बिदा/चाडपर्व सूची २०८३ सम्म मात्र प्रकाशित छ"
+                                else -> "यस दिन सूचीबद्ध बिदा/चाडपर्व छैन"
+                            },
+                            fontFamily = Mukta, fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp,
+                            color = if (selEvent != null || weekdayIndex(selAd) == 6)
+                                SamacharColors.Red else p.muted)
+                        Spacer(Modifier.height(12.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                            Box(Modifier.weight(1f).clip(RoundedCornerShape(13.dp))
+                                .background(SamacharColors.Blue)
+                                .pressClickable {
+                                    state.tab = Tab.RASHIFAL; state.clearRoutes()
+                                }.padding(vertical = 12.dp),
+                                contentAlignment = Alignment.Center) {
+                                Text("☀ आजको राशिफल", fontFamily = Mukta,
+                                    fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, color = Color.White)
+                            }
+                            Box(Modifier.weight(1f).clip(RoundedCornerShape(13.dp))
+                                .background(p.soft)
+                                .pressClickable { goToday() }
+                                .padding(vertical = 12.dp),
+                                contentAlignment = Alignment.Center) {
+                                Text("आजको मितिमा जानुहोस्", fontFamily = Mukta,
+                                    fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, color = p.blue2)
+                            }
+                        }
+                    }
+                }
                 Spacer(Modifier.height(18.dp))
                 SectionHead("आउँदै गरेको बिदा — ${BS_MONTHS[month - 1]}")
                 Spacer(Modifier.height(10.dp))
                 val monthEvents = PatroData.eventsInMonth(year, month)
                 if (monthEvents.isEmpty()) {
-                    Text("यस महिनामा सूचीबद्ध चाडपर्व/बिदा छैन।", fontFamily = Mukta, color = p.muted)
+                    Text(if (year != 2083)
+                            "बिदा/चाडपर्व सूची २०८३ सम्म मात्र प्रकाशित छ — २०८४ को राजपत्र आएपछि update हुन्छ।"
+                         else "यस महिनामा सूचीबद्ध चाडपर्व/बिदा छैन।",
+                        fontFamily = Mukta, color = p.muted)
                 } else {
                     monthEvents.forEach { (bs, name) ->
                         Row(Modifier.fillMaxWidth().padding(bottom = 8.dp)
