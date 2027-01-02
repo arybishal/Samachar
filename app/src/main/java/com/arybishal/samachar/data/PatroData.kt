@@ -92,6 +92,14 @@ object PatroData {
         return EVENTS_2083.firstOrNull { it.month == bs.month && it.day == bs.day && it.holiday }?.name
     }
 
+    /** Any listed event/festival name(s) for a BS date (2083 dataset). */
+    fun eventFor(bs: BsDate): String? {
+        if (bs.year != 2083) return null
+        val names = EVENTS_2083.filter { it.month == bs.month && it.day == bs.day }
+            .map { it.name }.distinct()
+        return if (names.isEmpty()) null else names.joinToString(" • ")
+    }
+
     /** Festival/holiday list for a BS month (2083 dataset only). */
     fun eventsInMonth(year: Int, month: Int): List<Pair<BsDate, String>> {
         if (year != 2083) return emptyList()

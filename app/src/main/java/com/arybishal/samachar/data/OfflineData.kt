@@ -160,7 +160,7 @@ object ArticleBodyStore {
     }
 
     /** Morning replace: delete old bodies except keepIds (new news +
-     *  bookmarks). Library downloads/voice live elsewhere, never here. */
+     *  bookmarks). Library downloads live elsewhere, never here. */
     fun deleteExcept(context: Context, keepIds: Set<String>): Int {
         val keepKeys = keepIds.map { id ->
             MessageDigest.getInstance("SHA-256").digest(id.toByteArray(Charsets.UTF_8))
