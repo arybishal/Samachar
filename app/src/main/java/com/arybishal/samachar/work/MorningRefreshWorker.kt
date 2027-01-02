@@ -23,7 +23,7 @@ import kotlinx.coroutines.runBlocking
  * update — WiFi भए मात्र। WiFi छैन भने delete हुँदैन (पुरानो पढिरहने),
  * WiFi आएपछि त्यही बिहान (७–१२) retry हुन्छ। Mobile data/offline मा
  * कहिल्यै delete हुँदैन। Fetch पहिला सफल भएपछि मात्र old bodies
- * delete (bookmarks/saved, notified history, voice pack, library
+ * delete (bookmarks/saved, notified history, library
  * downloads कहिल्यै delete हुँदैनन्)।
  */
 object MorningGate {
