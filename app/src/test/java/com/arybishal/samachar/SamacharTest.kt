@@ -14,6 +14,24 @@ class SamacharTest {
         assertEquals(BsDate(2083, 1, 1), adToBs(LocalDate.of(2026, 4, 14)))
         assertEquals(BsDate(2083, 9, 1), adToBs(LocalDate.of(2026, 12, 16)))
         assertEquals(BsDate(2084, 1, 1), adToBs(LocalDate.of(2027, 4, 14)))
+        // v2.0.6 patro anchors: 2 Jan 2027 (Sat) = 18 Poush 2083,
+        // month boundary Poush 30 -> Magh 1, year boundary Chaitra 30
+        assertEquals(BsDate(2083, 9, 18), adToBs(LocalDate.of(2027, 1, 2)))
+        assertEquals(6, weekdayIndex(LocalDate.of(2027, 1, 2))) // Saturday
+        assertEquals(BsDate(2083, 9, 30), adToBs(LocalDate.of(2027, 1, 14)))
+        assertEquals(BsDate(2083, 10, 1), adToBs(LocalDate.of(2027, 1, 15)))
+        assertEquals(BsDate(2083, 12, 30), adToBs(LocalDate.of(2027, 4, 13)))
+        assertEquals(LocalDate.of(2027, 1, 2), bsToAd(BsDate(2083, 9, 18)))
+        assertEquals(366, bsYearLength(2081)) // leap BS year
+        assertEquals(365, bsYearLength(2083))
+        assertEquals(30, bsMonthLength(2083, 9))
+        assertEquals(29, bsMonthLength(2083, 10))
+        // Poush 2083 grid: 1 Poush = Wed 16 Dec 2026 (offset 3),
+        // 18 Poush lands in Saturday column
+        assertEquals(3, weekdayIndex(bsToAd(BsDate(2083, 9, 1))))
+        assertEquals(6, weekdayIndex(bsToAd(BsDate(2083, 9, 18))))
+        assertTrue(PatroData.eventFor(BsDate(2083, 9, 15))!!.contains("ल्होछार"))
+        assertNull(PatroData.eventFor(BsDate(2084, 1, 1))) // 2084 gazette unpublished
     }
 
     @Test fun rssParseOnlineKhabarStyle() {
