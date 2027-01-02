@@ -6,7 +6,7 @@ Nepal ka top news portal haru ko samachar eutai Android app ma, **kunai ads bina
 - **Live news** — OnlineKhabar, Setopati, Ratopati, Annapurna Post, Khabarhub, BBC Nepali, DeshSanchar, NepalKhabar ko public RSS feed bata taja samachar
 - **आजको मुख्य समाचार** — dherai portal ma aayeko thulo samachar mathi
 - **Categories** — राजनीति, समाज, अर्थ, खेलकुद, मनोरञ्जन, प्रदेश, परदेश, अन्तर्राष्ट्रिय
-- **Ads-free reader** — font size, dark mode, bookmark, share, सुन्नुहोस् (TTS), source credit + Original link harek samachar ma
+- **Ads-free reader** — font size, dark mode, bookmark, share, source credit + Original link harek samachar ma
 - **राशिफल** — daily 12 rashi (srot: Khabarhub), mero rashi save, bihana push
 - **परदेश** — AED/QAR/SAR/MYR/USD → NPR calculator (Nepal Rastra Bank official rate), pardesh samachar
 - **Daily utility** — sun ko bhau (Hamro Patro), Kathmandu mausam (Open-Meteo), Nepali B.S. date + tithi
@@ -42,7 +42,7 @@ Nepal ka top news portal haru ko samachar eutai Android app ma, **kunai ads bina
 - **Offline count + refresh timing (v1.5.0)** — home ma miti ko chheu ma 📥 kati samachar offline chha; auto-refresh 25/40 min, 1/2 ghanta chhanna milne, charging-ma-matra ra WiFi-ma-matra option; "sabai refresh" manual button progress sahit
 - **Gadgets + Nepal Tech (v1.5.0)** — gadget samachar/review + mobile mulya; TechPana, ICT Frame (Nepali+English), NepaliTelecom, Gadgets in Nepal, Techmandu, TechSansar ko samachar srot anusar, pura article offline sahit. GadgetByte/TechLekh feed nabhayekale website link matra
 
-- **Nepali awaj (v1.6.0)** — samachar kholepachhi mathi nai thulo "▶ समाचार सुन्नुहोस्" button; ekpatak ~77 MB ko Piper Nepali voice pack download garepachhi pura samachar, katha ra kitab phone mai offline Nepali awajma suninchha (play/pause, gati chhanna milne, screen off garda pani notification bata control). Voice pack APK bhitra chhaina — Settings bata download/delete milchha; pack nabhayema phone ko afnai awaj fallback chha
+- **Audio feature removed (v2.0.6)** — Listen/Nepali voice/TTS hataiyo (user order 2027-01-02); radio/TV उपयोगी ma chha
 
 ## Sources & credit
 Samachar le kunai samachar afai lekhdaina. Sabai samachar sambandhit portal ko public RSS feed bata aauchha, harek samachar ma **mul srot ko naam** ra **Original link** diinchha. Samachar ko sarbadhi­kar sambandhit portal mai rahanchha.
@@ -55,8 +55,6 @@ Samachar le kunai samachar afai lekhdaina. Sabai samachar sambandhit portal ko p
 - Share bajar data: YONEPSE (NEPSE/Merolagani/ShareSansar bata sankalit, delayed); IPO natija: CDSC official page
 - Patro bida: Griha Mantralaya ko 2083 Rajpatra suchana (Patrobar dataset); tithi ganana garieko (official panchanga sanga kahile kahi ek din farak parna sakchha)
 - Emergency/dutawas number: official srot bata jaanchieko (22 Dec 2026)
-- Nepali awaj: Piper `ne_NP-google-medium` voice (CC BY-SA 4.0, dataset OpenSLR-43), sherpa-onnx 1.12.23 runtime (Apache-2.0) bata phone mai chalne; voice pack official sherpa-onnx tts-models release bata SHA-256 jaanch garera download hunchha
-- Voice pack extraction: Apache Commons Compress 1.26.2 + Commons IO 2.16.1 + Commons Lang3 3.14.0 (Apache-2.0), jars in `app/libs/` (v1.6.2 root-cause fix: compress alone crashed extraction with NoClassDefFoundError). Jar SHA-256: compress `9168a03141d8fc7eda21a2360d83cc0412bcbb1d6204d992bd48c2573cb3c6b8`, io `f41f7baacd716896447ace9758621f62c1c6b0a91d89acee488da26fc477c84f`, lang3 `7b96bf3ee68949abb5bc465559ac270e0551596fa34523fddf890ec418dde13c`
 - Liquid Glass design: Bishal ko LiquidGlassKit (Luma Gallery bata, afnai kit); glass token/topology Kyant0 AndroidLiquidGlass (Backdrop, Apache-2.0) bata prerit — Backdrop 2.0.2 AARs app/libs ma vendored (TechKura-proven stack: AGP 9.1.1/Kotlin 2.4.10/compileSdk 37.2)
 - Kitab/katha/dharma: Nepali Wikibooks + Nepali Wikipedia (CC BY-SA), mul purana kriti sarbajanik kshetra; Shiva Puran/Bhagavata ko purna Nepali khula anuwad verified nabhetiyeko le rakhiako chhaina
 
