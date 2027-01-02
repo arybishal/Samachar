@@ -37,7 +37,7 @@ private data class Slide(
 private val SLIDES = listOf(
     Slide(IconKind.HOME, "विज्ञापन छैन", "ताजा समाचार,\nविज्ञापन बिना",
         "नेपालका शीर्ष पोर्टलका समाचार एउटै app मा — पूरा समाचार app मै पढ्नुहोस्, स्रोत र Original link सहित।",
-        listOf("OnlineKhabar, Setopati, BBC Nepali लगायत", "पूरा समाचार ads-free reader मा", "सुन्नुहोस् (TTS) र bookmark")),
+        listOf("OnlineKhabar, Setopati, BBC Nepali लगायत", "पूरा समाचार ads-free reader मा", "Bookmark र offline पढाइ")),
     Slide(IconKind.TROPHY, "खेलकुद", "नेपालको खेल,\nएकै ठाउँमा",
         "Cricket, football र अन्य खेलको fixture, नतिजा र ताजा खेल समाचार — अनुमानित score कहिल्यै छैन।",
         listOf("नेपाल football fixture / result", "Hamrokhelkud + portal खेल समाचार", "Cricket live आधिकारिक link")),

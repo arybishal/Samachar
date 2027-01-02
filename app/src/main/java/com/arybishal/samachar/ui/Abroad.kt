@@ -69,7 +69,7 @@ fun RemittanceScreen(state: AppState, onBack: () -> Unit) {
     val result = AbroadTools.remittance(num(amount), rate, num(fee))
     Column(Modifier.fillMaxSize().imePadding()) {
         SubBar("रेमिट्यान्स Calculator", "REMITTANCE", onBack)
-        LazyColumn(state = state.listState("remittance"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 110.dp)) {
+        LazyColumn(state = state.listState("remittance"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 140.dp)) {
             item {
                 Text("घर पठाउँदा fee काटेर परिवारले कति पाउँछन्, हिसाब गर्नुहोस्।",
                     fontFamily = Mukta, fontSize = 14.sp, color = p.muted)
@@ -120,7 +120,7 @@ fun SalaryScreen(state: AppState, onBack: () -> Unit) {
     val rate = rateFor(state, code)
     Column(Modifier.fillMaxSize().imePadding()) {
         SubBar("तलब / Overtime", "SALARY", onBack)
-        LazyColumn(state = state.listState("salary"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 110.dp)) {
+        LazyColumn(state = state.listState("salary"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 140.dp)) {
             item {
                 CurrencyChips(code) { code = it }
                 Spacer(Modifier.height(14.dp))
@@ -177,7 +177,7 @@ fun ExpenseScreen(state: AppState, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().imePadding()) {
         SubBar("खर्च Tracker", "EXPENSES", onBack)
         LazyColumn(state = state.listState("expense"),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 110.dp)) {
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 140.dp)) {
             item {
                 ResultCard("यो महिना (${npDigits(today.year.toString())}/${npNum(today.monthValue)})", listOf(
                     "जम्मा खर्च" to fmtNp(monthTotal, 0),
@@ -290,7 +290,7 @@ fun SavingsScreen(state: AppState, onBack: () -> Unit) {
         state.prefs.expenses(), today.year, today.monthValue) }
     Column(Modifier.fillMaxSize().imePadding()) {
         SubBar("बचत योजना", "SAVINGS", onBack)
-        LazyColumn(state = state.listState("savings"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 110.dp)) {
+        LazyColumn(state = state.listState("savings"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 140.dp)) {
             item {
                 Text("विदेशमा कमाएको पैसा बचाउने व्यावहारिक तरिका + लक्ष्य calculator।",
                     fontFamily = Mukta, fontSize = 14.sp, color = p.muted)
@@ -385,7 +385,7 @@ fun RentSplitScreen(state: AppState, onBack: () -> Unit) {
     val per = AbroadTools.splitEqually(num(total) + num(extra), people.toIntOrNull() ?: 0)
     Column(Modifier.fillMaxSize().imePadding()) {
         SubBar("भाडा / बिल बाँड्ने", "RENT SPLIT", onBack)
-        LazyColumn(state = state.listState("rentsplit"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 110.dp)) {
+        LazyColumn(state = state.listState("rentsplit"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 140.dp)) {
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     ToolInput("भाडा (जम्मा)", total, { total = cleanNum(it) },
@@ -420,7 +420,7 @@ fun ExpiryScreen(state: AppState, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().imePadding()) {
         SubBar("Document म्याद Reminder", "EXPIRY", onBack)
         LazyColumn(state = state.listState("expiry"),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 110.dp)) {
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 140.dp)) {
             item {
                 Text("राहदानी, visa, ID (Emirates ID/QID/Iqama), श्रम स्वीकृति — म्याद सकिनु " +
                     "अगाडि notification आउँछ (१८०/९०/३०/७ दिनमा)।",
@@ -532,7 +532,7 @@ fun WorldClockScreen(state: AppState, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().imePadding()) {
         SubBar("विश्व घडी", "WORLD CLOCK", onBack)
         LazyColumn(state = state.listState("worldclock"),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 110.dp)) {
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 140.dp)) {
             item {
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
                     .background(p.heroCard).padding(18.dp),
@@ -618,7 +618,7 @@ fun PrayerScreen(state: AppState, onBack: () -> Unit) {
     }
     Column(Modifier.fillMaxSize().imePadding()) {
         SubBar("नमाज समय", "PRAYER TIME", onBack)
-        LazyColumn(state = state.listState("prayer"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 110.dp)) {
+        LazyColumn(state = state.listState("prayer"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 140.dp)) {
             item {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -689,7 +689,7 @@ fun FlightScreen(state: AppState, onBack: () -> Unit) {
     )
     Column(Modifier.fillMaxSize().imePadding()) {
         SubBar("Flight Status", "FLIGHTS", onBack)
-        LazyColumn(state = state.listState("flight"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 110.dp)) {
+        LazyColumn(state = state.listState("flight"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 140.dp)) {
             item {
                 Text("काठमाडौं आउने/जाने flight को live स्थिति आधिकारिक page मा हेर्नुहोस्। " +
                     "App ले fake status देखाउँदैन — तलको link बाटै सही जानकारी पाइन्छ।",
@@ -728,7 +728,7 @@ fun TypingScreen(state: AppState, onBack: () -> Unit) {
     val output = remember(input) { RomanNepali.convert(input) }
     Column(Modifier.fillMaxSize().imePadding()) {
         SubBar("नेपाली Typing", "NEPALI TYPING", onBack)
-        LazyColumn(state = state.listState("typing"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 110.dp)) {
+        LazyColumn(state = state.listState("typing"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 140.dp)) {
             item {
                 Text("Roman मा लेख्नुहोस् (जस्तै: namaste, tapai kasto hunuhunchha), " +
                     "नेपाली अक्षरमा बदलिन्छ। Copy गरेर जहाँ पनि paste गर्नुहोस्।",

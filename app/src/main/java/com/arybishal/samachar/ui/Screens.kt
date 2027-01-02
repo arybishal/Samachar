@@ -63,7 +63,7 @@ fun RashifalScreen(state: AppState, onRefresh: () -> Unit = {}) {
         androidx.compose.material3.pulltorefresh.PullToRefreshBox(
             isRefreshing = state.refreshing, onRefresh = onRefresh,
             modifier = Modifier.weight(1f)) {
-        LazyColumn(state = state.listState("rashifal"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 110.dp)) {
+        LazyColumn(state = state.listState("rashifal"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 140.dp)) {
             item {
                 // blue hero
                 Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(p.heroCard)) {
@@ -203,7 +203,7 @@ fun PardeshScreen(state: AppState, onBack: (() -> Unit)? = null, onRefresh: () -
 
     Column(Modifier.fillMaxSize().imePadding()) {
         if (onBack != null) SubBar("परदेश", "PARDESH", onBack) else AppBar(state, "परदेश", "PARDESH")
-        LazyColumn(state = state.listState("pardesh"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 110.dp)) {
+        LazyColumn(state = state.listState("pardesh"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 140.dp)) {
             item {
                 // blue fx calculator card
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(p.heroCard)
@@ -368,7 +368,7 @@ fun SettingsScreen(state: AppState, onCheckUpdate: (Boolean) -> Unit, onRefresh:
 
     Column(Modifier.fillMaxSize().imePadding()) {
         AppBar(state, "सेटिङ", "SETTINGS")
-        LazyColumn(state = state.listState("settings"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 110.dp)) {
+        LazyColumn(state = state.listState("settings"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 140.dp)) {
             item {
                 // v1.9.0 Liquid Glass — front-accessible controls (not buried)
                 SectionHead("Liquid Glass")
@@ -585,10 +585,6 @@ fun SettingsScreen(state: AppState, onCheckUpdate: (Boolean) -> Unit, onRefresh:
                     }
                 }
                 Spacer(Modifier.height(22.dp))
-                SectionHead("नेपाली आवाज")
-                Spacer(Modifier.height(12.dp))
-                NepaliVoiceCard(state)
-                Spacer(Modifier.height(22.dp))
                 SectionHead("Offline तथा Auto-refresh")
                 Spacer(Modifier.height(6.dp))
                 Text("समाचार छानेको समयमा (२५ मिनेट–२ घण्टा) आफैं update भएर offline download बस्छ; " +
@@ -653,7 +649,7 @@ fun SettingsScreen(state: AppState, onCheckUpdate: (Boolean) -> Unit, onRefresh:
                         Text("Samachar — नेपालका शीर्ष समाचार पोर्टलका समाचार एउटै app मा, विज्ञापनरहित।",
                             fontFamily = Mukta, fontSize = 14.sp, lineHeight = 21.sp, color = p.ink)
                         Spacer(Modifier.height(6.dp))
-                        Text("समाचारको सर्वाधिकार सम्बन्धित पोर्टलमै रहन्छ। राशिफल: खबरहब। विनिमय दर: नेपाल राष्ट्र बैंक। मौसम: Open-Meteo। सुनको भाउ: Hamro Patro। नेपाली आवाज: Piper ne_NP-google-medium (CC BY-SA 4.0, OpenSLR-43), sherpa-onnx। Liquid Glass design: LiquidGlassKit; Backdrop © Kyant0 (Apache-2.0)।",
+                        Text("समाचारको सर्वाधिकार सम्बन्धित पोर्टलमै रहन्छ। राशिफल: खबरहब। विनिमय दर: नेपाल राष्ट्र बैंक। मौसम: Open-Meteo। सुनको भाउ: Hamro Patro। Liquid Glass design: LiquidGlassKit; Backdrop © Kyant0 (Apache-2.0)।",
                             fontFamily = Mukta, fontSize = 12.5.sp, lineHeight = 18.sp, color = p.muted)
                     }
                 }

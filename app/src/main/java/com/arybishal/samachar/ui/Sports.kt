@@ -139,7 +139,7 @@ fun SportsScreen(state: AppState, onRefresh: () -> Unit = {}) {
             onRefresh = { reloadKey++; onRefresh() },
             modifier = Modifier.weight(1f)) {
             LazyColumn(state = state.listState("sports-" + tab.name + women),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 110.dp)) {
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 140.dp)) {
                 if (loading) item {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         CircularProgressIndicator(color = SamacharColors.Red,
@@ -330,7 +330,7 @@ private fun MatchDetailScreen(state: AppState, m: SportsData.Match, onClose: () 
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 110.dp)) {
+        LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 140.dp)) {
             item {
                 Column(Modifier.fillMaxWidth().glassTint(RoundedCornerShape(18.dp), GlassTokens.CardAlpha)
                     .padding(16.dp)) {
@@ -485,7 +485,7 @@ private fun PlayerProfileScreen(
             Text("खेलाडी Profile", fontFamily = Mukta, fontWeight = FontWeight.ExtraBold,
                 fontSize = 17.sp, color = p.ink)
         }
-        LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 110.dp)) {
+        LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 140.dp)) {
             item {
                 Column(Modifier.fillMaxWidth().glassTint(RoundedCornerShape(20.dp), GlassTokens.CardAlpha)
                     .padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {

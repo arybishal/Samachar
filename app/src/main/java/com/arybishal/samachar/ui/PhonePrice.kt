@@ -96,7 +96,7 @@ fun PhonePriceScreen(state: AppState, back: () -> Unit) {
         SubBar("मोबाइल मूल्य", "PHONE PRICE NEPAL", back)
         LazyColumn(
             state = state.listState("phoneprice"),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 110.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 140.dp),
         ) {
             item {
                 // updated line + manual refresh

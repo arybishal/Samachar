@@ -70,7 +70,7 @@ fun ShareScreen(state: AppState, onBack: () -> Unit, onRefresh: () -> Unit = {})
         androidx.compose.material3.pulltorefresh.PullToRefreshBox(
             isRefreshing = refreshing, onRefresh = { reloadKey++; onRefresh() },
             modifier = Modifier.weight(1f)) {
-        LazyColumn(state = state.listState("share"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 110.dp)) {
+        LazyColumn(state = state.listState("share"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 140.dp)) {
             // index header
             item {
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))

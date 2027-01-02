@@ -118,7 +118,6 @@ fun iconLabel(kind: IconKind): String = when (kind) {
     IconKind.BACK -> "पछाडि जानुहोस्"
     IconKind.MOON -> "राति मोड"
     IconKind.SHARE -> "सेयर गर्नुहोस्"
-    IconKind.LISTEN -> "समाचार सुन्नुहोस्"
     IconKind.REFRESH -> "रिफ्रेस गर्नुहोस्"
     IconKind.SHIELD -> "सुरक्षा"
     IconKind.CLOCK -> "समय"
