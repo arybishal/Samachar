@@ -22,11 +22,10 @@ android {
         applicationId = appId
         minSdk = 26
         targetSdk = 35
-        versionCode = 19
-        versionName = "2.0.5"
-        // v1.6.1: sherpa-onnx 1.12.23 native libs (arm64 phones + x86_64
-        // emulators), same proven stack as TechKura. The 1.13.8 static-link
-        // AAR used in v1.6.0 failed to start the voice on the user's phone.
+        versionCode = 20
+        versionName = "2.0.6"
+        // v2.0.6: voice/native TTS removed; ABI filter kept for media3
+        // (radio) native libs so the APK stays small.
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }
     signingConfigs {
@@ -59,9 +58,7 @@ android {
     buildFeatures { compose = true; buildConfig = true }
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
-        // native libs are 16 KB page aligned (verified in the AAR).
-        // Legacy packaging keeps them compressed in the APK (~22 MB
-        // download instead of ~43 MB stored) and extracts on install.
+        // media3 (radio) native libs stay compressed in the APK.
         jniLibs { useLegacyPackaging = true }
     }
 }
@@ -78,19 +75,8 @@ dependencies {
     implementation("androidx.browser:browser:1.8.0")
     implementation("androidx.media3:media3-exoplayer:1.5.1")
     implementation("androidx.media3:media3-session:1.5.1")
-    // v1.6.1 local Nepali voice: sherpa-onnx 1.12.23 classes (Apache-2.0)
-    // + native libs in jniLibs (arm64-v8a + x86_64, extracted from the
-    // official AAR) — identical files to TechKura's working voice.
-    implementation(files("libs/sherpa-onnx-1.12.23-classes.jar"))
-    // tar.bz2 extraction of the optional voice pack (Apache-2.0).
-    // v1.6.2 ROOT-CAUSE FIX: commons-compress needs commons-io +
-    // commons-lang3 at RUNTIME; v1.6.0/v1.6.1 dex had compress but zero
-    // io/lang3 classes, so BZip2 extraction died with NoClassDefFoundError
-    // and the pack never installed. Bundle TechKura's proven trio as
-    // byte-identical jars (hashes in README) instead of Maven.
-    implementation(files("libs/commons-compress-1.26.2.jar"))
-    implementation(files("libs/commons-io-2.16.1.jar"))
-    implementation(files("libs/commons-lang3-3.14.0.jar"))
+    // v2.0.6: Nepali voice/TTS removed (user order) — sherpa-onnx +
+    // commons jars deleted, no audio-reading feature remains.
     // v2.0.1 EMERGENCY: Kyant backdrop AARs REMOVED (v2.0.0 launch crash suspect);
     // glass is tint+rim only, proven v1.9.1 stack.
     testImplementation("junit:junit:4.13.2")
